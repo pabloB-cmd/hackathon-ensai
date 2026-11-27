@@ -1,0 +1,7 @@
+id,texte,type_riasec,domaine_exemple,etiquette
+c1,Réparer un vélo ou monter un meuble en suivant un plan,R,mécanique et industrie,SIMULÉ
+c2,Comprendre pourquoi une expérience scientifique n'a pas donné le résultat attendu,I,sciences et recherche,SIMULÉ
+c3,Imaginer l'affiche et la vidéo de lancement d'un festival,A,arts et communication,SIMULÉ
+c4,Accompagner un collégien qui a du mal en maths,S,éducation et social,SIMULÉ
+c5,Convaincre une entreprise locale de sponsoriser ton club,E,commerce et gestion,SIMULÉ
+c6,Ranger et vérifier un tableau de 500 lignes de dépenses sans erreur,C,données et chiffres,SIMULÉ
