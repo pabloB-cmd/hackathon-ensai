@@ -5,12 +5,8 @@ Chaque information n'est stockée qu'une fois. Les fichiers se relient par leurs
 | Fichier | Une ligne = | Clé | Source |
 |---|---|---|---|
 | `formations.csv` | une formation Parcoursup, avec en plus : public/privé, coût, apprentissage, internat, distanciel, sélection, GPS | `cod_aff_form` | Parcoursup 2025 (script de Charles) + carte Parcoursup 2026 + Onisep |
-| `formations_lieux.csv` | un lieu de formation du supérieur en France (établissement, ville, GPS, statut, hébergement, coût, durée) | `id_action` ; relié à `id_formation` et à `cod_aff_form_parcoursup` | Onisep, actions de formation initiale du supérieur |
-| `formations_onisep.csv` | une formation du catalogue Onisep | `id_formation` | Onisep |
 | `metiers_onisep.csv` | un métier : description, quotidien, salaire, durée d'études, domaine, RIASEC officiel, conditions de travail, recrutement France, **et les formations qui y mènent** (`diplomes_vises`, `parcours_apres_bac`, `filieres_parcoursup`, `exemples_formations`, `formations_parcoursup` = liste des `cod_aff_form` séparés par `;`, `nb_formations_parcoursup`) | `id_metier` ; `code_rome` | Onisep + France Travail (ROME, BMO) |
-| `parcours_par_type_diplome.csv` | un type de diplôme → les chemins après le bac et les filières Parcoursup correspondantes | `type_formation` | HYPOTHÈSE de l'équipe (voies d'accès usuelles) |
 | `centres_interet.csv` | un centre d'intérêt Onisep | `id_centre` | Onisep |
-| `liens_metier_formation.csv` | un lien métier ↔ formation qui y mène (officiel) | `id_metier`, `id_formation` | Onisep |
 
 ## Page métier : formations qui mènent au métier
 

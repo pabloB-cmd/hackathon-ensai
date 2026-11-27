@@ -41,3 +41,10 @@
 - **Pour Axel** : images de la bannière dans `app/assets/` (licence libre ou faites par l'équipe), une ligne par image dans `app/assets/sources.csv` — règles dans `app/assets/LISEZMOI.md`.
 - **Pour Charles** : l'écran « Établissements d'une formation » est réservé (`ecran = "etablissements"`) si tu veux y brancher ta page.
 - 114 tests OK, appli lancée sans erreur.
+
+**27/11 — étape 8 (Quiz de présentation)**
+- Fait : le démarrage devient « Quiz de présentation », une question par écran, toutes facultatives (Précédent / Passer / Suivant) : pseudo (20 car., lettres et chiffres), âge, situation à 2 niveaux, spécialités (seulement en 1re / Tle générale), diplômes (liste fermée), ce que tu cherches.
+- Listes lues dans `data/referentiel_situations.csv` et `data/referentiel_diplomes.csv` (RÉEL, nomenclatures du ministère).
+- Profil (`st.session_state["profil"]`) : `pseudo`, `age`, `categorie`, `situation`, `specialites`, `diplomes`, `objectif` (+ `texte_*` vides pour la compatibilité). Niveau, établissement et textes libres retirés ; passions, façon d'apprendre et ambitions restent dans les questionnaires.
+- 120 tests OK (avec le `formations.csv` de Charles, voir ci-dessous).
+- **Pour Axel** : vérifier les 2 référentiels. ⚠️ Ton commit `b38ab7a` (« Update formations.csv ») a remplacé les 14 252 formations Parcoursup par 82 lignes dans un autre format : l'appli plante dès le lancement (colonnes `Fili`, `dep_lib`… introuvables). À voir avec Charles.
