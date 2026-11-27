@@ -1,0 +1,41 @@
+reponse,domaine,bonus,etiquette
+Maths,donnees_chiffres,0.25,HYPOTHÈSE
+Maths,ingenierie_industrie,0.15,HYPOTHÈSE
+Français,arts_design_communication,0.2,HYPOTHÈSE
+Français,droit_politique,0.15,HYPOTHÈSE
+Histoire-géo,droit_politique,0.2,HYPOTHÈSE
+Histoire-géo,social_education,0.15,HYPOTHÈSE
+SES,commerce_gestion,0.2,HYPOTHÈSE
+SES,droit_politique,0.15,HYPOTHÈSE
+SES,social_education,0.15,HYPOTHÈSE
+SVT,sante,0.25,HYPOTHÈSE
+Physique-chimie,ingenierie_industrie,0.25,HYPOTHÈSE
+Physique-chimie,sante,0.1,HYPOTHÈSE
+Philo,droit_politique,0.15,HYPOTHÈSE
+Philo,social_education,0.15,HYPOTHÈSE
+Langues,arts_design_communication,0.15,HYPOTHÈSE
+Langues,commerce_gestion,0.15,HYPOTHÈSE
+Informatique / NSI,donnees_chiffres,0.25,HYPOTHÈSE
+Informatique / NSI,ingenierie_industrie,0.15,HYPOTHÈSE
+Arts,arts_design_communication,0.25,HYPOTHÈSE
+Musique,arts_design_communication,0.2,HYPOTHÈSE
+EPS,sante,0.15,HYPOTHÈSE
+Sport,sante,0.15,HYPOTHÈSE
+Jeux vidéo,donnees_chiffres,0.15,HYPOTHÈSE
+Jeux vidéo,arts_design_communication,0.15,HYPOTHÈSE
+Dessin,arts_design_communication,0.25,HYPOTHÈSE
+Lecture,arts_design_communication,0.15,HYPOTHÈSE
+Écriture,arts_design_communication,0.2,HYPOTHÈSE
+Informatique / programmation,donnees_chiffres,0.25,HYPOTHÈSE
+Photo / vidéo,arts_design_communication,0.2,HYPOTHÈSE
+Bricolage,ingenierie_industrie,0.2,HYPOTHÈSE
+Mode,arts_design_communication,0.2,HYPOTHÈSE
+Nature / animaux,sante,0.15,HYPOTHÈSE
+Nature / animaux,ingenierie_industrie,0.1,HYPOTHÈSE
+Club sportif,sante,0.1,HYPOTHÈSE
+Association,social_education,0.15,HYPOTHÈSE
+Bénévolat,social_education,0.2,HYPOTHÈSE
+Bénévolat,sante,0.1,HYPOTHÈSE
+Délégué de classe,droit_politique,0.15,HYPOTHÈSE
+Job,commerce_gestion,0.15,HYPOTHÈSE
+Conservatoire,arts_design_communication,0.25,HYPOTHÈSE

@@ -11,8 +11,13 @@ from engine.profil import (
     charger_domaines,
     expliquer_domaine,
     meilleurs_domaines,
+    rang_texte,
     score_domaine,
 )
+
+
+def test_rang_texte():
+    assert [rang_texte(n) for n in (1, 2, 3)] == ["1er", "2e", "3e"]
 
 CARTES = pd.DataFrame(
     {

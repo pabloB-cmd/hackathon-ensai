@@ -1,4 +1,21 @@
-from engine.affiner import NE_PAS_REPONDRE, QUESTIONS, REGIONS, criteres_filtrage
+from engine.affiner import (
+    A_FAIRE, COMMENCE, NE_PAS_REPONDRE, QUESTIONS, REGIONS, SECTIONS_PROFIL, criteres_filtrage,
+    statut_section,
+)
+
+
+def test_cinq_rubriques_affiner_mon_profil():
+    assert list(SECTIONS_PROFIL.values()) == [
+        "Intérêts et passions", "Environnement géographique", "Ressources et contraintes",
+        "Personnalité et façon d'apprendre", "Ambitions et objectifs",
+    ]
+
+
+def test_statut_section():
+    assert statut_section({}, "interets") == A_FAIRE
+    assert statut_section(None, "interets") == A_FAIRE
+    assert statut_section({"interets": COMMENCE}, "interets") == COMMENCE
+    assert statut_section({"interets": "n'importe quoi"}, "interets") == A_FAIRE
 
 
 def test_dix_huit_regions_uniques():

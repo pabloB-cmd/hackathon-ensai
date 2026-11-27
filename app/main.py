@@ -1,6 +1,8 @@
 """Point d'entrée Streamlit — propriétaire : Pablo.
 
-3 écrans pilotés par st.session_state["ecran"] : demarrage → quiz → resultat.
+Écrans pilotés par st.session_state["ecran"] (voir app/navigation.py) :
+accueil → presentation → quiz → resultat → metiers → fiche_metier → etablissements,
+plus, depuis la barre latérale (visible après l'accueil) : questionnaire et opportunites.
 Aucune donnée personnelle conservée hors de la session du navigateur.
 """
 
@@ -11,7 +13,14 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from engine.affiner import QUESTIONS, criteres_filtrage  # noqa: E402
+from app.accueil import ecran_accueil  # noqa: E402
+from app.barre_laterale import afficher_barre_laterale  # noqa: E402
+from app.bientot import ecran_bientot  # noqa: E402
+from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
+from app.opportunites import ecran_opportunites  # noqa: E402
+from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
+from app.style import EMOJIS_DOMAINES, appliquer_style  # noqa: E402
+from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     CHAMPS_PAGES, ETABLISSEMENT_PAGE, ETAPES_OBLIGATOIRES, MODES_APPRENTISSAGE,
     NB_ETAPES, OBJECTIFS, SERIE_PAGE, SERIES_TECHNO, SITUATION_AUTRE, SITUATIONS, SPECIALITES,
@@ -22,10 +31,13 @@ from engine.demarrage import (  # noqa: E402
 from engine.profil import (  # noqa: E402
     BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, ajustements_texte, calculer_scores,
     charger_cartes, charger_domaines, charger_mots_cles, expliquer_domaine,
-    meilleurs_domaines,
+    meilleurs_domaines, rang_texte,
 )
 
-st.set_page_config(page_title="Chemins", page_icon="🧭")
+st.set_page_config(page_title="Chemins", page_icon="🧭", layout="wide")
+appliquer_style()
+
+NON_DISPONIBLE = "information non disponible"
 
 MESSAGE_LIMITE = (
     "Ce sont des pistes, pas un verdict. Un quiz de 2 minutes ne mesure "
@@ -48,6 +60,11 @@ def mots_cles():
     return charger_mots_cles()
 
 
+@st.cache_data
+def table_bonus():
+    return q_interets.charger_bonus()
+
+
 MESSAGE_CONFIDENTIALITE = (
     "Tes réponses restent sur ton appareil (dans la session du navigateur) : aucun compte, "
     "rien n'est envoyé ailleurs."
@@ -55,17 +72,12 @@ MESSAGE_CONFIDENTIALITE = (
 
 
 def initialiser():
-    st.session_state.setdefault("ecran", "demarrage")
+    st.session_state.setdefault("ecran", "accueil")
     st.session_state.setdefault("etape", 1)
     st.session_state.setdefault("profil", {})
     st.session_state.setdefault("reponses", {})
     st.session_state.setdefault("index_carte", 0)
     st.session_state.setdefault("affiner", {})
-
-
-def aller_a(ecran):
-    st.session_state["ecran"] = ecran
-    st.rerun()
 
 
 def aller_etape(etape):
@@ -74,8 +86,9 @@ def aller_etape(etape):
 
 
 def recommencer():
-    for cle in ["ecran", "etape", "profil", "reponses", "index_carte", "affiner"]:
+    for cle in ["ecran", "ecran_precedent", "quiz_fini", "domaine_choisi", "etape", "profil", "reponses", "index_carte", "affiner"]:
         st.session_state.pop(cle, None)
+    effacer_reponses_questionnaires()
     st.rerun()
 
 
@@ -211,10 +224,10 @@ def lancer_quiz():
     aller_a("quiz")
 
 
-def ecran_demarrage():
+def ecran_presentation():
     etape = st.session_state["etape"]
     profil = st.session_state["profil"]
-    st.title("🧭 Chemins")
+    st.title("🧭 Faisons connaissance")
     st.progress(etape / NB_ETAPES, text=f"Étape {etape} / {NB_ETAPES} — {TITRES_ETAPES[etape]}")
 
     peut_continuer = PAGES[etape]()
@@ -222,6 +235,8 @@ def ecran_demarrage():
 
     st.divider()
     col_retour, col_passer, col_suivant = st.columns(3)
+    if etape == 1 and col_retour.button("← Accueil", use_container_width=True):
+        aller_a("accueil")
     if etape > 1 and col_retour.button("← Retour", use_container_width=True):
         aller_etape(etape_precedente(etape, situation))
     if etape not in ETAPES_OBLIGATOIRES and col_passer.button("Passer", use_container_width=True):
@@ -239,43 +254,11 @@ def ecran_demarrage():
     st.caption(MESSAGE_CONFIDENTIALITE)
 
 
-# --- Questionnaire facultatif après les résultats ------------------------------------------
-
-def ecran_affiner():
-    st.title("Affiner selon ta situation")
-    st.info(
-        "Facultatif. Ces réponses restent sur ton appareil (dans la session du navigateur) et servent "
-        "seulement à filtrer les formations. Chaque question a « Je préfère ne pas répondre »."
-    )
-    for nom, (question, options) in QUESTIONS.items():
-        if nom == "region":
-            champ(st.selectbox, nom, question, stockage="affiner", options=options,
-                  placeholder="Choisis une région…")
-        else:
-            champ(st.radio, nom, question, stockage="affiner", options=options, horizontal=True)
-    st.caption("On ne demande jamais d'adresse, ni de revenus.")
-    if st.button("Enregistrer et revenir à mes pistes", type="primary"):
-        aller_a("resultat")
-
-
-def resume_affiner():
-    criteres = criteres_filtrage(st.session_state["affiner"])
-    lignes = []
-    if criteres["region"]:
-        lignes.append(f"Région mise en avant : **{criteres['region']}**")
-    if criteres["hors_region_ok"] is True:
-        lignes.append("Prêt·e à changer de ville : les autres régions restent affichées")
-    elif criteres["hors_region_ok"] is False:
-        lignes.append("Tu préfères rester près de chez toi")
-    if criteres["privilegier_courtes_alternance"]:
-        lignes.append("Formations courtes et alternance mises en avant")
-    return lignes
-
-
 def ecran_quiz():
     df = cartes()
     i = st.session_state["index_carte"]
     if i >= len(df):
+        st.session_state["quiz_fini"] = True
         aller_a("resultat")
         return
     carte = df.iloc[i]
@@ -298,44 +281,76 @@ def ecran_quiz():
     st.caption("Cartes écrites par l'équipe à partir du modèle RIASEC (HYPOTHÈSE), pas un test validé.")
 
 
+def liste_csv(valeur):
+    """« a;b;c » → « a, b, c » ; vide → information non disponible."""
+    elements = [v.strip() for v in str(valeur or "").split(";") if v.strip()]
+    return ", ".join(elements) if elements else NON_DISPONIBLE
+
+
 def afficher_domaine(rang, domaine, reponses, ajustement=None):
     ajustement = ajustement or {}
     with st.container(border=True):
-        st.subheader(f"{rang}. {domaine['nom']}")
-        st.write(domaine["description"] or "Description : information non disponible.")
-        raisons = expliquer_domaine(domaine["id"], domaine["codes_riasec"], reponses, cartes())
-        st.markdown("**Pourquoi cette piste ?**")
-        if raisons:
-            st.markdown("Tu as aimé :")
-        for texte in raisons:
-            st.markdown(f"- 👍 {texte}")
-        if ajustement.get("positifs"):
-            mots = ", ".join(f"*{m}*" for m in ajustement["positifs"])
-            st.markdown(f"- ✍️ Tu as écrit que tu aimais ou qu'il t'attirait : {mots}")
-        if ajustement.get("negatifs"):
-            mots = ", ".join(f"*{m}*" for m in ajustement["negatifs"])
-            st.markdown(f"- ✍️ Tu as écrit ne pas vouloir : {mots} — on a baissé cette piste.")
-        if domaine["metiers"]:
-            st.markdown("**Exemples de métiers :** " + ", ".join(domaine["metiers"].split(";")))
-        source = domaine["source_url"] or "information non disponible"
-        st.caption(
-            f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
-            f"source : {source} · mis à jour le {domaine['date_info'] or 'information non disponible'}"
-        )
+        gauche, droite = st.columns([1, 2], gap="large")
+        with gauche:
+            emoji = EMOJIS_DOMAINES.get(domaine["id"], "🧭")
+            st.markdown(
+                f'<span class="rang">{rang_texte(rang)}</span>'
+                f'<div class="emoji-domaine">{emoji}</div>'
+                f'<div class="grand-domaine">{domaine["nom"]}</div>',
+                unsafe_allow_html=True,
+            )
+        with droite:
+            st.markdown("**Ce que c'est**")
+            st.write(domaine["description"] or NON_DISPONIBLE)
+            st.markdown(f"**Exemples de métiers :** {liste_csv(domaine['metiers'])}")
+            st.markdown(f"**Types de formations :** {liste_csv(domaine.get('types_formations'))}")
+
+            st.markdown('**Pourquoi ce domaine te correspond** <span class="badge-hypothese">HYPOTHÈSE</span>',
+                        unsafe_allow_html=True)
+            raisons = expliquer_domaine(domaine["id"], domaine["codes_riasec"], reponses, cartes())
+            if raisons:
+                st.markdown("Tu as aimé :")
+            for texte in raisons:
+                st.markdown(f"- 👍 {texte}")
+            if ajustement.get("positifs"):
+                mots = ", ".join(f"*{m}*" for m in ajustement["positifs"])
+                st.markdown(f"- ✍️ Tu as écrit que tu aimais ou qu'il t'attirait : {mots}")
+            if ajustement.get("negatifs"):
+                mots = ", ".join(f"*{m}*" for m in ajustement["negatifs"])
+                st.markdown(f"- ✍️ Tu as écrit ne pas vouloir : {mots} — on a baissé cette piste.")
+            for texte in ajustement.get("raisons_profil", []):
+                st.markdown(f"- 📝 {texte} (questionnaire « Intérêts et passions »)")
+            if not raisons and not ajustement.get("positifs") and not ajustement.get("raisons_profil"):
+                st.markdown(f"- {NON_DISPONIBLE}")
+            source = domaine["source_url"] or NON_DISPONIBLE
+            st.caption(
+                f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
+                f"source : {source} · mis à jour le {domaine['date_info'] or NON_DISPONIBLE}"
+            )
+            if st.button("Voir les métiers de ce domaine →", key=f"metiers_{domaine['id']}"):
+                st.session_state["domaine_choisi"] = domaine["id"]
+                aller_a("metiers")
 
 
 def ecran_resultat():
+    st.session_state["quiz_fini"] = True
     pseudo = st.session_state["profil"].get("pseudo")
     reponses = st.session_state["reponses"]
     st.title(f"Tes pistes à explorer{', ' + pseudo if pseudo else ''}")
     st.info(MESSAGE_LIMITE)
     profil = st.session_state["profil"]
     scores = calculer_scores(reponses, cartes())
+    questionnaires = reponses_depuis(st.session_state)
     ajustements = ajustements_texte(
-        [profil.get("texte_aime", ""), profil.get("texte_attire", "")],
+        [profil.get("texte_aime", ""), profil.get("texte_attire", ""),
+         questionnaires.get("interets_sujets") or "", questionnaires.get("interets_progres") or ""],
         profil.get("texte_refuse", ""),
         mots_cles(),
     )
+    for id_domaine, bonus in q_interets.bonus_domaines(questionnaires, table_bonus()).items():
+        a = ajustements.setdefault(id_domaine, {"bonus": 0.0, "positifs": [], "negatifs": []})
+        a["bonus"] += bonus["bonus"]
+        a["raisons_profil"] = bonus["raisons"]
     top = meilleurs_domaines(scores, domaines(), n=3, ajustements=ajustements)
 
     if top.empty:
@@ -352,7 +367,9 @@ def ecran_resultat():
             "de cartes répondues, les ⏭ ne comptent pas. Score d'un domaine : somme des scores des types "
             "de son code, le 1er type compte double. Si tu as répondu aux questions libres, un domaine "
             f"dont un mot-clé apparaît gagne +{BONUS_TEXTE:g} (ce que tu aimes ou ce qui t'attire) ou perd "
-            f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Méthode de l'équipe (HYPOTHÈSE), pas un test validé."
+            f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Le questionnaire « Intérêts et passions » ajoute "
+            f"un petit bonus par domaine (au plus +{q_interets.BONUS_MAX:g}) : une matière aimée et réussie "
+            "compte double. Méthode de l'équipe (HYPOTHÈSE), pas un test validé."
         )
         for t, nom in NOMS_TYPES.items():
             if t in scores:
@@ -361,23 +378,27 @@ def ecran_resultat():
             else:
                 st.write(f"**{nom}** — information non disponible (cartes passées)")
     with st.container(border=True):
-        st.markdown("**Affiner selon ta situation** (facultatif, 30 secondes)")
-        lignes = resume_affiner()
-        if lignes:
-            for ligne in lignes:
-                st.markdown(f"- {ligne}")
-            st.caption("Ces critères (HYPOTHÈSE de l'équipe) serviront à filtrer l'explorateur des formations.")
-        else:
-            st.caption("Région, mobilité, besoin de travailler : pour filtrer les formations. "
-                       "Tout reste sur ton appareil.")
-        if st.button("Modifier mes réponses" if lignes else "Affiner →"):
-            aller_a("affiner")
+        st.markdown("**Affiner mes pistes** (facultatif)")
+        st.caption("5 questionnaires courts dans le menu à gauche : intérêts, lieu de vie, ressources, "
+                   "façon d'apprendre, ambitions. Ils précisent tes pistes et débloquent « Mes opportunités ». "
+                   "Tout reste sur ton appareil.")
 
     if st.button("↺ Recommencer"):
         recommencer()
 
 
+ECRANS = {
+    "accueil": ecran_accueil, "presentation": ecran_presentation, "quiz": ecran_quiz,
+    "resultat": ecran_resultat, "metiers": ecran_bientot, "fiche_metier": ecran_bientot,
+    "etablissements": ecran_bientot,
+    "questionnaire": ecran_questionnaire, "opportunites": ecran_opportunites,
+}
+
 initialiser()
-{
-    "demarrage": ecran_demarrage, "quiz": ecran_quiz, "resultat": ecran_resultat, "affiner": ecran_affiner,
-}[st.session_state["ecran"]]()
+ecran = ANCIENS_NOMS.get(st.session_state["ecran"], st.session_state["ecran"])
+if ecran not in ECRANS:  # ancien écran (ex. « affiner ») → résultats
+    ecran = "resultat"
+st.session_state["ecran"] = ecran
+if ecran != "accueil":
+    afficher_barre_laterale()
+ECRANS[st.session_state["ecran"]]()
