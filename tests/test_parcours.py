@@ -200,11 +200,13 @@ def test_chiffres_et_puces_tires_des_donnees():
 
 
 def test_donnees_reelles_expert_comptable():
-    """Données de data/ (metiers.csv) : types de formation, marché et salaire ; pas encore d'établissement."""
+    """Données de data/ (metiers.csv) : types de formation, marché, salaire et établissements reliés."""
     m = fiche_metier("expert_comptable")
     assert m["domaine_principal"] == "commerce_gestion" and m["domaines_secondaires"] == ["droit_politique"]
     assert "dcg_expertise_comptable" in m["types_formations"]
     assert chiffres_metier(m)[0]["valeur"] != A_COMPLETER
     assert all(texte != A_COMPLETER for _, texte in marche_metier(m))
-    assert formations_du_metier("expert_comptable", {"geo_departement": "Isère"}) == []
+    formations = formations_du_metier("expert_comptable", {"geo_departement": "Isère"})
+    assert "Diplôme de Comptabilité et de Gestion" in {f["formation"] for f in formations}
+    assert any(f["proximite"] == "ton département" for f in formations)
     assert "expert_comptable" in noms(metiers_du_domaine({}, "droit_politique"), "id_metier")  # secondaire

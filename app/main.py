@@ -30,8 +30,8 @@ from engine.demarrage import (  # noqa: E402
     situations_par_categorie, valider_pseudo,
 )
 from engine.profil import (  # noqa: E402
-    BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, POIDS_PASSE_OUI, POIDS_PASSE_VUES, SEUIL_FIABLE,
-    ajustements_texte, calculer_scores, cartes_comptees,
+    BONUS_CARTES, BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, POIDS_PASSE_OUI, POIDS_PASSE_VUES, SEUIL_FIABLE,
+    ajustements_texte, bonus_cartes, calculer_scores, cartes_comptees,
     charger_cartes, charger_domaines, charger_mots_cles, expliquer_domaine,
     meilleurs_domaines, ordre_cartes, rang_texte,
 )
@@ -376,7 +376,11 @@ def ecran_resultat():
         a = ajustements.setdefault(id_domaine, {"bonus": 0.0, "positifs": [], "negatifs": []})
         a["bonus"] += bonus["bonus"]
         a["raisons_profil"] = bonus["raisons"]
-    top = meilleurs_domaines(scores_classement, domaines(), n=3, ajustements=ajustements)
+    if scores_classement:  # sans aucun 👍, pas de piste (même règle que le RIASEC)
+        for id_domaine, bonus in bonus_cartes(reponses, cartes()).items():
+            a = ajustements.setdefault(id_domaine, {"bonus": 0.0, "positifs": [], "negatifs": []})
+            a["bonus"] += bonus
+    top =meilleurs_domaines(scores_classement, domaines(), n=3, ajustements=ajustements)
 
     if top.empty:
         st.warning(
@@ -391,7 +395,8 @@ def ecran_resultat():
             "Pour chaque type d'intérêt (modèle de Holland, RIASEC) : nombre de 👍 divisé par le nombre "
             f"de cartes répondues ; un ⏭ compte comme une demi-réponse neutre (+{POIDS_PASSE_VUES:g} carte, "
             f"+{POIDS_PASSE_OUI:g} 👍). Score d'un domaine : somme des scores des types "
-            "de son code, le 1er type compte double. Si tu as répondu aux questions libres, un domaine "
+            "de son code, le 1er type compte double, plus un petit bonus (au plus "
+            f"+{BONUS_CARTES:g}) selon la part de 👍 sur les cartes rattachées à ce domaine. Si tu as répondu aux questions libres, un domaine "
             f"dont un mot-clé apparaît gagne +{BONUS_TEXTE:g} (ce que tu aimes ou ce qui t'attire) ou perd "
             f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Le questionnaire « Intérêts et passions » ajoute "
             f"un petit bonus par domaine (au plus +{q_interets.BONUS_MAX:g}) : une matière aimée et réussie "

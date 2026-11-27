@@ -27,6 +27,7 @@ from engine.colonnes import (
     M_FORMATIONS, M_ID, M_LIEN, M_MARCHE, M_NOM, M_PREVISION, M_QUOTIDIEN, M_RECRUTEMENT, M_SALAIRE,
     M_SOURCE, M_TYPES_FORMATIONS, SEP_CENTRES, SEP_TYPES, en_liste,
 )
+from engine.types_formations import formations_des_types
 
 RACINE = Path(__file__).resolve().parent.parent
 DOSSIER_DATA = RACINE / "data"
@@ -472,7 +473,9 @@ def formations_du_metier(id_metier: str, reponses=None, donnees_metiers: dict | 
     if metier is None:
         return []
     formations = donnees_formations["formations"]
-    cods = [c for c in metier["formations_parcoursup"] if c in formations.index]
+    # Codes Parcoursup du métier ; à défaut, formations de ses types (data/types_formations.csv, HYPOTHÈSE).
+    codes = metier["formations_parcoursup"] or formations_des_types(metier["types_formations"])
+    cods = [c for c in codes if c in formations.index]
     actives, dep, region = _contexte(reponses, donnees_formations)
     meilleures, nombres = {}, {}
     for cod in cods:

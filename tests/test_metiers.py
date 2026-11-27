@@ -175,8 +175,10 @@ def test_metiers_relies_aux_formations_vraies_donnees():
     assert (metiers["formationIds"].str.strip() != "").all()  # chaque métier a au moins un type
     fiche = m.fiche_metier("data_scientist")
     assert "but_sd" in fiche["types_formations"]
-    # Lien type -> formations Parcoursup : pas encore de table → aucune formation inventée.
-    assert fiche["formations_parcoursup"] == [] and m.formations_du_metier("data_scientist") == []
+    # Pas de codes Parcoursup dans metiers.csv : les formations viennent de data/types_formations.csv.
+    assert fiche["formations_parcoursup"] == []
+    libelles = {f["formation"] for f in m.formations_du_metier("data_scientist")}
+    assert "BUT - Science des données" in libelles and "CPGE - MPSI" in libelles
 
 
 def test_domaines_des_metiers_existent_dans_domaines_csv():

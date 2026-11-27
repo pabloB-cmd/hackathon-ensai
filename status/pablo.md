@@ -82,3 +82,10 @@
 - **Ce qui ne marche plus faute de données** : classement des métiers par centres d'intérêt et conditions de travail (105 + 28 lignes de `liens_questionnaire_metiers.csv`) ; formations Parcoursup précises d'un métier (`formationIds` = types génériques, pas des `cod_aff_form`) ; chiffres BMO 2026. Affiché « Information à compléter ».
 - **Pour Axel** : source de `metiers.csv` ; cartes, `bonus_profil.csv`, `mots_cles_domaines.csv` pour les 7 nouveaux domaines (ils ne peuvent pas encore sortir du quiz).
 - **Pour Charles** : table type de formation (`but_sd`…) → formations Parcoursup (Fili + libellé) ; `domaines` de `formations.csv` sur les 14 domaines.
+
+**28/11 (suite) — 14 domaines, score des métiers, établissements par type**
+- 14 domaines atteignables : `cartes.csv` (Axel, à relire) toujours 100 cartes et 16–17 par type ; 14 réaffectées + 16 réécrites (même type) → ≥ 4 cartes par domaine. Bonus « cartes » (`engine/profil.bonus_cartes`, ≤ +0,5, HYPOTHÈSE) : départage nature/ingénierie (même code RIE). Test : 👍 sur les cartes d'un domaine → il sort 1er, pour les 14.
+- `bonus_profil.csv` : 15 lignes pour les nouveaux domaines. `mots_cles_domaines.csv` (Axel, à relire) : 14 domaines. `formations.csv` (Charles) : seule la colonne `domaines` recalculée par `scripts/recalculer_domaines.py` (nouveau ; sans domaine : 4 347 → 2 935).
+- `data/types_formations.csv` + `engine/types_formations.py` : 95 types → formations (Fili + filière exacte + mots-clés, HYPOTHÈSE) ; 77 reliés, 18 sans équivalent Parcoursup (CAP, bac pro…). `formations_du_metier` (engine/metiers.py, Charles) s'en sert si `formations_parcoursup` est vide.
+- `engine/score_metiers.py` : score = profil swipe + intérêts + motivations (salaire, stabilité) + durée + alternance + département + pratique/théorie + métier cité. Écran « Métiers du domaine » : Top 10, 1 ligne « Pourquoi », « Voir plus ».
+- 200 tests OK, 7 ignorés ; appli lancée sans erreur.

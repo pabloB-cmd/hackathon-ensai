@@ -2,7 +2,12 @@ import pandas as pd
 import pytest
 
 from engine.profil import (
+    BONUS_CARTES,
     BONUS_TEXTE,
+    NON,
+    OUI,
+    RACINE,
+    bonus_cartes,
     POIDS_PASSE_DEBLOCAGE,
     POIDS_PASSE_OUI,
     POIDS_PASSE_VUES,
@@ -158,6 +163,35 @@ def test_mots_cles_csv_coherent_avec_domaines():
     assert set(mots) <= set(charger_domaines()["id"])
 
 
+def test_mots_cles_pour_les_14_domaines():
+    assert set(charger_mots_cles()) == set(charger_domaines()["id"])
+
+
+def test_chaque_domaine_a_des_formations():
+    formations = pd.read_csv(RACINE / "data" / "formations.csv", dtype=str, keep_default_na=False,
+                             usecols=["domaines"])
+    presents = set(formations["domaines"].str.split(";").explode())
+    assert set(charger_domaines()["id"]) <= presents
+
+
+@pytest.mark.parametrize("id_domaine", list(charger_domaines()["id"]))
+def test_chaque_domaine_atteignable(id_domaine):
+    """👍 sur les cartes d'un domaine et 👎 sur toutes les autres → ce domaine sort 1er."""
+    cartes, domaines = charger_cartes(), charger_domaines()
+    reponses = {i: (OUI if d == id_domaine else NON) for i, d in zip(cartes["id"], cartes["domaine_exemple"])}
+    ajustements = {d: {"bonus": b} for d, b in bonus_cartes(reponses, cartes).items()}
+    top = meilleurs_domaines(calculer_scores(reponses, cartes), domaines, n=3, ajustements=ajustements)
+    assert top.iloc[0]["id"] == id_domaine
+
+
+def test_bonus_cartes():
+    cartes = pd.DataFrame({"id": ["1", "2", "3"], "type_riasec": ["R", "R", "I"],
+                           "domaine_exemple": ["a", "a", "b"]})
+    bonus = bonus_cartes({"1": OUI, "2": NON, "3": NON}, cartes)
+    assert bonus == {"a": pytest.approx(BONUS_CARTES / 2)}  # b sans 👍 : absent
+    assert bonus_cartes({}, cartes) == {}
+
+
 def test_cartes_csv_valide():
     df = charger_cartes()
     assert {"id", "texte", "type_riasec", "domaine_exemple"} <= set(df.columns)
@@ -172,9 +206,9 @@ def test_cartes_csv_100_cartes_equilibrees():
     par_type = df["type_riasec"].value_counts()
     assert set(par_type.index) == set("RIASEC")
     assert all(16 <= n <= 17 for n in par_type)
-    # Les cartes ne citent encore que les 7 premiers domaines (cartes des 7 nouveaux : à compléter par Axel).
-    assert len(set(df["domaine_exemple"])) == 7
-    assert set(df["domaine_exemple"]) <= set(charger_domaines()["id"])
+    # Les 14 domaines ont chacun au moins 4 cartes.
+    assert set(df["domaine_exemple"]) == set(charger_domaines()["id"])
+    assert df["domaine_exemple"].value_counts().min() >= 4
     assert df["texte"].str.strip().str.len().gt(0).all()
     assert df.loc[20:, "texte"].str.startswith("Tu ").all()  # nouvelles cartes à la 2e personne
 

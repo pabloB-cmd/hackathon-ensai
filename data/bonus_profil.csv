@@ -39,3 +39,18 @@ Bénévolat,sante,0.1,HYPOTHÈSE
 Délégué de classe,droit_politique,0.15,HYPOTHÈSE
 Job,commerce_gestion,0.15,HYPOTHÈSE
 Conservatoire,arts_design_communication,0.25,HYPOTHÈSE
+Cuisine,restauration,0.25,HYPOTHÈSE
+Cuisine,artisanat_metiers_manuels,0.1,HYPOTHÈSE
+Nature / animaux,nature_ressources,0.25,HYPOTHÈSE
+SVT,nature_ressources,0.15,HYPOTHÈSE
+Bricolage,artisanat_metiers_manuels,0.25,HYPOTHÈSE
+Bricolage,batiment_industrie,0.2,HYPOTHÈSE
+Physique-chimie,batiment_industrie,0.1,HYPOTHÈSE
+Mode,artisanat_metiers_manuels,0.15,HYPOTHÈSE
+Mode,commerce_services,0.1,HYPOTHÈSE
+Job,commerce_services,0.2,HYPOTHÈSE
+Job,restauration,0.1,HYPOTHÈSE
+Job,transport_logistique,0.1,HYPOTHÈSE
+Langues,accueil_tourisme,0.2,HYPOTHÈSE
+Histoire-géo,accueil_tourisme,0.1,HYPOTHÈSE
+Sport,accueil_tourisme,0.1,HYPOTHÈSE

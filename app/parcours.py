@@ -10,17 +10,23 @@ from app.navigation import aller_a
 from app.style import emoji_domaine
 from engine.colonnes import A_COMPLETER
 from engine.metiers import (
-    fiche_metier, formations_du_metier, etablissements, message_metiers, metiers_du_domaine, source_metiers,
+    charger_donnees, fiche_metier, formations_du_metier, etablissements, message_metiers, metiers_du_domaine,
+    source_metiers,
 )
+from engine.score_metiers import classer, rangs_salaires
 from engine.parcours import (
     SOURCE_METIERS, ce_que_tu_fais, chiffres_metier, duree_filiere, marche_metier, nom_filiere,
     nom_type_formation, ou_a_completer, phrase, taux_acces,
 )
-from engine.profil import charger_domaines
+from engine.profil import OUI, calculer_scores, charger_cartes, charger_domaines
 from engine.questionnaires import reponses_depuis
+from engine.types_formations import ETIQUETTE_LIEN
 
 PAR_PAGE = 12
+PAR_PAGE_METIERS = 10  # Top 10, puis « Voir plus »
 NB_COLONNES = 3
+MESSAGE_ORDRE_METIERS = ("Classés selon ton quiz et tes questionnaires (méthode de l'équipe, HYPOTHÈSE) : "
+                         "des pistes, pas un verdict.")
 MESSAGE_ORDRE = ("Ordre selon tes réponses aux questionnaires facultatifs (méthode de l'équipe, HYPOTHÈSE) : "
                  "des pistes, pas un verdict.")
 MESSAGE_SANS_QCM = ("Ordre alphabétique. Remplis les questionnaires du menu à gauche pour voir d'abord "
@@ -31,6 +37,22 @@ SOURCE_FORMATIONS = "RÉEL · Parcoursup 2025 (MESR)."
 @st.cache_data
 def _domaines():
     return charger_domaines()
+
+
+@st.cache_data
+def _cartes():
+    return charger_cartes()
+
+
+@st.cache_data
+def _rangs_salaires():
+    return rangs_salaires(charger_donnees()["metiers"])
+
+
+def _scores_swipe():
+    """Profil RIASEC du quiz ; sans aucun 👍, pas de profil (même règle que les résultats)."""
+    reponses = st.session_state.get("reponses", {})
+    return calculer_scores(reponses, _cartes()) if OUI in reponses.values() else {}
 
 
 def _reponses():
@@ -81,28 +103,36 @@ def ecran_metiers():
     if message_metiers():
         st.warning(f"Liste des métiers : {message_metiers()}.")
         return
-    metiers = metiers_du_domaine(_reponses(), id_domaine)
+    reponses = _reponses()
+    metiers = metiers_du_domaine(reponses, id_domaine)
     if not metiers:
         st.info(f"Aucun métier n'est encore relié à ce domaine : {A_COMPLETER}.")
         return
-    joue = any(m["raisons"] for m in metiers)
-    st.caption(f"{len(metiers)} métiers. " + (MESSAGE_ORDRE if joue else MESSAGE_SANS_QCM))
+    metiers = classer(metiers, reponses, _scores_swipe(), dict(zip(domaines["id"], domaines["codes_riasec"])),
+                      _rangs_salaires())
+    joue = any(m["pourquoi"] for m in metiers)
+    st.caption(f"{len(metiers)} métiers. " + (MESSAGE_ORDRE_METIERS if joue else MESSAGE_SANS_QCM))
 
     cle = f"nb_metiers_{id_domaine}"
-    nb = _voir_plus(cle)
+    nb = st.session_state.setdefault(cle, PAR_PAGE_METIERS)
 
     def carte(m):
         st.markdown(f"**{m['metier']}**")
         if m.get("secondaire"):
             st.caption("Touche aussi ce domaine")
         st.write(phrase(m["description"]))
-        _pourquoi(m["raisons"], m["notes"])
+        if m["pourquoi"]:
+            st.caption(f"💡 Pourquoi : {m['pourquoi']}")
+        for note in m["notes"]:
+            st.caption(f"⚠️ {note}")
         if st.button("Voir la fiche →", key=f"fiche_{m['id_metier']}", use_container_width=True):
             st.session_state["metier_choisi"] = m["id_metier"]
             aller_a("fiche_metier")
 
     _grille(metiers[:nb], carte)
-    _bouton_voir_plus(cle, nb, len(metiers))
+    if nb < len(metiers) and st.button(f"Voir plus ({len(metiers) - nb} autres)", key=f"plus_{cle}"):
+        st.session_state[cle] = nb + PAR_PAGE_METIERS
+        st.rerun()
     st.caption(source_metiers() + " · Métiers et domaines : fichier de l'équipe (HYPOTHÈSE).")
 
 
@@ -143,9 +173,10 @@ def ecran_fiche_metier():
         st.caption(SOURCE_METIERS)
     formations = formations_du_metier(metier["id_metier"], reponses)
     if not formations:
-        st.info(f"Formations Parcoursup précises (établissements) : {A_COMPLETER}. "
-                "Le lien entre ces types de formation et Parcoursup reste à faire.")
+        st.info("Formations Parcoursup précises (établissements) : information non disponible "
+                "(ex. CAP et bac pro, qui ne passent pas par Parcoursup).")
         return
+    st.caption(ETIQUETTE_LIEN + ". Formations : " + SOURCE_FORMATIONS)
     joue = any(f["raisons"] for f in formations)
     st.caption(f"{len(formations)} formations. " + (MESSAGE_ORDRE if joue else MESSAGE_SANS_QCM.replace(
         "Ordre alphabétique", "Ordre alphabétique des formations")))

@@ -11,12 +11,13 @@ Les fichiers sources bruts sont dans `data/raw/` (non suivi par git).
 ```
 domaines.id ◄── metiers.domainId                 (domaine principal, 14 domaines)
 domaines.id ◄── metiers.secondaryDomainIds       (domaine secondaire, vide pour 58 métiers)
-domaines.id ◄── formations.domaines              (liste « ; » ; 7 anciens domaines seulement ; vide pour 4 347 formations)
-metiers.formationIds ──► (aucune table)          types génériques « | » (but_sd, licence_droit…), PAS des cod_aff_form
+domaines.id ◄── formations.domaines              (liste « ; » ; 14 domaines ; vide pour 2 935 formations)
+domaines.id ◄── cartes.domaine_exemple           (≥ 4 cartes par domaine)
+metiers.formationIds ──► types_formations.type_id ──► formations (Fili + filière exacte + mots-clés du libellé, HYPOTHÈSE)
 formations.cod_uai = établissement (plusieurs formations par établissement ; pas de table à part)
 ```
 
-Page métier : types de formation (`formationIds`) affichés tels quels ; formations Parcoursup précises : « Information à compléter » tant qu'il n'existe pas de table type → formations Parcoursup.
+Page métier : types de formation (`formationIds`) + formations Parcoursup reliées par `types_formations.csv`. Types sans équivalent Parcoursup (CAP, bac pro…) : « information non disponible ».
 
 ---
 
@@ -25,7 +26,7 @@ Page métier : types de formation (`formationIds`) affichés tels quels ; format
 - **Clé** : `cod_aff_form` (unique). Établissement : `cod_uai` (4 058 établissements).
 - **Colonnes** : `LIB_FOR_VOE_INS`, `form_lib_voe_acc`, `fil_lib_voe_acc`, `detail_forma`, `G_EA_LIB_VX` (établissement), `cod_uai`, `ville_etab`, `dep_lib`, `region_etab_aff`, `acad_mies`, `Fili`, `capa_fin`, `voe_tot`, `Taux_acces_ens`, `pct_bours`, `pct_BG`, `pct_BT`, `pct_BP`, `domaines`, `double_cursus`, `cod_aff_form`, `lien_parcoursup`, `selectivite`, `statut_etablissement`, `cout_indicatif`, `cout_scolarite_onisep`, `apprentissage`, `internat`, `partiellement_a_distance`, `amenagement_sportif`, `epreuves_selection`, `latitude`, `longitude`.
 - **Source** : Parcoursup 2025 (MESR, Licence Ouverte), via `scripts/prepare_parcoursup.py` ; infos établissement : carte Parcoursup 2026 ; `cout_scolarite_onisep` : Onisep.
-- **Étiquette** : RÉEL (Parcoursup 2025). Sauf `domaines` : HYPOTHÈSE (mots-clés de `mots_cles_domaines.csv`). `cout_indicatif` : catégorie déduite du statut (« à vérifier » pour le privé).
+- **Étiquette** : RÉEL (Parcoursup 2025). Sauf `domaines` : HYPOTHÈSE (mots-clés de `mots_cles_domaines.csv`, recalculés par `scripts/recalculer_domaines.py` sans toucher aux autres colonnes). `cout_indicatif` : catégorie déduite du statut (« à vérifier » pour le privé).
 - **Maintenu par** : Charles.
 
 ## metiers.csv
@@ -51,6 +52,13 @@ Page métier : types de formation (`formationIds`) affichés tels quels ; format
 - **Source** : équipe. **Étiquette** : HYPOTHÈSE. Toujours valable (ne dépend pas du fichier métiers).
 - **Maintenu par** : Charles.
 
+## types_formations.csv
+- **Rôle** : relie un type de `metiers.formationIds` (ex. `but_sd`) aux formations de `formations.csv` (`engine/types_formations.py`). Sert à la fiche métier (établissements) et au score des métiers (`engine/score_metiers.py` : durée, apprentissage, département).
+- **Colonnes** : `type_id`, `Fili` (« ; » si plusieurs ; vide = toutes), `filiere_exacte` (valeurs de `fil_lib_voe_acc`, « ; »), `mots_cles` (« ; », mot entier sans accents), `avec_etablissement` (oui = mots-clés cherchés aussi dans le nom de l'établissement), `etiquette`. Toutes les conditions remplies doivent être vraies ; tout vide = aucune formation.
+- **État** : 95 types ; 77 reliés ; 18 sans formation (CAP / bac pro hors Parcoursup, `bts_design_graphique`, `ecole_actuariat_statistique`).
+- **Source** : équipe. **Étiquette** : HYPOTHÈSE (les formations trouvées, elles, sont RÉELLES).
+- **Maintenu par** : Pablo.
+
 ## durees_filieres.csv
 - **Rôle** : durée habituelle d'une filière Parcoursup (écran Formation).
 - **Colonnes** : `Fili`, `duree`, `etiquette`.
@@ -72,7 +80,7 @@ Page métier : types de formation (`formationIds`) affichés tels quels ; format
 - **Maintenu par** : Axel.
 
 ## cartes.csv
-- **Rôle** : les 20 cartes du quiz à swiper.
+- **Rôle** : les 100 cartes du quiz à swiper (16–17 par type RIASEC, ≥ 4 par domaine ; `domaine_exemple` donne aussi un petit bonus au domaine, `engine/profil.bonus_cartes`).
 - **Colonnes** : `id`, `texte`, `type_riasec`, `domaine_exemple`.
 - **Source** : équipe.
 - **Étiquette** : HYPOTHÈSE (pas de colonne d'étiquette dans le fichier).
@@ -117,8 +125,7 @@ Page métier : types de formation (`formationIds`) affichés tels quels ; format
 
 ## Manque / à refaire
 - **Source de `metiers.csv`** (Axel) : sans elle, tout le fichier reste HYPOTHÈSE.
-- **Table type de formation → formations Parcoursup** (`formationIds` → `Fili` + libellé, HYPOTHÈSE) : absente. Sans elle, une fiche métier n'affiche que les types, pas les établissements.
-- **Les 7 nouveaux domaines** n'ont ni cartes (`cartes.csv`), ni bonus (`bonus_profil.csv`), ni mots-clés (`mots_cles_domaines.csv`), et `formations.domaines` ne connaît que les 7 anciens : ils ne peuvent pas sortir du quiz.
 - **Liens questionnaire → métiers** : à refaire pour les colonnes de `metiers.csv` (les centres d'intérêt et conditions de travail n'existent plus).
 - `reponses_vers_centres.csv` et `regles_questionnaires.csv` : absents ; facultatifs, les étapes correspondantes sont sautées.
-- 4 347 formations sans domaine.
+- 2 935 formations sans domaine.
+- Cartes réécrites / réaffectées et mots-clés des 7 nouveaux domaines : à relire par Axel.

@@ -33,6 +33,8 @@ CHEMIN_MOTS_CLES = RACINE / "data" / "mots_cles_domaines.csv"
 # Bonus (ou malus) quand un domaine est cité dans les réponses libres. HYPOTHÈSE de l'équipe :
 # le score max d'un domaine vaut 4 (code à 3 lettres), 0,5 reste un petit coup de pouce.
 BONUS_TEXTE = 0.5
+# Bonus max quand toutes les cartes d'un domaine (domaine_exemple) ont reçu 👍. HYPOTHÈSE de l'équipe.
+BONUS_CARTES = 0.5
 
 # En dessous de ce nombre de cartes répondues, les résultats sont signalés comme peu fiables
 # et le menu « Affiner mon profil » reste verrouillé. HYPOTHÈSE de l'équipe.
@@ -105,6 +107,27 @@ def calculer_scores(reponses: dict, cartes: pd.DataFrame) -> dict:
             if reponse == OUI:
                 oui[t] += 1
     return {t: oui[t] / montres[t] for t in TYPES_RIASEC if montres[t] > 0}
+
+
+def bonus_cartes(reponses: dict, cartes: pd.DataFrame) -> dict:
+    """Bonus par domaine selon les 👍 sur SES cartes (colonne domaine_exemple). HYPOTHÈSE de l'équipe.
+
+    bonus = BONUS_CARTES × (👍 sur les cartes du domaine / cartes du domaine répondues), avec les
+    mêmes poids que calculer_scores pour un ⏭. Sert à départager deux domaines au même code RIASEC
+    (ex. nature_ressources et ingenierie_industrie, tous deux RIE). Renvoie {id_domaine: bonus > 0}.
+    """
+    oui, montres = {}, {}
+    for id_carte, domaine in zip(cartes["id"], cartes["domaine_exemple"]):
+        reponse = reponses.get(id_carte)
+        if reponse is None:
+            continue
+        if reponse == PASSE:
+            montres[domaine] = montres.get(domaine, 0.0) + POIDS_PASSE_VUES
+            oui[domaine] = oui.get(domaine, 0.0) + POIDS_PASSE_OUI
+        else:
+            montres[domaine] = montres.get(domaine, 0.0) + 1
+            oui[domaine] = oui.get(domaine, 0.0) + (1 if reponse == OUI else 0)
+    return {d: BONUS_CARTES * oui[d] / montres[d] for d in montres if oui.get(d, 0) > 0}
 
 
 def score_domaine(scores: dict, codes_riasec: str) -> float:

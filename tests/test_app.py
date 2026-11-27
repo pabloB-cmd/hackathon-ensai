@@ -228,7 +228,7 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     assert any("Ordre alphabétique" in c.value for c in at.caption)
     cliquer(at, "Voir la fiche")
     assert at.session_state["ecran"] == "fiche_metier" and not at.exception
-    # Fiche d'un métier de metiers.csv : types de formation, mais pas encore d'établissement relié
+    # Fiche d'un métier de metiers.csv : types de formation reliés aux formations Parcoursup (HYPOTHÈSE)
     at.session_state["metier_choisi"] = "expert_comptable"
     at.run()
     assert not at.exception
@@ -236,7 +236,9 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
                                            "Recrutements jugés difficiles"]
     textes = " ".join(m.value for m in at.markdown)
     assert "Types de formation" in textes and "Marché actuel" in textes
-    assert any("Information à compléter" in i.value for i in at.info)
+    assert "BTS - Services - Comptabilité et gestion" in textes
+    assert any("HYPOTHÈSE (filière + mots-clés" in c.value for c in at.caption)
+    assert bouton(at, "Voir la formation")
     # Écran Formation (liste des établissements Parcoursup) pour un intitulé réel
     at.session_state["formation_choisie"] = "BTS - Services - Comptabilité et gestion"
     at.session_state["ecran"] = "etablissements"
@@ -248,6 +250,20 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     cliquer(at, "Terminer plus tard")
     assert at.session_state["ecran"] == "etablissements"
     assert not at.exception
+
+
+def test_metiers_du_domaine_top10_pourquoi_voir_plus():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    debloquer(at)
+    at.session_state["reponses"] = {str(i): "oui" for i in (2, 6, 11, 25, 39, 66, 67)}  # cartes santé
+    at.session_state["ecran"] = "metiers"
+    at.session_state["domaine_choisi"] = "sante"
+    at.run()
+    assert not at.exception
+    assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) == 10
+    assert sum(c.value.startswith("💡 Pourquoi :") for c in at.caption) == 10
+    cliquer(at, "Voir plus")
+    assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) > 10
 
 
 def test_parcours_resultats_questionnaire_et_opportunites():
