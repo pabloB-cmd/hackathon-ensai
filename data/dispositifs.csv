@@ -1,0 +1,16 @@
+nom,type,pour_qui,description_courte,lien_officiel,date_verification,condition_declenchement,etiquette
+Bourse sur critères sociaux,bourses,,"Aide de l'État pour les étudiants, attribuée sur critères sociaux. Conditions et montants à vérifier sur le site officiel.",,,coût = vrai frein ; boursier oui ou je ne sais pas ; inquiétude « le coût »,HYPOTHÈSE
+Simulateur officiel de bourse,bourses,,Outil officiel pour estimer si une bourse est possible dans ta situation.,,,coût = vrai frein ; boursier oui ou je ne sais pas ; inquiétude « le coût »,HYPOTHÈSE
+Aides à la mobilité,aides_mobilite,,Aides possibles pour étudier loin de chez soi. À vérifier sur le site officiel.,,,logement « oui avec une aide » ; inquiétude « partir loin » ; peu de transports,HYPOTHÈSE
+Logement étudiant,logement,,Logements pour étudiants et aides au logement. À vérifier sur le site officiel.,,,logement « oui avec une aide » ; inquiétude « partir loin »,HYPOTHÈSE
+Alternance et apprentissage,alternance,,Étudier en alternant cours et entreprise avec un contrat de travail. Les formations en apprentissage ne sont pas dans les données Parcoursup de l'appli.,,,travailler pendant les études oui ou peut-être,HYPOTHÈSE
+Prêt d'équipement,pret_equipement,,Possibilités de prêt d'ordinateur ou d'accès à internet. À vérifier auprès de ton établissement.,,,équipement « difficilement »,HYPOTHÈSE
+Cordées de la réussite,cordees_reussite,,Programme d'accompagnement vers les études supérieures. À vérifier sur le site officiel.,,,lycée en éducation ou quartier prioritaire,HYPOTHÈSE
+Programmes d'égalité des chances,egalite_chances,,Programmes proposés par des établissements du supérieur pour ouvrir leurs formations. À vérifier sur le site officiel.,,,lycée en éducation ou quartier prioritaire,HYPOTHÈSE
+Mentorat,mentorat,,Un étudiant ou un professionnel t'accompagne dans tes choix d'orientation.,,,famille sans études sup ; pas d'aide aux démarches ; inquiétude « manquer de confiance »,HYPOTHÈSE
+Accompagnement aux démarches Parcoursup,accompagnement_parcoursup,,Aide pour constituer ton dossier et formuler tes vœux.,,,famille sans études sup ; pas d'aide aux démarches,HYPOTHÈSE
+Tutorat,tutorat,,Aide par des étudiants ou des enseignants pour progresser dans une matière.,,,inquiétude « mon niveau »,HYPOTHÈSE
+Associations d'accompagnement scolaire,accompagnement_scolaire,,Associations qui aident à progresser et à préparer les études supérieures.,,,inquiétude « mon niveau »,HYPOTHÈSE
+Stages et immersions,stages_immersions,,Passer du temps dans une formation ou un métier pour voir si ça te plaît.,,,inquiétude « me tromper de voie » ou « ne pas savoir quoi faire »,HYPOTHÈSE
+Journées portes ouvertes,portes_ouvertes,,Visiter les établissements et rencontrer étudiants et enseignants.,,,inquiétude « me tromper de voie » ou « ne pas savoir quoi faire »,HYPOTHÈSE
+Règles de réorientation,reorientation,,Ce qu'il est possible de faire si tu veux changer de voie après une première année.,,,inquiétude « me tromper de voie »,HYPOTHÈSE

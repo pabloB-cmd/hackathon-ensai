@@ -25,3 +25,10 @@
 - Barre latérale « Affiner mon profil (facultatif) » après le quiz : 5 rubriques avec statut à faire / commencé / terminé → écran « Bientôt disponible ». Réutilisable : `from app.barre_laterale import afficher_barre_laterale` (pour Charles).
 - 38 tests OK (dont parcours `AppTest` dans `tests/test_app.py`), appli lancée sans erreur.
 - **Pour Axel** : ajouter une colonne `types_formations` (séparée par `;`) dans `domaines.csv` ; en attendant, affiché « information non disponible ».
+
+**27/11 — étape 6 (5 questionnaires + Mes opportunités)**
+- Fait : la barre latérale sert de menu (Mes pistes · 5 questionnaires avec statut ⚪🟡🟢 · Mes opportunités). Une question par écran, progression, Précédent / Passer / Suivant / Terminer plus tard, « Pourquoi on te demande ça », résumé « Ce qu'on retient de toi » + « Ce que ça change ». Ancien écran « Affiner selon ta situation » et « Bientôt disponible » retirés.
+- Code : `engine/questionnaires/` (un fichier par questionnaire), `engine/opportunites.py`, `app/questionnaire.py`, `app/opportunites.py`. Q1 ajoute un petit bonus aux domaines (+ raison affichée). Départements et comptes de formations proches tirés de `formations.csv` (RÉEL).
+- **Pour Charles** : réponses dans `st.session_state["<clé>"]` (ex. `geo_departement`, `famille_travailler`, `ambition_duree`). Plus simple : `criteres_filtrage(st.session_state.get("affiner", {}), st.session_state)` → `region`, `hors_region_ok`, `privilegier_courtes_alternance` + `departement`, `logement_possible`, `duree_max_annees`, `types_favorises` (codes Fili), `metiers_cites`. Attention : `region` vient de `region_etab_aff` (orthographe Parcoursup).
+- **Pour Axel** : valider `data/bonus_profil.csv` et compléter `data/dispositifs.csv` (`pour_qui`, `lien_officiel`, `date_verification`) : sinon l'appli affiche « Information à compléter ».
+- 111 tests OK, appli lancée sans erreur.
