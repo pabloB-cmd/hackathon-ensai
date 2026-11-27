@@ -41,3 +41,17 @@
 - **Pour Axel** : images de la bannière dans `app/assets/` (licence libre ou faites par l'équipe), une ligne par image dans `app/assets/sources.csv` — règles dans `app/assets/LISEZMOI.md`.
 - **Pour Charles** : l'écran « Établissements d'une formation » est réservé (`ecran = "etablissements"`) si tu veux y brancher ta page.
 - 114 tests OK, appli lancée sans erreur.
+
+**27/11 — étape 8 (Quiz de présentation)**
+- Fait : le démarrage devient « Quiz de présentation », une question par écran, toutes facultatives (Précédent / Passer / Suivant) : pseudo (20 car., lettres et chiffres), âge, situation à 2 niveaux, spécialités (seulement en 1re / Tle générale), diplômes (liste fermée), ce que tu cherches.
+- Listes lues dans `data/referentiel_situations.csv` et `data/referentiel_diplomes.csv` (RÉEL, nomenclatures du ministère).
+- Profil (`st.session_state["profil"]`) : `pseudo`, `age`, `categorie`, `situation`, `specialites`, `diplomes`, `objectif` (+ `texte_*` vides pour la compatibilité). Niveau, établissement et textes libres retirés ; passions, façon d'apprendre et ambitions restent dans les questionnaires.
+- 120 tests OK (avec le `formations.csv` de Charles, voir ci-dessous).
+- **Pour Axel** : vérifier les 2 référentiels. ⚠️ (résolu depuis) Ton commit `b38ab7a` (« Update formations.csv ») a remplacé les 14 252 formations Parcoursup par 82 lignes dans un autre format : l'appli plante dès le lancement (colonnes `Fili`, `dep_lib`… introuvables). À voir avec Charles.
+
+**27/11 — étape 9 (nouvelles tables de données)**
+- Fait : `docs/DONNEES.md` remplace `data/LISEZMOI_DONNEES.md` (rôle, colonnes, source, étiquette, mainteneur de chaque fichier + liens entre tables). Noms de fichiers/colonnes en constantes dans `engine/colonnes.py` ; colonne absente → « Information à compléter ».
+- `engine/formations_proches.py` lit les nouvelles tables : liens formation → centres d'intérêt déduits de `metiers_onisep.csv` (centres_interet + formations_parcoursup). Bonus « métier cité » OK.
+- 137 tests OK, 8 en attente ; appli lancée sans erreur.
+- **Pour Charles** : `engine/metiers.py` lit encore `reponses_vers_centres.csv` et `liens_metier_centre.csv` (supprimés) : à adapter (les libellés de `metiers_onisep.centres_interet` correspondent 30/30 à `centres_interet.csv`). Tu peux réutiliser `engine/colonnes.py`.
+- **Pour l'équipe** : la table « réponse du questionnaire → centre d'intérêt » est à refaire ; sans elle, le classement par centres d'intérêt affiche « Information à compléter ».

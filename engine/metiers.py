@@ -250,3 +250,42 @@ def source_metiers(donnees: dict | None = None) -> str:
         donnees = {"metiers": _lire("metiers_onisep.csv", DOSSIER_DATA)}
     sources = sorted(s for s in donnees["metiers"]["source"].unique() if s)
     return "Source : " + " ; ".join(sources) if sources else f"Source : {INFO_NON_DISPONIBLE}"
+
+
+# --- Compatibilité : interface utilisée par engine/formations_proches.py (version de Pablo, main).
+# Ces fonctions lisent les anciennes tables (reponses_vers_centres.csv, regles_questionnaires.csv) ;
+# si elles sont absentes, elles renvoient un résultat vide et l'étape correspondante est sautée.
+
+CLES_REPONSES = ["interets_matieres_aimees", "interets_matieres_reussies", "interets_loisirs",
+                 "interets_activites", "ambition_moteur", "perso_qualites"]
+FORMULES = {
+    "interets_matieres_aimees": "tu aimes",
+    "interets_matieres_reussies": "tu réussis en",
+    "interets_loisirs": "tu aimes",
+    "interets_activites": "tu pratiques",
+    "ambition_moteur": "ce qui te motive",
+    "perso_qualites": "tu es",
+}
+COLONNES_REGLES = ["cle_question", "reponse", "fichier", "colonne", "condition", "effet", "poids",
+                   "explication_affichee", "statut"]
+
+
+def centres_touches(reponses, donnees: dict) -> dict[str, list[str]]:
+    """id_centre -> raisons « tu aimes : Dessin » ; donnees["vers_centres"] : (clé, réponse normalisée) -> [id]."""
+    touches = defaultdict(list)
+    for cle in CLES_REPONSES:
+        for rep in _en_liste(reponses.get(cle, [])):
+            for id_centre in donnees.get("vers_centres", {}).get((cle, normaliser_choix(rep)), []):
+                touches[id_centre].append(f"{FORMULES[cle]} : {rep}")
+    return dict(touches)
+
+
+def regles_actives(reponses, regles: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Règles de regles_questionnaires.csv déclenchées par les réponses ; tableau vide si le fichier manque."""
+    if regles is None:
+        if fichiers_manquants(["regles_questionnaires.csv"]):
+            return pd.DataFrame(columns=COLONNES_REGLES)
+        regles = _lire("regles_questionnaires.csv", DOSSIER_DATA)
+    garde = [normaliser_choix(v) in {normaliser_choix(x) for x in _en_liste(reponses.get(cle))}
+             for cle, v in zip(regles["cle_question"], regles["reponse"])]
+    return regles[garde]

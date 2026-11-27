@@ -22,11 +22,10 @@ from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnair
 from app.style import EMOJIS_DOMAINES, appliquer_style  # noqa: E402
 from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
-    CHAMPS_PAGES, ETABLISSEMENT_PAGE, ETAPES_OBLIGATOIRES, MODES_APPRENTISSAGE,
-    NB_ETAPES, OBJECTIFS, SERIE_PAGE, SERIES_TECHNO, SITUATION_AUTRE, SITUATIONS, SPECIALITES,
-    SPECIALITES_PAGE, TITRES_ETAPES, TRANCHES_NIVEAU, TYPES_ETABLISSEMENT, VOIE_PRO_PAGE,
-    contenu_page_3, demande_specialites_terminale, etape_precedente, etape_suivante,
-    nettoyer_profil, serie_techno, type_etablissement_probable, valider_specialites,
+    AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, OBJECTIF, OBJECTIFS, PSEUDO, PSEUDO_MAX,
+    SITUATION, SPECIALITES, SPECIALITES_ETAPE, TITRES_ETAPES, charger_diplomes, charger_situations,
+    etape_precedente, etape_suivante, etapes, nb_specialites_max, nettoyer_profil, numero_etape,
+    situations_par_categorie, valider_pseudo,
 )
 from engine.profil import (  # noqa: E402
     BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, ajustements_texte, calculer_scores,
@@ -65,6 +64,16 @@ def table_bonus():
     return q_interets.charger_bonus()
 
 
+@st.cache_data
+def ref_situations():
+    return charger_situations()
+
+
+@st.cache_data
+def ref_diplomes():
+    return charger_diplomes()
+
+
 MESSAGE_CONFIDENTIALITE = (
     "Tes réponses restent sur ton appareil (dans la session du navigateur) : aucun compte, "
     "rien n'est envoyé ailleurs."
@@ -73,16 +82,11 @@ MESSAGE_CONFIDENTIALITE = (
 
 def initialiser():
     st.session_state.setdefault("ecran", "accueil")
-    st.session_state.setdefault("etape", 1)
+    st.session_state.setdefault("etape", PSEUDO)
     st.session_state.setdefault("profil", {})
     st.session_state.setdefault("reponses", {})
     st.session_state.setdefault("index_carte", 0)
     st.session_state.setdefault("affiner", {})
-
-
-def aller_etape(etape):
-    st.session_state["etape"] = etape
-    st.rerun()
 
 
 def recommencer():
@@ -96,9 +100,9 @@ def recommencer():
 # Streamlit efface la valeur d'un widget qui n'est plus affiché. On garde donc chaque réponse
 # dans un dictionnaire (profil ou affiner) et on ré-initialise le widget depuis ce dictionnaire.
 
-def champ(fonction, nom, label, defaut=None, stockage="profil", **kwargs):
+def champ(fonction, nom, label, defaut=None, stockage="profil", cle=None, **kwargs):
     donnees = st.session_state[stockage]
-    cle = f"w_{stockage}_{nom}"
+    cle = cle or f"w_{stockage}_{nom}"
     if cle not in st.session_state:
         valeur = donnees.get(nom)
         st.session_state[cle] = defaut if valeur is None else valeur
@@ -107,150 +111,133 @@ def champ(fonction, nom, label, defaut=None, stockage="profil", **kwargs):
     return valeur
 
 
-def cases_a_cocher(options, nom, nb_colonnes=2):
-    """Cases à cocher en colonnes ; la liste des options cochées va dans profil[nom]."""
+def oublier(*noms):
+    """Retire des réponses du profil et l'état des widgets correspondants."""
     profil = st.session_state["profil"]
-    deja = profil.get(nom) or []
-    colonnes = st.columns(nb_colonnes)
-    coches = []
-    for i, opt in enumerate(options):
-        cle = f"w_profil_{nom}_{i}"
-        if cle not in st.session_state:
-            st.session_state[cle] = opt in deja
-        if colonnes[i % nb_colonnes].checkbox(opt, key=cle):
-            coches.append(opt)
-    profil[nom] = coches
-    return coches
+    for nom in noms:
+        profil.pop(nom, None)
+        prefixe = f"w_profil_{nom}"
+        for cle in [c for c in st.session_state if c == prefixe or c.startswith(prefixe + "_")]:
+            del st.session_state[cle]
 
 
-# --- Démarrage en 6 pages ----------------------------------------------------------------
+SOURCE_REFERENTIELS = ("Listes officielles (RÉEL, nomenclatures du ministère de l'Éducation nationale "
+                       "et de l'Enseignement supérieur, à vérifier).")
+
+
+# --- Quiz de présentation : une question par écran, toutes facultatives ----------------------
 
 def page_pseudo():
-    champ(st.text_input, "pseudo", "Pseudonyme (facultatif)", defaut="", max_chars=30,
-          placeholder="ex. Étoile42")
-    st.caption("Pas ton nom ni ton prénom : un pseudo sert seulement à personnaliser l'affichage.")
+    pseudo = champ(st.text_input, "pseudo", "Ton pseudo (facultatif)", defaut="",
+                   max_chars=PSEUDO_MAX, placeholder="ex. Etoile42")
+    st.caption(f"Pas ton nom ni ton prénom : {PSEUDO_MAX} caractères au maximum, lettres et chiffres "
+               "seulement. Il sert juste à personnaliser l'affichage.")
+    erreur = valider_pseudo(pseudo)
+    if erreur:
+        st.error(erreur)
+    return erreur is None
+
+
+def page_age():
+    champ(st.selectbox, "age", "Ton âge", options=AGES, placeholder="Choisis dans la liste…")
     return True
 
 
-def page_formation():
+def page_situation():
     profil = st.session_state["profil"]
-    avant = profil.get("situation")
-    situation = champ(
-        st.selectbox, "situation", "Où en es-tu ?", options=list(SITUATIONS),
-        placeholder="Tape pour chercher (ex. Terminale, STMG, L1 Droit, BUT)…",
-    )
-    if situation != avant:  # la page 3 dépend de ce choix : on repart de zéro
-        for nom in CHAMPS_PAGES[3]:
-            profil.pop(nom, None)
-    if situation == SITUATION_AUTRE:
-        champ(st.text_input, "situation_autre", "Décris ta situation en quelques mots (facultatif)",
-              defaut="", max_chars=100)
-    if situation is None:
-        st.caption("C'est la seule question obligatoire.")
-    return situation is not None
+    par_categorie = situations_par_categorie(ref_situations())
+    avant = profil.get("categorie")
+    categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
+                      placeholder="Choisis d'abord une catégorie…")
+    if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
+        oublier("situation", "specialites")
+    if categorie:
+        options = par_categorie[categorie]
+        if len(options) == 1:
+            profil["situation"] = options[0]
+        else:
+            avant_situation = profil.get("situation")
+            situation = champ(st.selectbox, "situation", "Précise", options=options,
+                              cle=f"w_profil_situation_{categorie}",
+                              placeholder="Choisis dans la liste…")
+            if situation != avant_situation:
+                oublier("specialites")
+    st.caption(SOURCE_REFERENTIELS)
+    return True
 
 
-def page_precisions():
+def page_specialites():
     situation = st.session_state["profil"].get("situation")
-    contenu = contenu_page_3(situation)
-    if contenu == SPECIALITES_PAGE:
-        premiere = champ(st.multiselect, "specialites_premiere", "Tes 3 spécialités de première",
-                         defaut=[], options=SPECIALITES, max_selections=3)
-        terminale = None
-        if demande_specialites_terminale(situation):
-            # ne garder que des spécialités encore choisies en 1re (sinon Streamlit refuse la valeur)
-            profil = st.session_state["profil"]
-            profil["specialites_terminale"] = [s for s in profil.get("specialites_terminale") or []
-                                               if s in premiere]
-            cle = "w_profil_specialites_terminale"
-            if cle in st.session_state:
-                st.session_state[cle] = [s for s in st.session_state[cle] if s in premiere]
-            terminale = champ(st.multiselect, "specialites_terminale", "Les 2 que tu as gardées en terminale",
-                              defaut=[], options=premiere, max_selections=2, disabled=not premiere)
-            terminale = [s for s in terminale if s in premiere]
-            st.session_state["profil"]["specialites_terminale"] = terminale
-        for message in valider_specialites(premiere, terminale or None):
-            st.warning(message)
-    elif contenu == SERIE_PAGE:
-        champ(st.selectbox, "serie", "Ta série", defaut=serie_techno(situation), options=SERIES_TECHNO)
-    elif contenu == VOIE_PRO_PAGE:
-        champ(st.text_input, "domaine_pro", "Ton domaine ou ta spécialité (ex. commerce, électricité, cuisine…)",
-              defaut="", max_chars=100)
-    elif contenu == ETABLISSEMENT_PAGE:
-        champ(st.radio, "type_etablissement", "Type d'établissement",
-              defaut=type_etablissement_probable(situation), options=TYPES_ETABLISSEMENT)
-        champ(st.text_input, "nom_etablissement", "Nom de l'établissement (facultatif)",
-              defaut="", max_chars=100)
+    nb = nb_specialites_max(situation)
+    champ(st.multiselect, "specialites", f"Tes spécialités (facultatif, {nb} au maximum)", defaut=[],
+          options=SPECIALITES, max_selections=nb, placeholder="Choisis dans la liste…")
+    st.caption("Liste officielle des 13 spécialités de la voie générale.")
     return True
 
 
-def page_niveau():
-    champ(st.radio, "niveau", "Ta moyenne générale, à peu près (facultatif)", options=TRANCHES_NIVEAU)
-    with st.container(border=True):
-        st.markdown("**À quoi ça sert ?**")
-        st.write(
-            "Ça ne change pas les domaines proposés et n'exclut aucune formation. Ça servira seulement, "
-            "dans l'explorateur, à repérer les formations très sélectives pour que tu puisses équilibrer "
-            "tes choix. On ne demande jamais de note exacte, et ta réponse reste sur ton appareil."
-        )
+def page_diplomes():
+    diplomes = champ(st.multiselect, "diplomes", "Les diplômes que tu as déjà obtenus", defaut=[],
+                     options=list(ref_diplomes()["libelle"]), placeholder="Choisis dans la liste…")
+    if AUCUN_DIPLOME in diplomes and len(diplomes) > 1:
+        st.warning(f"« {AUCUN_DIPLOME} » ne va pas avec un autre diplôme : on gardera les autres.")
+    st.caption("Plusieurs choix possibles. " + SOURCE_REFERENTIELS)
     return True
 
 
-def page_envies():
-    champ(st.text_area, "texte_aime", "Tes passions, tes activités en dehors des cours", defaut="",
-          max_chars=300, placeholder="ex. je fais du foot, je code des petits jeux, je dessine…")
-    champ(st.radio, "mode_apprentissage", "Tu apprends mieux…", options=MODES_APPRENTISSAGE, horizontal=True)
-    champ(st.text_area, "texte_attire", "Tes ambitions : un métier ou un domaine qui t'attire, même vaguement",
-          defaut="", max_chars=300)
-    champ(st.text_area, "texte_refuse", "Ce que tu ne veux surtout pas faire", defaut="", max_chars=300)
-    st.caption("Tout est facultatif. On cherche simplement des mots-clés de domaines dans tes réponses.")
-    return True
-
-
-def page_objectifs():
-    st.markdown("**Ce que tu cherches** (facultatif, plusieurs choix possibles)")
-    cases_a_cocher(OBJECTIFS, "objectifs")
+def page_objectif():
+    champ(st.radio, "objectif", "Ce que tu cherches", options=OBJECTIFS)
     return True
 
 
 PAGES = {
-    1: page_pseudo, 2: page_formation, 3: page_precisions,
-    4: page_niveau, 5: page_envies, 6: page_objectifs,
+    PSEUDO: page_pseudo, AGE: page_age, SITUATION: page_situation,
+    SPECIALITES_ETAPE: page_specialites, DIPLOMES: page_diplomes, OBJECTIF: page_objectif,
 }
 
 
 def lancer_quiz():
-    st.session_state["profil"] = nettoyer_profil(st.session_state["profil"])
+    st.session_state["profil"] = nettoyer_profil(st.session_state["profil"], ref_situations(), ref_diplomes())
     aller_a("quiz")
 
 
+def aller_etape(etape):
+    """Étape suivante/précédente ; None → fin (quiz de cartes) ou début (accueil)."""
+    st.session_state["etape"] = etape
+    st.rerun()
+
+
 def ecran_presentation():
-    etape = st.session_state["etape"]
     profil = st.session_state["profil"]
-    st.title("🧭 Faisons connaissance")
-    st.progress(etape / NB_ETAPES, text=f"Étape {etape} / {NB_ETAPES} — {TITRES_ETAPES[etape]}")
+    situation = profil.get("situation")
+    etape = st.session_state["etape"]
+    if etape not in etapes(situation):  # ancienne valeur (ex. numéro) → première question
+        etape = st.session_state["etape"] = PSEUDO
+    numero, total = numero_etape(etape, situation)
+    st.title("🧭 Quiz de présentation")
+    st.progress(numero / total, text=f"Question {numero} / {total} — {TITRES_ETAPES[etape]}")
 
     peut_continuer = PAGES[etape]()
-    situation = profil.get("situation")
+    situation = profil.get("situation")  # a pu changer sur cette page
 
     st.divider()
     col_retour, col_passer, col_suivant = st.columns(3)
-    if etape == 1 and col_retour.button("← Accueil", use_container_width=True):
-        aller_a("accueil")
-    if etape > 1 and col_retour.button("← Retour", use_container_width=True):
-        aller_etape(etape_precedente(etape, situation))
-    if etape not in ETAPES_OBLIGATOIRES and col_passer.button("Passer", use_container_width=True):
-        for nom in CHAMPS_PAGES[etape]:
-            profil.pop(nom, None)
-        if etape == NB_ETAPES:
+    if col_retour.button("← Précédent", use_container_width=True):
+        precedente = etape_precedente(etape, situation)
+        if precedente is None:
+            aller_a("accueil")
+        aller_etape(precedente)
+    suivante = etape_suivante(etape, situation)
+    if col_passer.button("Passer", use_container_width=True):
+        oublier(*CHAMPS_ETAPES[etape])
+        suivante = etape_suivante(etape, profil.get("situation"))
+        if suivante is None:
             lancer_quiz()
-        aller_etape(etape_suivante(etape, situation))
-    if etape < NB_ETAPES:
-        if col_suivant.button("Suivant →", type="primary", use_container_width=True,
-                              disabled=not peut_continuer):
-            aller_etape(etape_suivante(etape, situation))
-    elif col_suivant.button("Lancer le quiz →", type="primary", use_container_width=True):
-        lancer_quiz()
+        aller_etape(suivante)
+    libelle = "Suivant →" if suivante else "Lancer le quiz →"
+    if col_suivant.button(libelle, type="primary", use_container_width=True, disabled=not peut_continuer):
+        if suivante is None:
+            lancer_quiz()
+        aller_etape(suivante)
     st.caption(MESSAGE_CONFIDENTIALITE)
 
 

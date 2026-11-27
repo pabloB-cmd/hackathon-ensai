@@ -1,91 +1,112 @@
-from engine.formations_proches import base_metier, condition_formation, formations_proches
+from pathlib import Path
+
+import pytest
+
+from engine.colonnes import A_COMPLETER, FICHIER_REPONSES_CENTRES
+from engine.formations_proches import (
+    base_metier,
+    charger_formations,
+    formations_proches,
+    message_centres,
+    message_formations,
+    metiers_cites,
+)
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+
+# Table réponse -> centre d'intérêt « à refaire » (docs/DONNEES.md) : les tests de classement
+# par centres d'intérêt sont mis en attente tant qu'elle est absente.
+en_attente_des_liens = pytest.mark.skipif(
+    not (DATA / FICHIER_REPONSES_CENTRES).exists(),
+    reason=f"En attente de la table réponses -> centres d'intérêt : {FICHIER_REPONSES_CENTRES} absent")
 
 ARTS = {"interets_loisirs": ["Dessin"], "perso_qualites": ["Créatif·ve"], "interets_matieres_aimees": ["Arts"]}
 
 
-def cods(res):
-    return {r["cod_aff_form"] for r in res}
+# --- Tests sur les nouvelles tables (formations.csv + metiers_onisep.csv + centres_interet.csv)
+
+def test_nouvelles_tables_presentes():
+    assert message_formations() is None
+
+
+def test_liens_formation_centres_deduits_des_metiers():
+    d = charger_formations()
+    assert len(d["centres_de"]) > 0
+    cod, centres = next(iter(d["centres_de"].items()))
+    assert cod in d["formations"].index
+    assert all(c in d["libelles"] and f >= 1 for c, f in centres)
 
 
 def test_sans_reponse_ne_plante_pas():
     assert formations_proches({}) == []
 
 
-def test_metiers_bien_classes_donnent_10_formations_avec_raisons():
-    res = formations_proches(ARTS)
-    assert len(res) == 10
-    assert all(r["raisons"] and r["lien_parcoursup"].startswith("https://") for r in res)
-    assert any(x.startswith("Mène à un métier qui te correspond : ") and "{metier}" not in x
-               for x in res[0]["raisons"])
+def test_base_metier_et_metier_cite():
+    assert base_metier("illustrateur/trice") == "illustrateur"
+    assert base_metier("chef/fe comptable") == "chef comptable"
+    assert "infirmier/ère" in [nom for _, _, nom in metiers_cites("infirmière")]
+    assert metiers_cites("Pas encore d'idée") == []
+
+
+def test_metier_cite_ajoute_un_bonus():
+    res = formations_proches({"ambition_metiers": "infirmière"})
+    assert res and any("infirmier" in r for r in res[0]["raisons"])
+    assert all(r["lien_parcoursup"].startswith("https://") for r in res)
     assert "Parcoursup 2025" in res[0]["source"]
 
 
-def test_base_metier():
-    assert base_metier("illustrateur/trice") == "illustrateur"
-    assert base_metier("chef/fe comptable") == "chef comptable"
+def test_metier_cite_et_filtre_domaine():
+    res = formations_proches({"ambition_metiers": "infirmière"}, domaine="sante", n=50)
+    assert res and all("sante" in r["domaines"].split(";") for r in res)
 
 
-def test_metier_cite():
-    res = formations_proches({"ambition_metiers": "infirmière"})
-    assert res and "Mène au métier que tu as cité" in res[0]["raisons"]
+def test_colonne_absente_donne_information_a_completer(tmp_path):
+    import pandas as pd
+    for nom in ["formations.csv", "metiers_onisep.csv", "centres_interet.csv"]:
+        df = pd.read_csv(DATA / nom, dtype=str, keep_default_na=False)
+        if nom == "formations.csv":
+            df = df.drop(columns=["internat"])
+        df.to_csv(tmp_path / nom, index=False)
+    d = charger_formations(tmp_path)
+    assert (d["formations"]["internat"] == A_COMPLETER).all()
+    res = formations_proches({"ambition_metiers": "infirmière"}, donnees=d)
+    assert res and res[0]["internat"] == A_COMPLETER
 
 
-def test_zone_choisie_d_abord_sans_exclure():
-    base = cods(formations_proches(ARTS, n=100_000))
-    rep = {**ARTS, "geo_departement": "Finistère", "geo_mobilite": "Ma région"}
-    res = formations_proches(rep, n=100_000)
-    assert cods(res) == base
-    zone = [r["dans_ta_zone"] for r in res]
-    assert zone[0] is True and zone == sorted(zone, reverse=True)  # zone d'abord, puis le reste
-    assert all(r["proximite"] in ("ton département", "ta région") for r in res if r["dans_ta_zone"])
+def test_message_centres_si_table_absente():
+    if (DATA / FICHIER_REPONSES_CENTRES).exists():
+        assert message_centres() is None
+    else:
+        assert A_COMPLETER in message_centres()
 
 
-def test_famille_n_exclut_jamais():
-    base = cods(formations_proches(ARTS, n=100_000))
-    rep = {**ARTS, "famille_cout": "Un vrai frein", "famille_travailler": "Oui", "famille_boursier": "Oui",
-           "famille_equipement": "Difficilement"}
-    res = formations_proches(rep, n=100_000)
-    assert cods(res) == base
-    prives = [r for r in res if r["statut"] not in ("Publics", "information non disponible")]
-    assert prives and all(any(n.startswith("À vérifier : Établissement privé") and "{" not in n
-                              for n in r["notes"]) for r in prives)
+# --- Tests du classement par centres d'intérêt (en attente de la table réponses -> centres)
+
+@en_attente_des_liens
+def test_centres_interet_donnent_10_formations_avec_raisons():
+    res = formations_proches(ARTS)
+    assert len(res) == 10
+    assert all(r["raisons"] and r["lien_parcoursup"].startswith("https://") for r in res)
 
 
-def test_ambition_duree_filtre_vraiment():
-    res = formations_proches({**ARTS, "ambition_duree": "2 ans"}, n=100_000)
-    assert res and {r["type"] for r in res} <= {"BTS", "CPGE", "Autre formation"}
-    assert len(res) < len(formations_proches(ARTS, n=100_000))
+@en_attente_des_liens
+def test_proximite_passe_avant_a_score_egal():
+    rep = {**ARTS, "geo_departement": "Finistère"}
+    res = formations_proches(rep, n=30)
+    for a, b in zip(res, res[1:]):
+        if a["score"] == b["score"]:
+            ordre = ["ton département", "ta région", "ailleurs"]
+            assert ordre.index(a["proximite"]) <= ordre.index(b["proximite"])
 
 
+@en_attente_des_liens
+def test_contraintes_ajoutent_sans_exclure():
+    base = {c["cod_aff_form"] for c in formations_proches(ARTS, n=10_000)}
+    avec = formations_proches({**ARTS, "famille_cout": "Un vrai frein", "famille_travailler": "Oui"}, n=10_000)
+    assert {c["cod_aff_form"] for c in avec} == base
+
+
+@en_attente_des_liens
 def test_filtre_domaine():
     res = formations_proches(ARTS, domaine="arts_design_communication")
     assert res and all("arts_design_communication" in r["domaines"].split(";") for r in res)
-
-
-def test_conditions_formation():
-    assert condition_formation("dans BTS;BUT", "BUT", "", "")
-    assert condition_formation("≤ 35 places", "24", "", "") and not condition_formation("≤ 35 places", "40", "", "")
-    assert condition_formation("≥ 70", "85", "", "") and not condition_formation("≥ 70", "", "", "")
-    assert condition_formation("différent de Publics", "Privés", "", "")
-    assert not condition_formation("différent de Publics", "", "", "")  # vide = inconnu
-    assert condition_formation("égal à geo_departement", "Finistère", "finistere", "")
-    assert condition_formation("égal à la région de geo_departement", "Bretagne", "finistere", "Bretagne")
-
-
-def test_bonus_domaine_vaut_un_demi():
-    from engine.formations_proches import charger_formations
-    regles = charger_formations()["regles"]
-    assert regles.loc[regles.colonne == "domaines", "poids"].tolist() == [0.5]
-    seul_domaine = [r for r in formations_proches(ARTS, n=100_000)
-                    if r["raisons"] == ["Dans le domaine de tes métiers"]]
-    assert seul_domaine and all(r["score"] == 0.5 for r in seul_domaine)
-
-
-def test_bonus_apprentissage():
-    import pytest
-    from engine.formations_proches import charger_formations
-    if not (charger_formations()["formations"]["apprentissage"] == "oui").any():
-        pytest.skip("Aucune formation « apprentissage = oui » dans data/formations.csv")
-    res = formations_proches({**ARTS, "famille_travailler": "Oui"}, n=100_000)
-    app = [r for r in res if r["apprentissage"] == "oui"]
-    assert app and all("En apprentissage : tu es payé·e pendant tes études" in r["raisons"] for r in app)
