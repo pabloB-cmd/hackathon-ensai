@@ -7,10 +7,10 @@ Mis à jour le 27/11/2026 (branche `feature/charles-donnees`).
 - `engine/metiers.py` : `metiers_proches(st.session_state, domaine, n=10)` — score = somme des `poids` de `liens_questionnaire_metiers.csv` (centres d'intérêt, colonnes métier, texte libre avec féminin/pluriel tolérés). Liens de poids 0 = notes (« À vérifier », « Info ») ; filtres `domaine_principal` et `ambition_duree` (≤ choix, durée vide gardée). Condition `emploi_cadre` corrigée dans le CSV : « égal à Oui » (au lieu de « non vide », qui comptait les « Non »).
 - `engine/formations_proches.py` : `formations_proches(st.session_state, domaine, n=10)` — bonus aux formations des 10 premiers métiers (`formations_parcoursup`) et de leur domaine, métier cité, puis règles de `liens_questionnaire_formations.csv` : bonus, notes, « filtre souple » (zone choisie d'abord, rien d'exclu), « filtre » `ambition_duree` (exclut vraiment). Les réponses Famille n'excluent jamais.
 - Si des fichiers manquent : listes vides et `message_metiers()` / `message_formations()` = « information non disponible ».
-- pytest : 138 réussis, 1 en attente (bonus apprentissage, faute de données).
+- `formations.csv` : colonne `apprentissage` = « oui » quand la formation existe aussi en apprentissage dans le même établissement (2 570 formations) ; bonus apprentissage vérifiés (`test_bonus_apprentissage`).
+- pytest : 139 réussis, aucun en attente.
 
 ## Reste
-- Apprentissage : le `formations.csv` du dépôt n'a encore aucun « oui » (version avec les 2 570 formations en apprentissage pas encore reçue) → bonus apprentissage non vérifiés ; le test `test_bonus_apprentissage` se lancera dès qu'elle sera là.
 - Bonus « domaine de tes métiers » ramené de +1 à +0,5 (`liens_questionnaire_formations.csv`) : il remontait des formations éloignées (ex. bijoutier → ingénierie).
 - Tests sur `prepare_parcoursup.py` ; pages explorateur, formation, doubles diplômes.
 
