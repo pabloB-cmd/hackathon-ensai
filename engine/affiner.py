@@ -27,6 +27,24 @@ QUESTIONS = {
 }
 
 
+# Rubriques facultatives de la barre latérale « Affiner mon profil ».
+SECTIONS_PROFIL = {
+    "interets": "Intérêts et passions",
+    "geographie": "Environnement géographique",
+    "ressources": "Ressources et contraintes",
+    "personnalite": "Personnalité et façon d'apprendre",
+    "ambitions": "Ambitions et objectifs",
+}
+A_FAIRE, COMMENCE, TERMINE = "à faire", "commencé", "terminé"
+STATUTS = [A_FAIRE, COMMENCE, TERMINE]
+
+
+def statut_section(etat: dict, id_section: str) -> str:
+    """Statut d'une rubrique ; « à faire » si absente ou inconnue."""
+    statut = (etat or {}).get(id_section)
+    return statut if statut in STATUTS else A_FAIRE
+
+
 def criteres_filtrage(reponses: dict) -> dict:
     """Traduit les réponses en critères pour l'explorateur des formations (HYPOTHÈSE de l'équipe).
 

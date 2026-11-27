@@ -149,6 +149,11 @@ def meilleurs_domaines(scores: dict, domaines: pd.DataFrame, n: int = 3,
     return resultat.sort_values("score", ascending=False, kind="stable").head(n)
 
 
+def rang_texte(n: int) -> str:
+    """1 → « 1er », 2 → « 2e », 3 → « 3e »…"""
+    return "1er" if n == 1 else f"{n}e"
+
+
 def expliquer_domaine(id_domaine: str, codes_riasec: str, reponses: dict,
                       cartes: pd.DataFrame, max_raisons: int = 3) -> list:
     """Textes des cartes 👍 qui expliquent un domaine.

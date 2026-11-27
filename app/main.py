@@ -11,7 +11,9 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from engine.affiner import QUESTIONS, criteres_filtrage  # noqa: E402
+from app.barre_laterale import afficher_barre_laterale  # noqa: E402
+from app.style import appliquer_style  # noqa: E402
+from engine.affiner import QUESTIONS, SECTIONS_PROFIL, criteres_filtrage  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     CHAMPS_PAGES, ETABLISSEMENT_PAGE, ETAPES_OBLIGATOIRES, MODES_APPRENTISSAGE,
     NB_ETAPES, OBJECTIFS, SERIE_PAGE, SERIES_TECHNO, SITUATION_AUTRE, SITUATIONS, SPECIALITES,
@@ -22,10 +24,18 @@ from engine.demarrage import (  # noqa: E402
 from engine.profil import (  # noqa: E402
     BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, ajustements_texte, calculer_scores,
     charger_cartes, charger_domaines, charger_mots_cles, expliquer_domaine,
-    meilleurs_domaines,
+    meilleurs_domaines, rang_texte,
 )
 
-st.set_page_config(page_title="Chemins", page_icon="🧭")
+st.set_page_config(page_title="Chemins", page_icon="🧭", layout="wide")
+appliquer_style()
+
+# Présentation seulement (pas une donnée) : un emoji par domaine de domaines.csv.
+EMOJIS_DOMAINES = {
+    "donnees_chiffres": "📊", "sante": "🩺", "droit_politique": "⚖️", "commerce_gestion": "💼",
+    "ingenierie_industrie": "⚙️", "social_education": "🤝", "arts_design_communication": "🎨",
+}
+NON_DISPONIBLE = "information non disponible"
 
 MESSAGE_LIMITE = (
     "Ce sont des pistes, pas un verdict. Un quiz de 2 minutes ne mesure "
@@ -74,7 +84,8 @@ def aller_etape(etape):
 
 
 def recommencer():
-    for cle in ["ecran", "etape", "profil", "reponses", "index_carte", "affiner"]:
+    for cle in ["ecran", "etape", "profil", "reponses", "index_carte", "affiner",
+                "sections_profil", "rubrique"]:
         st.session_state.pop(cle, None)
     st.rerun()
 
@@ -298,30 +309,50 @@ def ecran_quiz():
     st.caption("Cartes écrites par l'équipe à partir du modèle RIASEC (HYPOTHÈSE), pas un test validé.")
 
 
+def liste_csv(valeur):
+    """« a;b;c » → « a, b, c » ; vide → information non disponible."""
+    elements = [v.strip() for v in str(valeur or "").split(";") if v.strip()]
+    return ", ".join(elements) if elements else NON_DISPONIBLE
+
+
 def afficher_domaine(rang, domaine, reponses, ajustement=None):
     ajustement = ajustement or {}
     with st.container(border=True):
-        st.subheader(f"{rang}. {domaine['nom']}")
-        st.write(domaine["description"] or "Description : information non disponible.")
-        raisons = expliquer_domaine(domaine["id"], domaine["codes_riasec"], reponses, cartes())
-        st.markdown("**Pourquoi cette piste ?**")
-        if raisons:
-            st.markdown("Tu as aimé :")
-        for texte in raisons:
-            st.markdown(f"- 👍 {texte}")
-        if ajustement.get("positifs"):
-            mots = ", ".join(f"*{m}*" for m in ajustement["positifs"])
-            st.markdown(f"- ✍️ Tu as écrit que tu aimais ou qu'il t'attirait : {mots}")
-        if ajustement.get("negatifs"):
-            mots = ", ".join(f"*{m}*" for m in ajustement["negatifs"])
-            st.markdown(f"- ✍️ Tu as écrit ne pas vouloir : {mots} — on a baissé cette piste.")
-        if domaine["metiers"]:
-            st.markdown("**Exemples de métiers :** " + ", ".join(domaine["metiers"].split(";")))
-        source = domaine["source_url"] or "information non disponible"
-        st.caption(
-            f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
-            f"source : {source} · mis à jour le {domaine['date_info'] or 'information non disponible'}"
-        )
+        gauche, droite = st.columns([1, 2], gap="large")
+        with gauche:
+            emoji = EMOJIS_DOMAINES.get(domaine["id"], "🧭")
+            st.markdown(
+                f'<span class="rang">{rang_texte(rang)}</span>'
+                f'<div class="emoji-domaine">{emoji}</div>'
+                f'<div class="grand-domaine">{domaine["nom"]}</div>',
+                unsafe_allow_html=True,
+            )
+        with droite:
+            st.markdown("**Ce que c'est**")
+            st.write(domaine["description"] or NON_DISPONIBLE)
+            st.markdown(f"**Exemples de métiers :** {liste_csv(domaine['metiers'])}")
+            st.markdown(f"**Types de formations :** {liste_csv(domaine.get('types_formations'))}")
+
+            st.markdown('**Pourquoi ce domaine te correspond** <span class="badge-hypothese">HYPOTHÈSE</span>',
+                        unsafe_allow_html=True)
+            raisons = expliquer_domaine(domaine["id"], domaine["codes_riasec"], reponses, cartes())
+            if raisons:
+                st.markdown("Tu as aimé :")
+            for texte in raisons:
+                st.markdown(f"- 👍 {texte}")
+            if ajustement.get("positifs"):
+                mots = ", ".join(f"*{m}*" for m in ajustement["positifs"])
+                st.markdown(f"- ✍️ Tu as écrit que tu aimais ou qu'il t'attirait : {mots}")
+            if ajustement.get("negatifs"):
+                mots = ", ".join(f"*{m}*" for m in ajustement["negatifs"])
+                st.markdown(f"- ✍️ Tu as écrit ne pas vouloir : {mots} — on a baissé cette piste.")
+            if not raisons and not ajustement.get("positifs"):
+                st.markdown(f"- {NON_DISPONIBLE}")
+            source = domaine["source_url"] or NON_DISPONIBLE
+            st.caption(
+                f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
+                f"source : {source} · mis à jour le {domaine['date_info'] or NON_DISPONIBLE}"
+            )
 
 
 def ecran_resultat():
@@ -377,7 +408,23 @@ def ecran_resultat():
         recommencer()
 
 
+def ecran_bientot():
+    titre = SECTIONS_PROFIL.get(st.session_state.get("rubrique"), "Affiner mon profil")
+    st.title(titre)
+    with st.container(border=True):
+        st.markdown("### 🚧 Bientôt disponible")
+        st.write("Cette rubrique facultative arrive bientôt. Tes pistes actuelles restent valables.")
+    if st.button("← Revenir à mes pistes", type="primary"):
+        aller_a("resultat")
+
+
+ECRANS = {
+    "demarrage": ecran_demarrage, "quiz": ecran_quiz, "resultat": ecran_resultat,
+    "affiner": ecran_affiner, "bientot": ecran_bientot,
+}
+ECRANS_APRES_QUIZ = {"resultat", "affiner", "bientot"}
+
 initialiser()
-{
-    "demarrage": ecran_demarrage, "quiz": ecran_quiz, "resultat": ecran_resultat, "affiner": ecran_affiner,
-}[st.session_state["ecran"]]()
+if st.session_state["ecran"] in ECRANS_APRES_QUIZ:
+    afficher_barre_laterale()
+ECRANS[st.session_state["ecran"]]()
