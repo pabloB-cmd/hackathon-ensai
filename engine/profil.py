@@ -1,10 +1,12 @@
 """Calcul du profil d'intérêts (RIASEC) et des domaines — propriétaire : Pablo.
 
 Méthode (cahier des charges § 6, étiquette HYPOTHÈSE, pas un test validé) :
-- score d'un type = nb de 👍 / nb de cartes de ce type répondues (👍 ou 👎), les ⏭ ne comptent pas ;
+- score d'un type = nb de 👍 / nb de cartes de ce type répondues ; un ⏭ compte comme une
+  demi-réponse neutre (POIDS_PASSE_VUES au dénominateur, POIDS_PASSE_OUI au numérateur) ;
 - score d'un domaine = somme des scores des types de son code, le 1er type compte double.
 """
 
+import random
 import re
 import unicodedata
 from pathlib import Path
@@ -32,28 +34,76 @@ CHEMIN_MOTS_CLES = RACINE / "data" / "mots_cles_domaines.csv"
 # le score max d'un domaine vaut 4 (code à 3 lettres), 0,5 reste un petit coup de pouce.
 BONUS_TEXTE = 0.5
 
+# En dessous de ce nombre de cartes répondues, les résultats sont signalés comme peu fiables
+# et le menu « Affiner mon profil » reste verrouillé. HYPOTHÈSE de l'équipe.
+SEUIL_FIABLE = 10
+
+# Poids d'un « ⏭ Je ne sais pas ». HYPOTHÈSE de l'équipe (choix de méthode, pas un résultat validé).
+# Déblocage du menu : un ⏭ vaut une demi-carte (10 = ex. 8 👍/👎 + 4 ⏭).
+POIDS_PASSE_DEBLOCAGE = 0.5
+# Score RIASEC : un ⏭ est une demi-réponse neutre (moitié de 0,5) → +0,5 carte vue, +0,25 « oui ».
+POIDS_PASSE_VUES = 0.5
+POIDS_PASSE_OUI = 0.25
+
 
 def charger_cartes(chemin=CHEMIN_CARTES) -> pd.DataFrame:
-    """Lit cartes.csv (colonnes : id, texte, type_riasec, domaine_exemple, etiquette)."""
+    """Lit cartes.csv (colonnes : id, texte, type_riasec, domaine_exemple)."""
     return pd.read_csv(chemin, dtype=str, encoding="utf-8")
+
+
+def ordre_cartes(cartes: pd.DataFrame, graine=None) -> list:
+    """Ordre mélangé mais équilibré des id de cartes.
+
+    Les cartes sont mélangées à l'intérieur de chaque type, puis tirées par tours :
+    à chaque tour, une carte de chaque type encore disponible, dans un ordre de types
+    lui-même mélangé. Les 6 premières cartes couvrent donc les 6 types.
+    """
+    hasard = random.Random(graine)
+    piles = {}
+    for id_carte, t in zip(cartes["id"], cartes["type_riasec"]):
+        piles.setdefault(t, []).append(id_carte)
+    for pile in piles.values():
+        hasard.shuffle(pile)
+    ordre = []
+    while any(piles.values()):
+        types = [t for t, pile in piles.items() if pile]
+        hasard.shuffle(types)
+        ordre += [piles[t].pop() for t in types]
+    return ordre
+
+
+def cartes_comptees(reponses: dict) -> float:
+    """Nombre de cartes pour le déblocage : 👍/👎 = 1, ⏭ = POIDS_PASSE_DEBLOCAGE."""
+    return sum(POIDS_PASSE_DEBLOCAGE if r == PASSE else 1 for r in reponses.values())
+
+
+def menu_debloque(presentation_finie: bool, nb_cartes: float) -> bool:
+    """Questionnaires et opportunités accessibles après la présentation et SEUIL_FIABLE cartes
+    (nb_cartes = cartes_comptees(reponses))."""
+    return bool(presentation_finie) and nb_cartes >= SEUIL_FIABLE
 
 
 def calculer_scores(reponses: dict, cartes: pd.DataFrame) -> dict:
     """reponses : {id_carte: "oui" | "non" | "passe"}.
 
-    Renvoie {type: score entre 0 et 1}. Un type sans aucune réponse 👍/👎
-    est absent du résultat (on n'invente pas de 0).
+    Renvoie {type: score entre 0 et 1}. 👍 = 1 vue et 1 oui, 👎 = 1 vue,
+    ⏭ = POIDS_PASSE_VUES vue et POIDS_PASSE_OUI oui. Un type sans aucune
+    réponse est absent du résultat (on n'invente pas de 0).
     """
     type_par_carte = dict(zip(cartes["id"], cartes["type_riasec"]))
-    oui = {t: 0 for t in TYPES_RIASEC}
-    montres = {t: 0 for t in TYPES_RIASEC}
+    oui = {t: 0.0 for t in TYPES_RIASEC}
+    montres = {t: 0.0 for t in TYPES_RIASEC}
     for id_carte, reponse in reponses.items():
         t = type_par_carte.get(id_carte)
-        if t is None or reponse == PASSE:
+        if t is None:
             continue
-        montres[t] += 1
-        if reponse == OUI:
-            oui[t] += 1
+        if reponse == PASSE:
+            montres[t] += POIDS_PASSE_VUES
+            oui[t] += POIDS_PASSE_OUI
+        else:
+            montres[t] += 1
+            if reponse == OUI:
+                oui[t] += 1
     return {t: oui[t] / montres[t] for t in TYPES_RIASEC if montres[t] > 0}
 
 

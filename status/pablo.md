@@ -55,3 +55,10 @@
 - 137 tests OK, 8 en attente ; appli lancée sans erreur.
 - **Pour Charles** : `engine/metiers.py` lit encore `reponses_vers_centres.csv` et `liens_metier_centre.csv` (supprimés) : à adapter (les libellés de `metiers_onisep.centres_interet` correspondent 30/30 à `centres_interet.csv`). Tu peux réutiliser `engine/colonnes.py`.
 - **Pour l'équipe** : la table « réponse du questionnaire → centre d'intérêt » est à refaire ; sans elle, le classement par centres d'intérêt affiche « Information à compléter ».
+
+**27/11 — étape 10 (100 cartes, quiz arrêtable, menu verrouillé)**
+- Fait : quiz de 100 cartes, ordre mélangé par tours (chaque bloc de 6 cartes couvre les 6 types RIASEC, `ordre_cartes` dans `engine/profil.py`). Compteur « 12 / 100 » + barre de progression. Bouton « 📊 Voir mes résultats » toujours visible ; sous 10 cartes, « Résultats peu fiables… » (sans bloquer). Bouton « ← Continuer à swiper » sur les résultats, recalculés à chaque retour.
+- Barre latérale : 5 questionnaires + « Mes opportunités » 🔒 grisés tant que la présentation n'est pas finie ET moins de 10 cartes répondues (⏭ compte comme une réponse). `presentation_finie` dans `st.session_state`.
+- 145 tests OK (8 en attente, inchangés), appli lancée sans erreur.
+- Mise à jour : « ⏭ Je ne sais pas » pèse moins (constantes HYPOTHÈSE dans `engine/profil.py`) : 0,5 carte pour débloquer le menu (`cartes_comptees`) ; dans le score RIASEC, demi-réponse neutre (+0,5 carte vue, +0,25 👍). Sans aucun 👍, toujours aucune piste proposée. 149 tests OK.
+- **Pour Axel** : j'ai ajouté 80 cartes (id 21 à 100) dans `data/cartes.csv` (ton fichier) : 17 R/I/A/S, 16 E/C, 13 à 16 par domaine, phrases courtes « Tu… ». Les 20 premières sont inchangées. **À relire.**

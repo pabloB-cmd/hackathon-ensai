@@ -3,7 +3,14 @@ import pytest
 
 from engine.profil import (
     BONUS_TEXTE,
+    POIDS_PASSE_DEBLOCAGE,
+    POIDS_PASSE_OUI,
+    POIDS_PASSE_VUES,
+    SEUIL_FIABLE,
     ajustements_texte,
+    cartes_comptees,
+    menu_debloque,
+    ordre_cartes,
     charger_mots_cles,
     detecter_domaines,
     calculer_scores,
@@ -33,13 +40,22 @@ def test_score_simple():
     assert scores["I"] == 1.0
 
 
-def test_passe_ne_compte_pas():
+def test_passe_demi_reponse_neutre():
+    # R : 1 👍 + 1 ⏭ → (1 + 0,25) / (1 + 0,5)
     scores = calculer_scores({"r1": "oui", "r2": "passe"}, CARTES)
-    assert scores["R"] == 1.0
+    assert scores["R"] == pytest.approx((1 + POIDS_PASSE_OUI) / (1 + POIDS_PASSE_VUES))
+    # un type avec seulement des ⏭ → score neutre 0,5
+    assert calculer_scores({"c1": "passe"}, CARTES)["C"] == pytest.approx(0.5)
+    # 👎 + ⏭ → 0,25 / 1,5
+    assert calculer_scores({"r1": "non", "r2": "passe"}, CARTES)["R"] == pytest.approx(0.25 / 1.5)
+
+
+def test_poids_passe_constantes():
+    assert (POIDS_PASSE_DEBLOCAGE, POIDS_PASSE_VUES, POIDS_PASSE_OUI) == (0.5, 0.5, 0.25)
 
 
 def test_type_sans_reponse_absent():
-    scores = calculer_scores({"r1": "oui", "c1": "passe"}, CARTES)
+    scores = calculer_scores({"r1": "oui"}, CARTES)
     assert "C" not in scores
     assert "A" not in scores
 
@@ -59,7 +75,7 @@ def test_meilleurs_domaines():
 
 def test_aucun_oui_aucun_domaine():
     domaines = pd.DataFrame({"id": ["d1"], "nom": ["a"], "codes_riasec": ["R"]})
-    scores = calculer_scores({"r1": "non", "r2": "passe"}, CARTES)
+    scores = calculer_scores({"r1": "non", "r2": "non"}, CARTES)
     assert meilleurs_domaines(scores, domaines).empty
 
 
@@ -147,3 +163,48 @@ def test_cartes_csv_valide():
     assert {"id", "texte", "type_riasec", "domaine_exemple"} <= set(df.columns)
     assert set(df["type_riasec"]) <= set("RIASEC")
     assert df["id"].is_unique
+
+
+def test_cartes_csv_100_cartes_equilibrees():
+    df = charger_cartes()
+    assert len(df) == 100
+    assert df["id"].tolist() == [str(i) for i in range(1, 101)]
+    par_type = df["type_riasec"].value_counts()
+    assert set(par_type.index) == set("RIASEC")
+    assert all(16 <= n <= 17 for n in par_type)
+    assert set(df["domaine_exemple"]) == set(charger_domaines()["id"])  # les 7 domaines
+    assert df["texte"].str.strip().str.len().gt(0).all()
+    assert df.loc[20:, "texte"].str.startswith("Tu ").all()  # nouvelles cartes à la 2e personne
+
+
+def test_ordre_cartes_equilibre_et_reproductible():
+    df = charger_cartes()
+    ordre = ordre_cartes(df, graine=42)
+    assert sorted(ordre) == sorted(df["id"])
+    types = dict(zip(df["id"], df["type_riasec"]))
+    assert {types[i] for i in ordre[:6]} == set("RIASEC")
+    for debut in range(0, 96, 6):  # chaque bloc de 6 couvre les 6 types
+        assert {types[i] for i in ordre[debut:debut + 6]} == set("RIASEC")
+    assert ordre == ordre_cartes(df, graine=42)
+    assert ordre != ordre_cartes(df, graine=7)
+    assert ordre_cartes(df.iloc[0:0]) == []
+
+
+def test_cartes_comptees_passe_vaut_une_demi_carte():
+    assert cartes_comptees({}) == 0
+    huit = {str(i): ("oui" if i % 2 else "non") for i in range(8)}
+    trois_passe = {f"p{i}": "passe" for i in range(3)}
+    assert cartes_comptees({**huit, **trois_passe}) == 9.5
+    assert not menu_debloque(True, cartes_comptees({**huit, **trois_passe}))
+    quatre_passe = {f"p{i}": "passe" for i in range(4)}
+    assert cartes_comptees({**huit, **quatre_passe}) == 10  # 8 👍/👎 + 4 ⏭
+    assert menu_debloque(True, cartes_comptees({**huit, **quatre_passe}))
+    assert not menu_debloque(True, cartes_comptees({str(i): "passe" for i in range(19)}))
+
+
+def test_menu_debloque():
+    assert not menu_debloque(False, 0)
+    assert not menu_debloque(True, SEUIL_FIABLE - 1)
+    assert menu_debloque(True, SEUIL_FIABLE)
+    assert menu_debloque(True, 100)
+    assert not menu_debloque(False, 100)
