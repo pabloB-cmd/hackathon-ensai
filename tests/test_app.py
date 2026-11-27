@@ -16,10 +16,51 @@ def bouton(at, debut):
     return next(b for b in list(at.button) + list(at.sidebar.button) if b.label.startswith(debut))
 
 
+def test_accueil_sans_image_puis_commencer():
+    at = AppTest.from_file(MAIN, default_timeout=60).run()
+    assert not at.exception
+    assert at.session_state["ecran"] == "accueil"
+    assert len(at.sidebar.button) == 0  # pas de barre latérale sur l'accueil
+    textes = " ".join(m.value for m in at.markdown)
+    assert "Chemins" in textes and "même si tu ne sais pas encore quoi faire" in textes
+    assert "banniere-degrade" in textes  # aucune image dans app/assets → dégradé
+    assert textes.count('class="carte-accueil"') == 7
+    cliquer(at, "Commencer")
+    assert at.session_state["ecran"] == "presentation"
+    assert len(at.sidebar.button) == 7  # barre latérale visible dès la présentation
+    assert bouton(at, "🧭 Mes pistes").disabled
+    assert not at.exception
+
+
+def test_images_banniere(tmp_path):
+    from app.accueil import images_banniere
+    assert images_banniere(tmp_path / "absent") == []
+    for nom in ["b.png", "a.jpg", "notes.md", "c.webp", "d.jpeg", "e.png"]:
+        (tmp_path / nom).write_bytes(b"")
+    assert [p.name for p in images_banniere(tmp_path)] == ["a.jpg", "b.png", "c.webp", "d.jpeg"]
+
+
+def test_ancien_ecran_demarrage_et_pages_bientot():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "demarrage"
+    at.run()
+    assert at.session_state["ecran"] == "presentation"
+    at.session_state["ecran"] = "metiers"
+    at.run()
+    assert any("Bientôt disponible" in m.value for m in at.markdown)
+    cliquer(at, "Fiche métier")
+    cliquer(at, "Établissements")
+    assert at.session_state["ecran"] == "etablissements"
+    # un questionnaire ouvert depuis ici revient ici
+    cliquer(at, "⚪ Ressources et contraintes")
+    cliquer(at, "Terminer plus tard")
+    assert at.session_state["ecran"] == "etablissements"
+    assert not at.exception
+
+
 def test_parcours_resultats_questionnaire_et_opportunites():
     at = AppTest.from_file(MAIN, default_timeout=60).run()
     assert not at.exception
-    assert len(at.sidebar.button) == 0  # pas de barre latérale avant le quiz
 
     # Passer directement au quiz puis tout aimer
     at.session_state["ecran"] = "quiz"

@@ -32,3 +32,12 @@
 - **Pour Charles** : réponses dans `st.session_state["<clé>"]` (ex. `geo_departement`, `famille_travailler`, `ambition_duree`). Plus simple : `criteres_filtrage(st.session_state.get("affiner", {}), st.session_state)` → `region`, `hors_region_ok`, `privilegier_courtes_alternance` + `departement`, `logement_possible`, `duree_max_annees`, `types_favorises` (codes Fili), `metiers_cites`. Attention : `region` vient de `region_etab_aff` (orthographe Parcoursup).
 - **Pour Axel** : valider `data/bonus_profil.csv` et compléter `data/dispositifs.csv` (`pour_qui`, `lien_officiel`, `date_verification`) : sinon l'appli affiche « Information à compléter ».
 - 111 tests OK, appli lancée sans erreur.
+
+**27/11 — étape 7 (nouveau parcours + page d'accueil)**
+- Fait : parcours Accueil → Quiz de présentation → Quiz → Mes 3 domaines → Métiers → Fiche métier → Établissements, piloté par `st.session_state["ecran"]` (`app/navigation.py`). Les 3 derniers écrans affichent « Bientôt disponible » (`app/bientot.py`). L'ancien écran `demarrage` s'appelle maintenant `presentation`.
+- Barre latérale visible partout sauf sur l'accueil ; « Mes pistes » grisé tant que le quiz n'est pas fini. Questionnaires et « Mes opportunités » ramènent à l'écran d'où l'on vient.
+- Accueil (`app/accueil.py`) : titre, accroche, bannière d'images lue dans `app/assets/` (dégradé si aucune), 7 domaines en cartes, bouton « Commencer ».
+- Résultats : bouton « Voir les métiers de ce domaine → » ; le domaine choisi est dans `st.session_state["domaine_choisi"]`.
+- **Pour Axel** : images de la bannière dans `app/assets/` (licence libre ou faites par l'équipe), une ligne par image dans `app/assets/sources.csv` — règles dans `app/assets/LISEZMOI.md`.
+- **Pour Charles** : l'écran « Établissements d'une formation » est réservé (`ecran = "etablissements"`) si tu veux y brancher ta page.
+- 114 tests OK, appli lancée sans erreur.

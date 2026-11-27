@@ -1,7 +1,8 @@
 """Point d'entrée Streamlit — propriétaire : Pablo.
 
-Écrans pilotés par st.session_state["ecran"] : demarrage → quiz → resultat, puis depuis la barre
-latérale : questionnaire (5 questionnaires facultatifs) et opportunites.
+Écrans pilotés par st.session_state["ecran"] (voir app/navigation.py) :
+accueil → presentation → quiz → resultat → metiers → fiche_metier → etablissements,
+plus, depuis la barre latérale (visible après l'accueil) : questionnaire et opportunites.
 Aucune donnée personnelle conservée hors de la session du navigateur.
 """
 
@@ -12,10 +13,13 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from app.accueil import ecran_accueil  # noqa: E402
 from app.barre_laterale import afficher_barre_laterale  # noqa: E402
+from app.bientot import ecran_bientot  # noqa: E402
+from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
 from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
-from app.style import appliquer_style  # noqa: E402
+from app.style import EMOJIS_DOMAINES, appliquer_style  # noqa: E402
 from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     CHAMPS_PAGES, ETABLISSEMENT_PAGE, ETAPES_OBLIGATOIRES, MODES_APPRENTISSAGE,
@@ -33,11 +37,6 @@ from engine.profil import (  # noqa: E402
 st.set_page_config(page_title="Chemins", page_icon="🧭", layout="wide")
 appliquer_style()
 
-# Présentation seulement (pas une donnée) : un emoji par domaine de domaines.csv.
-EMOJIS_DOMAINES = {
-    "donnees_chiffres": "📊", "sante": "🩺", "droit_politique": "⚖️", "commerce_gestion": "💼",
-    "ingenierie_industrie": "⚙️", "social_education": "🤝", "arts_design_communication": "🎨",
-}
 NON_DISPONIBLE = "information non disponible"
 
 MESSAGE_LIMITE = (
@@ -73,17 +72,12 @@ MESSAGE_CONFIDENTIALITE = (
 
 
 def initialiser():
-    st.session_state.setdefault("ecran", "demarrage")
+    st.session_state.setdefault("ecran", "accueil")
     st.session_state.setdefault("etape", 1)
     st.session_state.setdefault("profil", {})
     st.session_state.setdefault("reponses", {})
     st.session_state.setdefault("index_carte", 0)
     st.session_state.setdefault("affiner", {})
-
-
-def aller_a(ecran):
-    st.session_state["ecran"] = ecran
-    st.rerun()
 
 
 def aller_etape(etape):
@@ -92,7 +86,7 @@ def aller_etape(etape):
 
 
 def recommencer():
-    for cle in ["ecran", "etape", "profil", "reponses", "index_carte", "affiner"]:
+    for cle in ["ecran", "ecran_precedent", "quiz_fini", "domaine_choisi", "etape", "profil", "reponses", "index_carte", "affiner"]:
         st.session_state.pop(cle, None)
     effacer_reponses_questionnaires()
     st.rerun()
@@ -230,10 +224,10 @@ def lancer_quiz():
     aller_a("quiz")
 
 
-def ecran_demarrage():
+def ecran_presentation():
     etape = st.session_state["etape"]
     profil = st.session_state["profil"]
-    st.title("🧭 Chemins")
+    st.title("🧭 Faisons connaissance")
     st.progress(etape / NB_ETAPES, text=f"Étape {etape} / {NB_ETAPES} — {TITRES_ETAPES[etape]}")
 
     peut_continuer = PAGES[etape]()
@@ -241,6 +235,8 @@ def ecran_demarrage():
 
     st.divider()
     col_retour, col_passer, col_suivant = st.columns(3)
+    if etape == 1 and col_retour.button("← Accueil", use_container_width=True):
+        aller_a("accueil")
     if etape > 1 and col_retour.button("← Retour", use_container_width=True):
         aller_etape(etape_precedente(etape, situation))
     if etape not in ETAPES_OBLIGATOIRES and col_passer.button("Passer", use_container_width=True):
@@ -262,6 +258,7 @@ def ecran_quiz():
     df = cartes()
     i = st.session_state["index_carte"]
     if i >= len(df):
+        st.session_state["quiz_fini"] = True
         aller_a("resultat")
         return
     carte = df.iloc[i]
@@ -330,9 +327,13 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
                 f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
                 f"source : {source} · mis à jour le {domaine['date_info'] or NON_DISPONIBLE}"
             )
+            if st.button("Voir les métiers de ce domaine →", key=f"metiers_{domaine['id']}"):
+                st.session_state["domaine_choisi"] = domaine["id"]
+                aller_a("metiers")
 
 
 def ecran_resultat():
+    st.session_state["quiz_fini"] = True
     pseudo = st.session_state["profil"].get("pseudo")
     reponses = st.session_state["reponses"]
     st.title(f"Tes pistes à explorer{', ' + pseudo if pseudo else ''}")
@@ -387,14 +388,17 @@ def ecran_resultat():
 
 
 ECRANS = {
-    "demarrage": ecran_demarrage, "quiz": ecran_quiz, "resultat": ecran_resultat,
+    "accueil": ecran_accueil, "presentation": ecran_presentation, "quiz": ecran_quiz,
+    "resultat": ecran_resultat, "metiers": ecran_bientot, "fiche_metier": ecran_bientot,
+    "etablissements": ecran_bientot,
     "questionnaire": ecran_questionnaire, "opportunites": ecran_opportunites,
 }
-ECRANS_APRES_QUIZ = {"resultat", "questionnaire", "opportunites"}
 
 initialiser()
-if st.session_state["ecran"] not in ECRANS:  # ancien écran (ex. « affiner ») → résultats
-    st.session_state["ecran"] = "resultat"
-if st.session_state["ecran"] in ECRANS_APRES_QUIZ:
+ecran = ANCIENS_NOMS.get(st.session_state["ecran"], st.session_state["ecran"])
+if ecran not in ECRANS:  # ancien écran (ex. « affiner ») → résultats
+    ecran = "resultat"
+st.session_state["ecran"] = ecran
+if ecran != "accueil":
     afficher_barre_laterale()
 ECRANS[st.session_state["ecran"]]()

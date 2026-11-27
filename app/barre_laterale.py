@@ -7,6 +7,7 @@ Réutilisable depuis n'importe quelle page : afficher_barre_laterale().
 
 import streamlit as st
 
+from app.navigation import aller_a
 from app.opportunites import un_questionnaire_termine
 from app.questionnaire import ouvrir_questionnaire
 from engine.affiner import A_FAIRE, COMMENCE, SECTIONS_PROFIL, TERMINE, statut_section
@@ -15,18 +16,15 @@ from engine.questionnaires.commun import DUREE
 PASTILLES = {A_FAIRE: "⚪", COMMENCE: "🟡", TERMINE: "🟢"}
 
 
-def _aller(ecran):
-    st.session_state["ecran"] = ecran
-    st.rerun()
-
-
 def afficher_barre_laterale():
     etat = st.session_state.setdefault("sections_profil", {})
     ecran = st.session_state.get("ecran")
+    quiz_fini = st.session_state.get("quiz_fini", False)
     with st.sidebar:
         if st.button("🧭 Mes pistes", key="menu_pistes", use_container_width=True,
-                     type="primary" if ecran == "resultat" else "secondary"):
-            _aller("resultat")
+                     disabled=not quiz_fini, type="primary" if ecran == "resultat" else "secondary",
+                     help=None if quiz_fini else "Disponible à la fin du quiz."):
+            aller_a("resultat")
 
         st.header("Affiner mon profil (facultatif)")
         st.caption(f"5 questionnaires de {DUREE}, dans l'ordre que tu veux. Tout reste sur ton appareil.")
@@ -44,6 +42,6 @@ def afficher_barre_laterale():
         if st.button("✨ Mes opportunités", key="menu_opportunites", use_container_width=True,
                      disabled=not disponible, type="primary" if ecran == "opportunites" else "secondary",
                      help=None if disponible else "Termine au moins un questionnaire pour les voir."):
-            _aller("opportunites")
+            aller_a("opportunites")
         if not disponible:
             st.caption("Disponible après un questionnaire terminé.")

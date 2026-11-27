@@ -6,6 +6,7 @@ Jamais « tu as droit à » : chaque piste est « À vérifier ».
 
 import streamlit as st
 
+from app.navigation import libelle_retour, revenir
 from engine.affiner import TERMINE
 from engine.opportunites import A_COMPLETER, charger_dispositifs, pistes_par_bloc
 from engine.questionnaires import reponses_depuis
@@ -54,6 +55,5 @@ def ecran_opportunites():
             st.header(f"{ICONES_BLOCS.get(bloc, '')} {bloc}")
             for piste in pistes:
                 _afficher_piste(piste)
-    if st.button("← Revenir à mes pistes", type="primary"):
-        st.session_state["ecran"] = "resultat"
-        st.rerun()
+    if st.button(libelle_retour(), type="primary"):
+        revenir()

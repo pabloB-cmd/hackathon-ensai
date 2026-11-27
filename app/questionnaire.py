@@ -6,6 +6,7 @@ puis un résumé « Ce qu'on retient de toi ». Chaque réponse va dans st.sessi
 
 import streamlit as st
 
+from app.navigation import aller_a, changer_ecran, libelle_retour, revenir
 from engine.affiner import A_FAIRE, COMMENCE, TERMINE, statut_section
 from engine.questionnaires import QUESTIONNAIRES, reponses_depuis, toutes_les_cles
 from engine.questionnaires.commun import CHOIX, DUREE, LISTE, MULTI, TEXTE, TEXTE_OU_RIEN
@@ -27,7 +28,7 @@ def ouvrir_questionnaire(id_q):
     if statut_section(etat, id_q) == TERMINE:
         _index()[id_q] = len(QUESTIONNAIRES[id_q].QUESTIONS)
     st.session_state["rubrique"] = id_q
-    st.session_state["ecran"] = "questionnaire"
+    changer_ecran("questionnaire")
     st.rerun()
 
 
@@ -116,22 +117,19 @@ def _afficher_resume(module):
         st.caption("Règles proposées par l'équipe (HYPOTHÈSE). Tes réponses restent sur ton appareil "
                    "et tu peux les modifier quand tu veux.")
     col1, col2, col3 = st.columns(3)
-    if col1.button("← Revenir à mes pistes", type="primary", use_container_width=True):
-        st.session_state["ecran"] = "resultat"
-        st.rerun()
+    if col1.button(libelle_retour(), type="primary", use_container_width=True):
+        revenir()
     if col2.button("✏️ Modifier mes réponses", use_container_width=True):
         _aller(module.ID, 0)
     if col3.button("✨ Voir mes opportunités", use_container_width=True):
-        st.session_state["ecran"] = "opportunites"
-        st.rerun()
+        aller_a("opportunites")
 
 
 def ecran_questionnaire():
     id_q = st.session_state.get("rubrique")
     module = QUESTIONNAIRES.get(id_q)
     if module is None:
-        st.session_state["ecran"] = "resultat"
-        st.rerun()
+        revenir()
         return
     questions = module.QUESTIONS
     n = len(questions)
@@ -163,7 +161,6 @@ def ecran_questionnaire():
         _aller(id_q, index + 1)
     if col_plus_tard.button("Terminer plus tard", use_container_width=True):
         _index()[id_q] = index
-        st.session_state["ecran"] = "resultat"
-        st.rerun()
+        revenir()
     st.caption("Toutes les questions sont facultatives. On ne demande jamais ton nom, ton adresse "
                "ni les revenus de ta famille.")
