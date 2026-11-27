@@ -4,17 +4,16 @@ Mis à jour le 27/11/2026 (branche `feature/charles-donnees`).
 
 ## Fait
 - `scripts/prepare_parcoursup.py` → `data/formations.csv` : 14 252 formations (RÉEL, Parcoursup 2025, MESR), colonnes `domaines` et `double_cursus` (HYPOTHÈSE, mots-clés). Les infos établissement (public/privé, apprentissage, internat, GPS…, carte Parcoursup 2026) y sont maintenant fusionnées.
-- `engine/metiers.py` : `metiers_proches(st.session_state, domaine, n=10)` — métiers Onisep classés par centres d'intérêt touchés, avec raisons (« tu aimes : Dessin → j'aime dessiner »), filtres `domaine_principal` et `ambition_duree` (≤ choix ; durée vide gardée). Comparaison tolérante des choix (`normaliser_choix` : minuscules, accents, « / », écriture inclusive). `source_metiers()`.
-- `engine/formations_proches.py` : `formations_proches(st.session_state, domaine, n=10)` — formations Parcoursup classées par centres d'intérêt, puis métier cité (`ambition_metiers` → colonne `formations_parcoursup` de `metiers_onisep.csv`), puis proximité et règles (`regles_questionnaires.csv` : bonus ou note, jamais d'exclusion).
-- Si des fichiers manquent : listes vides et `message_metiers()` / `message_formations()` = « information non disponible » (pas de plantage).
-- pytest : 43 réussis, 11 en attente (voir ci-dessous).
+- `engine/metiers.py` : `metiers_proches(st.session_state, domaine, n=10)` — score = somme des `poids` de `liens_questionnaire_metiers.csv` (centres d'intérêt, colonnes métier, texte libre avec féminin/pluriel tolérés). Liens de poids 0 = notes (« À vérifier », « Info ») ; filtres `domaine_principal` et `ambition_duree` (≤ choix, durée vide gardée). Condition `emploi_cadre` corrigée dans le CSV : « égal à Oui » (au lieu de « non vide », qui comptait les « Non »).
+- `engine/formations_proches.py` et son test : propriétaire Pablo (version de main gardée à la fusion du 27/11). `engine/metiers.py` garde `centres_touches()` et `regles_actives()` pour rester compatible avec sa version.
+- Si des fichiers manquent : listes vides et `message_metiers()` / `message_formations()` = « information non disponible ».
+- `formations.csv` : colonne `apprentissage` = « oui » quand la formation existe aussi en apprentissage dans le même établissement (2 570 formations) ; bonus apprentissage vérifiés (`test_bonus_apprentissage`).
+- Fusion de origin/main : pytest 142 réussis, 4 en attente (tests de Pablo qui attendent `reponses_vers_centres.csv`).
 
 ## Reste
-- Les liens questionnaire → métiers/formations sont « à refaire » (LISEZMOI) : `reponses_vers_centres.csv`, `liens_metier_centre.csv`, `liens_centre_parcoursup.csv`, `regles_questionnaires.csv` sont absents de `data/`. Tant qu'ils manquent, les deux classements renvoient « information non disponible » et 11 tests sont en attente (ils se réactivent seuls quand les fichiers reviennent).
-- Apprentissage : aucune formation de `formations.csv` n'est en apprentissage (l'open data Parcoursup 2025 l'exclut) → le bonus `famille_travailler` ne se déclenche pas.
-- Règles non appliquées : distance (`geo_temps_trajet_max`, pas de position de l'élève), `famille_boursier` (seuil « valeur élevée » non défini).
+- Bonus « domaine de tes métiers » ramené de +1 à +0,5 (`liens_questionnaire_formations.csv`) : il remontait des formations éloignées (ex. bijoutier → ingénierie).
 - Tests sur `prepare_parcoursup.py` ; pages explorateur, formation, doubles diplômes.
 
 ## Attendu des autres
-- **Pablo** : nouveaux fichiers `engine/metiers.py` et `engine/formations_proches.py` (sans Streamlit) à brancher dans les pages ; afficher `message_*()` si non `None`, et `st.caption(source_metiers())`. Les clés `st.session_state` sont celles des questionnaires de main.
-- **Axel / équipe** : refaire les liens questionnaire → métiers/formations (fichiers ci-dessus). `formations.csv` de main a été remplacé par un fichier de 81 lignes (commit `b38ab7a`) : à régler ensemble avant le merge.
+- **Pablo** : intégrer `liens_questionnaire_formations.csv` et `metiers_onisep.formations_parcoursup` dans `formations_proches.py` (message envoyé) ; brancher `engine/metiers.py` dans les pages ; afficher `message_*()` si non `None`, et `st.caption(source_metiers())`. Les clés `st.session_state` sont celles des questionnaires de main.
+- **Équipe** : les poids des liens questionnaire → métiers/formations sont des HYPOTHÈSES à valider (ex. public +3 si le coût est un frein).
