@@ -1,6 +1,6 @@
 cle_question,reponse,colonne,condition,effet,poids,explication_affichee,statut
 "(réponses des intérêts, qualités, motivations)",(toutes),cod_aff_form,la formation est dans formations_parcoursup d'un métier bien classé,bonus,2,Mène à un métier qui te correspond : {metier},"règle : HYPOTHÈSE (équipe) ; données formations : officielles (Parcoursup, Onisep)"
-"(réponses des intérêts, qualités, motivations)",(toutes),domaines,contient le domaine_principal d'un métier bien classé,bonus,1,Dans le domaine de tes métiers,"règle : HYPOTHÈSE (équipe) ; données formations : officielles (Parcoursup, Onisep)"
+"(réponses des intérêts, qualités, motivations)",(toutes),domaines,contient le domaine_principal d'un métier bien classé,bonus,0.5,Dans le domaine de tes métiers,"règle : HYPOTHÈSE (équipe) ; données formations : officielles (Parcoursup, Onisep)"
 ambition_metiers,(texte libre),LIB_FOR_VOE_INS,"contient un mot du texte, ou formation dans formations_parcoursup du métier cité",bonus,3,Mène au métier que tu as cité,"règle : HYPOTHÈSE (équipe) ; données formations : officielles (Parcoursup, Onisep)"
 perso_pratique_theorie,"En faisant, avec du concret",Fili,dans BTS;BUT,bonus,2,"Formation concrète (BTS, BUT)","règle : HYPOTHÈSE (équipe) ; données formations : officielles (Parcoursup, Onisep)"
 perso_pratique_theorie,En comprenant la théorie,Fili,dans Licence;CPGE,bonus,2,"Formation plus théorique (licence, prépa)","règle : HYPOTHÈSE (équipe) ; données formations : officielles (Parcoursup, Onisep)"

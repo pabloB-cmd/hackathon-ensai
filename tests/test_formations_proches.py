@@ -70,3 +70,22 @@ def test_conditions_formation():
     assert not condition_formation("différent de Publics", "", "", "")  # vide = inconnu
     assert condition_formation("égal à geo_departement", "Finistère", "finistere", "")
     assert condition_formation("égal à la région de geo_departement", "Bretagne", "finistere", "Bretagne")
+
+
+def test_bonus_domaine_vaut_un_demi():
+    from engine.formations_proches import charger_formations
+    regles = charger_formations()["regles"]
+    assert regles.loc[regles.colonne == "domaines", "poids"].tolist() == [0.5]
+    seul_domaine = [r for r in formations_proches(ARTS, n=100_000)
+                    if r["raisons"] == ["Dans le domaine de tes métiers"]]
+    assert seul_domaine and all(r["score"] == 0.5 for r in seul_domaine)
+
+
+def test_bonus_apprentissage():
+    import pytest
+    from engine.formations_proches import charger_formations
+    if not (charger_formations()["formations"]["apprentissage"] == "oui").any():
+        pytest.skip("Aucune formation « apprentissage = oui » dans data/formations.csv")
+    res = formations_proches({**ARTS, "famille_travailler": "Oui"}, n=100_000)
+    app = [r for r in res if r["apprentissage"] == "oui"]
+    assert app and all("En apprentissage : tu es payé·e pendant tes études" in r["raisons"] for r in app)

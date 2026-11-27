@@ -7,11 +7,11 @@ Mis à jour le 27/11/2026 (branche `feature/charles-donnees`).
 - `engine/metiers.py` : `metiers_proches(st.session_state, domaine, n=10)` — score = somme des `poids` de `liens_questionnaire_metiers.csv` (centres d'intérêt, colonnes métier, texte libre avec féminin/pluriel tolérés). Liens de poids 0 = notes (« À vérifier », « Info ») ; filtres `domaine_principal` et `ambition_duree` (≤ choix, durée vide gardée). Condition `emploi_cadre` corrigée dans le CSV : « égal à Oui » (au lieu de « non vide », qui comptait les « Non »).
 - `engine/formations_proches.py` : `formations_proches(st.session_state, domaine, n=10)` — bonus aux formations des 10 premiers métiers (`formations_parcoursup`) et de leur domaine, métier cité, puis règles de `liens_questionnaire_formations.csv` : bonus, notes, « filtre souple » (zone choisie d'abord, rien d'exclu), « filtre » `ambition_duree` (exclut vraiment). Les réponses Famille n'excluent jamais.
 - Si des fichiers manquent : listes vides et `message_metiers()` / `message_formations()` = « information non disponible ».
-- pytest : 137 réussis (dont 23 pour métiers et formations), aucun en attente.
+- pytest : 138 réussis, 1 en attente (bonus apprentissage, faute de données).
 
 ## Reste
-- Apprentissage : aucune formation de `formations.csv` n'est en apprentissage (open data Parcoursup 2025) → les bonus apprentissage ne se déclenchent pas.
-- Le bonus « domaine de tes métiers » remonte des formations éloignées si un métier du top est rattaché à un domaine large (ex. bijoutier → ingénierie) : poids à rediscuter.
+- Apprentissage : le `formations.csv` du dépôt n'a encore aucun « oui » (version avec les 2 570 formations en apprentissage pas encore reçue) → bonus apprentissage non vérifiés ; le test `test_bonus_apprentissage` se lancera dès qu'elle sera là.
+- Bonus « domaine de tes métiers » ramené de +1 à +0,5 (`liens_questionnaire_formations.csv`) : il remontait des formations éloignées (ex. bijoutier → ingénierie).
 - Tests sur `prepare_parcoursup.py` ; pages explorateur, formation, doubles diplômes.
 
 ## Attendu des autres
