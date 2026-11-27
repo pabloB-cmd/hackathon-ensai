@@ -1,20 +1,20 @@
 # Statut — Charles
 
-Mis à jour le 27/11/2026 (branche `feature/charles-donnees`, origin/main fusionné).
+Mis à jour le 27/11/2026 (branche `feature/charles-donnees`).
 
 ## Fait
-- `scripts/prepare_parcoursup.py` : lit l'export Parcoursup 2025 (`data/raw/fr-esr-parcoursup.csv`, ignoré par git), garde les 18 colonnes du § 4 (noms officiels), ajoute `domaines` et `double_cursus` (oui/non), puis `cod_aff_form`, `lien_parcoursup`, `selectivite` en fin de tableau.
-- `data/formations.csv` régénéré avec le `mots_cles_domaines.csv` de main (7 domaines) : 14 252 formations (RÉEL, Parcoursup 2025, MESR).
-- Détection par mots-clés (HYPOTHÈSE, à vérifier sur la fiche) : mots entiers, sans accents ni majuscules.
-  - Domaines : à partir de `data/mots_cles_domaines.csv` (version de main, non modifiée).
-  - Doubles cursus : 423 détectés (double licence, double diplôme, bicursus, bi-cursus, double cursus, bi-licence).
-- Merge de origin/main : pytest OK (34 tests).
+- `scripts/prepare_parcoursup.py` → `data/formations.csv` : 14 252 formations (RÉEL, Parcoursup 2025, MESR), colonnes `domaines` et `double_cursus` (HYPOTHÈSE, mots-clés). Les infos établissement (public/privé, apprentissage, internat, GPS…, carte Parcoursup 2026) y sont maintenant fusionnées.
+- `engine/metiers.py` : `metiers_proches(st.session_state, domaine, n=10)` — métiers Onisep classés par centres d'intérêt touchés, avec raisons (« tu aimes : Dessin → j'aime dessiner »), filtres `domaine_principal` et `ambition_duree` (≤ choix ; durée vide gardée). Comparaison tolérante des choix (`normaliser_choix` : minuscules, accents, « / », écriture inclusive). `source_metiers()`.
+- `engine/formations_proches.py` : `formations_proches(st.session_state, domaine, n=10)` — formations Parcoursup classées par centres d'intérêt, puis métier cité (`ambition_metiers` → colonne `formations_parcoursup` de `metiers_onisep.csv`), puis proximité et règles (`regles_questionnaires.csv` : bonus ou note, jamais d'exclusion).
+- Si des fichiers manquent : listes vides et `message_metiers()` / `message_formations()` = « information non disponible » (pas de plantage).
+- pytest : 43 réussis, 11 en attente (voir ci-dessous).
 
 ## Reste
-- Tests pytest sur le script (pas encore écrits).
-- Pages explorateur, formation, doubles diplômes ; `engine/formations.py`.
-- Relancer le script quand les mots-clés seront complétés.
+- Les liens questionnaire → métiers/formations sont « à refaire » (LISEZMOI) : `reponses_vers_centres.csv`, `liens_metier_centre.csv`, `liens_centre_parcoursup.csv`, `regles_questionnaires.csv` sont absents de `data/`. Tant qu'ils manquent, les deux classements renvoient « information non disponible » et 11 tests sont en attente (ils se réactivent seuls quand les fichiers reviennent).
+- Apprentissage : aucune formation de `formations.csv` n'est en apprentissage (l'open data Parcoursup 2025 l'exclut) → le bonus `famille_travailler` ne se déclenche pas.
+- Règles non appliquées : distance (`geo_temps_trajet_max`, pas de position de l'élève), `famille_boursier` (seuil « valeur élevée » non défini).
+- Tests sur `prepare_parcoursup.py` ; pages explorateur, formation, doubles diplômes.
 
 ## Attendu des autres
-- **Axel** : la version de `mots_cles_domaines.csv` sur main n'a que 7 domaines (« Langues », « Histoire, Géographie & Philosophie », « Tourisme, Hôtellerie & Restauration » ont disparu) : est-ce voulu ? 4 347 formations (30 %) n'ont aucun domaine : BTS (2 771), « Autre formation » (800), Licence (365), CPGE (202).
-- **Pablo** : `data/formations.csv` est prêt à être lu (colonnes ci-dessus, UTF-8, séparateur `,`).
+- **Pablo** : nouveaux fichiers `engine/metiers.py` et `engine/formations_proches.py` (sans Streamlit) à brancher dans les pages ; afficher `message_*()` si non `None`, et `st.caption(source_metiers())`. Les clés `st.session_state` sont celles des questionnaires de main.
+- **Axel / équipe** : refaire les liens questionnaire → métiers/formations (fichiers ci-dessus). `formations.csv` de main a été remplacé par un fichier de 81 lignes (commit `b38ab7a`) : à régler ensemble avant le merge.
