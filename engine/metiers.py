@@ -62,6 +62,22 @@ DUREES = {normaliser_choix(k): v for k, v in
           {"0": 0, "0 (bac)": 0, "0 (CAP)": 0, "2 ans": 2, "3 ans": 3, "5 ans": 5, "plus": 99}.items()}
 
 
+INFO_NON_DISPONIBLE = "information non disponible"
+# Fichiers sans lesquels le classement des métiers est impossible.
+FICHIERS_METIERS = ["reponses_vers_centres.csv", "liens_metier_centre.csv",
+                    "centres_interet.csv", "metiers_onisep.csv"]
+
+
+def fichiers_manquants(noms, dossier: Path = DOSSIER_DATA) -> list[str]:
+    """Noms des fichiers absents de data/ (liste vide si tout est là)."""
+    return [nom for nom in noms if not (Path(dossier) / nom).exists()]
+
+
+def message_metiers() -> str | None:
+    """Message à afficher par la page si le classement est impossible, sinon None."""
+    return INFO_NON_DISPONIBLE if fichiers_manquants(FICHIERS_METIERS) else None
+
+
 def _lire(nom: str, dossier: Path) -> pd.DataFrame:
     return pd.read_csv(dossier / nom, dtype=str, keep_default_na=False, encoding="utf-8")
 
@@ -124,7 +140,10 @@ def metiers_proches(reponses, domaine: str | None = None, n: int = 10,
     domaine : id de domaine (ex. « sante ») comparé à domaine_principal ; None = pas de filtre.
     Filtre ambition_duree : durée d'accès ≤ choix ; les métiers à durée vide sont gardés.
     """
-    donnees = donnees or charger_donnees()
+    if donnees is None:
+        if fichiers_manquants(FICHIERS_METIERS):
+            return []  # la page affiche INFO_NON_DISPONIBLE (voir message_metiers)
+        donnees = charger_donnees()
     touches = centres_touches(reponses, donnees)
     if not touches:
         return []
@@ -164,7 +183,10 @@ def metiers_proches(reponses, domaine: str | None = None, n: int = 10,
 
 def source_metiers(donnees: dict | None = None) -> str:
     """Source à afficher sous la liste, lue dans la colonne `source` de metiers_onisep.csv."""
-    donnees = donnees or charger_donnees()
+    if donnees is None:
+        if fichiers_manquants(["metiers_onisep.csv"]):
+            return f"Source : {INFO_NON_DISPONIBLE}"
+        donnees = {"metiers": _lire("metiers_onisep.csv", DOSSIER_DATA)}
     sources = sorted(s for s in donnees["metiers"]["source"].unique() if s)
     return "Source : " + " ; ".join(sources) if sources else "Source : information non disponible"
 
@@ -183,7 +205,11 @@ def regles_actives(reponses, regles: pd.DataFrame | None = None) -> pd.DataFrame
     Ne fait qu'identifier les règles : leur effet (bonus, vigilance, info, filtre souple)
     est appliqué par le classement des métiers ou des formations.
     """
-    regles = charger_regles() if regles is None else regles
+    if regles is None:
+        if fichiers_manquants(["regles_questionnaires.csv"]):
+            return pd.DataFrame(columns=["cle_question", "reponse", "fichier", "colonne", "condition",
+                                         "effet", "poids", "explication_affichee", "statut"])
+        regles = charger_regles()
     garde = [normaliser_choix(v) in {normaliser_choix(x) for x in _en_liste(reponses.get(cle))}
              for cle, v in zip(regles["cle_question"], regles["reponse"])]
     return regles[garde]

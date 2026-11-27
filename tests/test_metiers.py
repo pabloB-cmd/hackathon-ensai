@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from engine.metiers import (
     DUREE_NON_RENSEIGNEE,
@@ -9,6 +10,18 @@ from engine.metiers import (
     normaliser_choix,
     source_metiers,
 )
+
+# --- Liens questionnaire -> métiers/formations « à refaire » (data/LISEZMOI_DONNEES.md) :
+# les tests sur les vraies données sont mis en attente tant que ces fichiers sont absents.
+from pathlib import Path as _Path
+
+FICHIERS_LIENS = ["reponses_vers_centres.csv", "liens_metier_centre.csv",
+                  "liens_centre_parcoursup.csv", "regles_questionnaires.csv"]
+_MANQUANTS = [f for f in FICHIERS_LIENS
+              if not (_Path(__file__).resolve().parent.parent / "data" / f).exists()]
+en_attente_des_liens = pytest.mark.skipif(
+    bool(_MANQUANTS),
+    reason=f"En attente des nouveaux liens questionnaire -> métiers/formations : absents {_MANQUANTS}")
 
 SOURCE = "Onisep, Idéo-Fiches métiers, MAJ octobre 2026 (data.gouv.fr)"
 
@@ -81,6 +94,7 @@ def test_je_ne_sais_pas_pas_de_filtre():
     assert [r["metier"] for r in metiers_proches(rep, donnees=DONNEES)] == ["comptable"]
 
 
+@en_attente_des_liens
 def test_vraies_donnees():
     rep = {"interets_loisirs": ["dessin"], "perso_qualites": ["créatif"], "ambition_duree": ["2 ans"]}
     res = metiers_proches(rep)
@@ -127,6 +141,7 @@ def test_normalisation():
     assert normaliser_choix("À l’aise") == "a l'aise"
 
 
+@en_attente_des_liens
 def test_chaque_choix_code_touche_un_centre():
     vers_centres = charger_donnees()["vers_centres"]
     manquants = [(cle, c) for cle, choix in _choix_du_code().items() for c in choix
@@ -134,6 +149,7 @@ def test_chaque_choix_code_touche_un_centre():
     assert manquants == []
 
 
+@en_attente_des_liens
 def test_vrais_choix_donnent_des_metiers():
     rep = {"interets_loisirs": ["Dessin"], "perso_qualites": ["Créatif·ve"],
            "interets_matieres_aimees": ["Informatique / NSI"]}
@@ -146,9 +162,26 @@ def test_duree_plus_et_je_ne_sais_pas():
     assert duree_max({"ambition_duree": "3 ans"}) == 3
 
 
+@en_attente_des_liens
 def test_regles_actives_tolerantes():
     from engine.metiers import regles_actives
     rep = {"geo_logement": "Oui, avec une aide", "perso_qualites": ["Sportif·ve"], "famille_travailler": "Oui"}
     actives = regles_actives(rep)
     assert set(actives["colonne"]) >= {"internat", "travail_physique", "en_exterieur", "apprentissage"}
     assert regles_actives({}).empty
+
+
+def test_fichiers_absents_liste_vide(monkeypatch):
+    import engine.formations_proches as fp
+    import engine.metiers as m
+    monkeypatch.setattr(m, "DOSSIER_DATA", m.DOSSIER_DATA / "dossier_inexistant")
+    monkeypatch.setattr(m, "fichiers_manquants",
+                        lambda noms, dossier=m.DOSSIER_DATA / "dossier_inexistant": list(noms))
+    monkeypatch.setattr(fp, "fichiers_manquants", m.fichiers_manquants)
+    rep = {"interets_loisirs": ["Dessin"], "ambition_metiers": "infirmière"}
+    assert m.metiers_proches(rep) == []
+    assert fp.formations_proches(rep) == []
+    assert fp.metiers_cites("infirmière") == []
+    assert m.regles_actives(rep).empty
+    assert m.message_metiers() == fp.message_formations() == m.INFO_NON_DISPONIBLE
+    assert m.source_metiers() == "Source : information non disponible"

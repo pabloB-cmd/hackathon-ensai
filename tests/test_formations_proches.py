@@ -1,4 +1,20 @@
+import pytest
+
 from engine.formations_proches import base_metier, formations_proches, metiers_cites
+
+# --- Liens questionnaire -> métiers/formations « à refaire » (data/LISEZMOI_DONNEES.md) :
+# les tests sur les vraies données sont mis en attente tant que ces fichiers sont absents.
+from pathlib import Path as _Path
+
+FICHIERS_LIENS = ["reponses_vers_centres.csv", "liens_metier_centre.csv",
+                  "liens_centre_parcoursup.csv", "regles_questionnaires.csv"]
+_MANQUANTS = [f for f in FICHIERS_LIENS
+              if not (_Path(__file__).resolve().parent.parent / "data" / f).exists()]
+en_attente_des_liens = pytest.mark.skipif(
+    bool(_MANQUANTS),
+    reason=f"En attente des nouveaux liens questionnaire -> métiers/formations : absents {_MANQUANTS}")
+
+pytestmark = en_attente_des_liens
 
 ARTS = {"interets_loisirs": ["Dessin"], "perso_qualites": ["Créatif·ve"], "interets_matieres_aimees": ["Arts"]}
 

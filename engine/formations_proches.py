@@ -4,12 +4,12 @@ Méthode (HYPOTHÈSE de l'équipe, pas un verdict) :
 1. centres d'intérêt : chaque réponse touche des centres (reponses_vers_centres.csv) ; une formation
    gagne, pour chacun de ses centres (liens_centre_parcoursup.csv), le nombre de réponses qui le touchent ;
 2. métier cité (ambition_metiers) : bonus aux formations qui mènent à ce métier
-   (metiers_onisep -> liens_metier_formation -> formations_lieux -> cod_aff_form) ;
-3. proximité et contraintes : règles de regles_questionnaires.csv sur formations_infos.csv
+   (colonne formations_parcoursup de metiers_onisep.csv) ;
+3. proximité et contraintes : règles de regles_questionnaires.csv sur les infos de formations.csv
    (département, internat, public/privé, apprentissage…). Ces règles n'excluent jamais :
    bonus, ou simple information / point de vigilance. À score égal : même département, puis même région.
 
-Données : formations.csv (RÉEL, Parcoursup 2025, MESR) ; formations_infos.csv (MESR, carte Parcoursup 2026) ;
+Données : formations.csv (RÉEL, Parcoursup 2025, MESR, + infos carte Parcoursup 2026) ;
 liens et métiers (Onisep). Les rapprochements Onisep <-> Parcoursup sont automatiques, à vérifier.
 """
 
@@ -22,14 +22,25 @@ import pandas as pd
 
 from engine.metiers import (
     DOSSIER_DATA,
+    FICHIERS_METIERS,
+    INFO_NON_DISPONIBLE,
     _en_liste,
     _lire,
     centres_touches,
     charger_donnees,
-    charger_regles,
+    fichiers_manquants,
     normaliser_choix,
     regles_actives,
 )
+
+# Fichiers sans lesquels le classement des formations est impossible
+# (regles_questionnaires.csv est facultatif : sans lui, aucune règle n'est appliquée).
+FICHIERS_FORMATIONS = FICHIERS_METIERS + ["formations.csv", "liens_centre_parcoursup.csv"]
+
+
+def message_formations() -> str | None:
+    """Message à afficher par la page si le classement est impossible, sinon None."""
+    return INFO_NON_DISPONIBLE if fichiers_manquants(FICHIERS_FORMATIONS) else None
 
 BONUS_METIER_CITE = 3  # HYPOTHÈSE de l'équipe : un métier cité pèse comme 3 réponses
 SANS_IDEE = {"pas encore d'idee", "je ne sais pas", "aucune idee"}
@@ -37,16 +48,17 @@ SOURCE_FORMATIONS = ("Parcoursup 2025 (MESR) ; infos établissement : MESR, cart
                      "liens métiers et centres d'intérêt : Onisep")
 COLONNES_FORMATIONS = ["cod_aff_form", "LIB_FOR_VOE_INS", "G_EA_LIB_VX", "ville_etab", "dep_lib",
                        "region_etab_aff", "Fili", "Taux_acces_ens", "capa_fin", "lien_parcoursup",
-                       "domaines", "double_cursus"]
-COLONNES_INFOS = ["cod_aff_form", "statut_etablissement", "apprentissage", "internat",
-                  "partiellement_a_distance", "amenagement_sportif", "cout_indicatif"]
+                       "domaines", "double_cursus",
+                       # infos établissement, fusionnées dans formations.csv (ex-formations_infos.csv)
+                       "statut_etablissement", "apprentissage", "internat",
+                       "partiellement_a_distance", "amenagement_sportif", "cout_indicatif"]
+# Les règles qui citaient l'ancien fichier visent désormais formations.csv.
+FICHIERS_REGLES_FORMATIONS = {"formations.csv", "formations_infos.csv"}
 
 
 @lru_cache(maxsize=None)
 def charger_formations(dossier: Path = DOSSIER_DATA) -> dict:
     formations = _lire("formations.csv", dossier)[COLONNES_FORMATIONS]
-    infos = _lire("formations_infos.csv", dossier)[COLONNES_INFOS]
-    formations = formations.merge(infos, on="cod_aff_form", how="left").fillna("")
     formations = formations.set_index("cod_aff_form", drop=False)
 
     liens = _lire("liens_centre_parcoursup.csv", dossier)
@@ -55,13 +67,12 @@ def charger_formations(dossier: Path = DOSSIER_DATA) -> dict:
     for c, cod, force in zip(liens.id_centre, liens.cod_aff_form_parcoursup, liens.nb_metiers_communs):
         centres_de[cod].append((c, force))
 
-    metiers = _lire("metiers_onisep.csv", dossier)[["id_metier", "metier"]]
+    tous_metiers = _lire("metiers_onisep.csv", dossier)
+    metiers = tous_metiers[["id_metier", "metier"]].copy()
     metiers["base"] = metiers["metier"].map(base_metier)
-    lmf = _lire("liens_metier_formation.csv", dossier)
-    lieux = _lire("formations_lieux.csv", dossier)[["id_formation", "cod_aff_form_parcoursup"]]
-    lieux = lieux[lieux.cod_aff_form_parcoursup != ""]
-    vers_parcoursup = lmf.merge(lieux, on="id_formation").groupby("id_metier")[
-        "cod_aff_form_parcoursup"].apply(set).to_dict()
+    # formations_parcoursup : cod_aff_form séparés par « ; » (ex-liens_metier_parcoursup.csv)
+    vers_parcoursup = {m: {c for c in s.split(";") if c.strip()}
+                       for m, s in zip(tous_metiers.id_metier, tous_metiers.formations_parcoursup)}
 
     region_du_dep = (formations[formations.dep_lib != ""].groupby("dep_lib")["region_etab_aff"]
                      .agg(lambda s: s.mode().iat[0]).to_dict())
@@ -77,7 +88,10 @@ def base_metier(nom: str) -> str:
 
 def metiers_cites(texte, donnees: dict | None = None) -> list[tuple[str, str, str]]:
     """Métiers Onisep reconnus dans le texte libre : [(fragment cité, id_metier, nom du métier)]."""
-    donnees = donnees or charger_formations()
+    if donnees is None:
+        if fichiers_manquants(FICHIERS_FORMATIONS):
+            return []  # la page affiche INFO_NON_DISPONIBLE (voir message_formations)
+        donnees = charger_formations()
     trouves = []
     for fragment in re.split(r"[,;\n]|\bou\b|\bet\b", normaliser_choix(" ".join(_en_liste(texte)))):
         fragment = fragment.strip(" .")
@@ -104,7 +118,10 @@ def _condition_vraie(condition: str, valeur: str, departement_eleve: str) -> boo
 def formations_proches(reponses, domaine: str | None = None, n: int = 10,
                        donnees: dict | None = None) -> list[dict]:
     """Les n formations Parcoursup les plus proches des réponses (st.session_state ou dict)."""
-    donnees = donnees or charger_formations()
+    if donnees is None:
+        if fichiers_manquants(FICHIERS_FORMATIONS):
+            return []  # la page affiche INFO_NON_DISPONIBLE (voir message_formations)
+        donnees = charger_formations()
     formations = donnees["formations"]
     touches = centres_touches(reponses, charger_donnees())
 
@@ -134,8 +151,8 @@ def formations_proches(reponses, domaine: str | None = None, n: int = 10,
     dep_eleve = normaliser_choix((_en_liste(reponses.get("geo_departement")) or [""])[0])
     region_eleve = donnees["region_du_dep"].get(dep_eleve, "")
     notes = defaultdict(list)
-    regles = regles_actives(reponses, charger_regles())
-    regles = regles[regles["fichier"].isin(["formations_infos.csv"])]
+    regles = regles_actives(reponses)
+    regles = regles[regles["fichier"].isin(FICHIERS_REGLES_FORMATIONS)]
     sous = formations.loc[candidats]
     for r in regles.itertuples():
         colonne = "dep_lib" if r.colonne == "departement" else r.colonne
