@@ -32,6 +32,60 @@ def test_accueil_sans_image_puis_commencer():
     assert not at.exception
 
 
+def test_quiz_de_presentation_entierement_passe():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.run()
+    assert at.title[0].value == "🧭 Quiz de présentation"
+    nb = 0
+    while at.session_state["ecran"] == "presentation":
+        cliquer(at, "Passer")
+        assert not at.exception
+        nb += 1
+    assert nb == 5  # pas de question « spécialités » sans situation
+    assert at.session_state["ecran"] == "quiz"
+    profil = at.session_state["profil"]
+    assert profil["pseudo"] is None and profil["situation"] is None and profil["diplomes"] == []
+
+
+def test_quiz_de_presentation_rempli_avec_specialites():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.run()
+    # 1. pseudo refusé puis accepté
+    at.text_input[0].set_value("Jean Dupont").run()
+    assert at.error and bouton(at, "Suivant").disabled
+    at.text_input[0].set_value("Etoile42").run()
+    cliquer(at, "Suivant")
+    # 2. âge
+    at.selectbox[0].set_value("17 ans").run()
+    cliquer(at, "Suivant")
+    # 3. situation à 2 niveaux
+    at.selectbox[0].set_value("Lycée général").run()
+    at.selectbox[1].set_value("Terminale générale").run()
+    cliquer(at, "Suivant")
+    # 4. spécialités (seulement en 1re / Tle générale)
+    assert "Tes spécialités" in at.multiselect[0].label
+    at.multiselect[0].set_value(["Mathématiques", "Physique-chimie"]).run()
+    cliquer(at, "Suivant")
+    # 5. diplômes : liste fermée
+    at.multiselect[0].set_value(["Brevet (DNB)"]).run()
+    cliquer(at, "Suivant")
+    # 6. objectif puis lancement
+    at.radio[0].set_value("Première orientation").run()
+    cliquer(at, "← Précédent")
+    assert at.multiselect[0].value == ["Brevet (DNB)"]  # réponse gardée
+    cliquer(at, "Suivant")
+    cliquer(at, "Lancer le quiz")
+    assert not at.exception
+    assert at.session_state["ecran"] == "quiz"
+    p = at.session_state["profil"]
+    assert (p["pseudo"], p["age"], p["categorie"], p["situation"]) == (
+        "Etoile42", "17 ans", "Lycée général", "Terminale générale")
+    assert p["specialites"] == ["Mathématiques", "Physique-chimie"]
+    assert p["diplomes"] == ["Brevet (DNB)"] and p["objectif"] == "Première orientation"
+
+
 def test_images_banniere(tmp_path):
     from app.accueil import images_banniere
     assert images_banniere(tmp_path / "absent") == []
