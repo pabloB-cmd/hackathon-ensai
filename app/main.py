@@ -16,11 +16,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.accueil import ecran_accueil  # noqa: E402
 from app.barre_laterale import afficher_barre_laterale, menu_verrouille  # noqa: E402
-from app.bientot import ecran_bientot  # noqa: E402
 from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
+from app.parcours import ecran_fiche_metier, ecran_formation, ecran_metiers  # noqa: E402
 from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
-from app.style import EMOJIS_DOMAINES, appliquer_style  # noqa: E402
+from app.style import appliquer_style, emoji_domaine  # noqa: E402
+from engine.colonnes import A_COMPLETER  # noqa: E402
 from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, OBJECTIF, OBJECTIFS, PSEUDO, PSEUDO_MAX,
@@ -95,8 +96,11 @@ def initialiser():
 
 def recommencer():
     for cle in ["ecran", "ecran_precedent", "quiz_fini", "domaine_choisi", "etape", "profil", "reponses",
-                "index_carte", "affiner", "ordre_cartes", "presentation_finie"]:
+                "index_carte", "affiner", "ordre_cartes", "presentation_finie",
+                "metier_choisi", "formation_choisie"]:
         st.session_state.pop(cle, None)
+    for cle in [c for c in st.session_state if c.startswith(("nb_metiers_", "nb_formations_"))]:
+        del st.session_state[cle]
     effacer_reponses_questionnaires()
     st.rerun()
 
@@ -305,7 +309,7 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
     with st.container(border=True):
         gauche, droite = st.columns([1, 2], gap="large")
         with gauche:
-            emoji = EMOJIS_DOMAINES.get(domaine["id"], "🧭")
+            emoji = emoji_domaine(domaine)
             st.markdown(
                 f'<span class="rang">{rang_texte(rang)}</span>'
                 f'<div class="emoji-domaine">{emoji}</div>'
@@ -335,10 +339,10 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
                 st.markdown(f"- 📝 {texte} (questionnaire « Intérêts et passions »)")
             if not raisons and not ajustement.get("positifs") and not ajustement.get("raisons_profil"):
                 st.markdown(f"- {NON_DISPONIBLE}")
-            source = domaine["source_url"] or NON_DISPONIBLE
+            source = domaine.get("source_url") or A_COMPLETER
             st.caption(
                 f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
-                f"source : {source} · mis à jour le {domaine['date_info'] or NON_DISPONIBLE}"
+                f"source : {source} · mis à jour le {domaine.get('date_info') or A_COMPLETER}"
             )
             if st.button("Voir les métiers de ce domaine →", key=f"metiers_{domaine['id']}"):
                 st.session_state["domaine_choisi"] = domaine["id"]
@@ -411,8 +415,8 @@ def ecran_resultat():
 
 ECRANS = {
     "accueil": ecran_accueil, "presentation": ecran_presentation, "quiz": ecran_quiz,
-    "resultat": ecran_resultat, "metiers": ecran_bientot, "fiche_metier": ecran_bientot,
-    "etablissements": ecran_bientot,
+    "resultat": ecran_resultat, "metiers": ecran_metiers, "fiche_metier": ecran_fiche_metier,
+    "etablissements": ecran_formation,
     "questionnaire": ecran_questionnaire, "opportunites": ecran_opportunites,
 }
 

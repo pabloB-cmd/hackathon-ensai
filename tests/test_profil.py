@@ -109,8 +109,8 @@ def test_max_raisons():
 
 def test_domaines_csv_valide():
     d = charger_domaines()
-    assert {"id", "nom", "codes_riasec", "description", "metiers", "source_url", "date_info"} <= set(d.columns)
-    assert d["id"].is_unique
+    assert {"id", "nom", "codes_riasec", "emoji", "description", "metiers"} <= set(d.columns)
+    assert len(d) == 14 and d["id"].is_unique
     assert all(c and set(c) <= set("RIASEC") for c in d["codes_riasec"])
     assert set(charger_cartes()["domaine_exemple"]) <= set(d["id"])
 
@@ -172,7 +172,9 @@ def test_cartes_csv_100_cartes_equilibrees():
     par_type = df["type_riasec"].value_counts()
     assert set(par_type.index) == set("RIASEC")
     assert all(16 <= n <= 17 for n in par_type)
-    assert set(df["domaine_exemple"]) == set(charger_domaines()["id"])  # les 7 domaines
+    # Les cartes ne citent encore que les 7 premiers domaines (cartes des 7 nouveaux : à compléter par Axel).
+    assert len(set(df["domaine_exemple"])) == 7
+    assert set(df["domaine_exemple"]) <= set(charger_domaines()["id"])
     assert df["texte"].str.strip().str.len().gt(0).all()
     assert df.loc[20:, "texte"].str.startswith("Tu ").all()  # nouvelles cartes à la 2e personne
 

@@ -12,7 +12,7 @@ PARCOURS = [
 TITRES = {
     "accueil": "Accueil", "presentation": "Quiz de présentation", "quiz": "Quiz",
     "resultat": "Mes 3 domaines", "metiers": "Métiers d'un domaine", "fiche_metier": "Fiche métier",
-    "etablissements": "Établissements d'une formation",
+    "etablissements": "Formation",
 }
 ECRANS_MENU = {"questionnaire", "opportunites"}
 ANCIENS_NOMS = {"demarrage": "presentation"}

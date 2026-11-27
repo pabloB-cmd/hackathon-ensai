@@ -117,7 +117,7 @@ def score_domaine(scores: dict, codes_riasec: str) -> float:
 
 
 def charger_domaines(chemin=CHEMIN_DOMAINES) -> pd.DataFrame:
-    """Lit domaines.csv (colonnes : id, nom, codes_riasec, description, metiers, source_url, date_info)."""
+    """Lit domaines.csv (colonnes : id, nom, codes_riasec, emoji, description, metiers ; voir engine/colonnes.py)."""
     return pd.read_csv(chemin, dtype=str, encoding="utf-8", keep_default_na=False)
 
 

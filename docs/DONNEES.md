@@ -9,15 +9,14 @@ Les fichiers sources bruts sont dans `data/raw/` (non suivi par git).
 ## Comment les tables se relient
 
 ```
-domaines.id ◄── metiers_onisep.domaine_principal
-domaines.id ◄── formations.domaines              (liste « ; » ; vide pour 4 347 formations)
-metiers_onisep.formations_parcoursup ──► formations.cod_aff_form   (liste « ; » ; 490 métiers reliés)
-metiers_onisep.filieres_parcoursup   ──► formations.Fili           (liste « ; », lien plus large)
-metiers_onisep.centres_interet       ──► centres_interet.centre_interet (libellés « | »)
+domaines.id ◄── metiers.domainId                 (domaine principal, 14 domaines)
+domaines.id ◄── metiers.secondaryDomainIds       (domaine secondaire, vide pour 58 métiers)
+domaines.id ◄── formations.domaines              (liste « ; » ; 7 anciens domaines seulement ; vide pour 4 347 formations)
+metiers.formationIds ──► (aucune table)          types génériques « | » (but_sd, licence_droit…), PAS des cod_aff_form
 formations.cod_uai = établissement (plusieurs formations par établissement ; pas de table à part)
 ```
 
-Page métier, formations qui y mènent : 1) `parcours_apres_bac` ; 2) `formations_parcoursup` ; 3) sinon, filtrer `formations.csv` sur `Fili` ∈ `filieres_parcoursup` et `domaines` contient `domaine_principal`.
+Page métier : types de formation (`formationIds`) affichés tels quels ; formations Parcoursup précises : « Information à compléter » tant qu'il n'existe pas de table type → formations Parcoursup.
 
 ---
 
@@ -29,25 +28,46 @@ Page métier, formations qui y mènent : 1) `parcours_apres_bac` ; 2) `formation
 - **Étiquette** : RÉEL (Parcoursup 2025). Sauf `domaines` : HYPOTHÈSE (mots-clés de `mots_cles_domaines.csv`). `cout_indicatif` : catégorie déduite du statut (« à vérifier » pour le privé).
 - **Maintenu par** : Charles.
 
-## metiers_onisep.csv
-- **Rôle** : une ligne = un métier (1 138 lignes). Fiches métiers, métiers proches, lien vers les formations.
-- **Clé** : `id_metier` (unique) ; `code_rome` (vide pour 207 métiers).
-- **Colonnes** : `id_metier`, `metier`, `code_rome`, `niveau_acces_min`, `secteurs`, `centres_interet`, `description`, `quotidien`, `salaire_debutant`, `lien_onisep`, `source`, `domaines_secteurs`, `domaine_principal`, `origine_domaine`, `ambition_duree`, `riasec_rome`, `en_exterieur`, `contact_public`, `travail_projet_equipe`, `travail_autonome_isole`, `travail_physique`, `travail_bureau`, `horaires_atypiques`, `deplacements`, `international`, `secteur_public`, `alternance_possible`, `transition_ecologique`, `transition_numerique`, `emploi_cadre`, `emploi_reglemente`, `projets_recrutement_france_2026`, `projets_difficiles_france_2026`, `metier_qui_recrute`, `source_enrichissement`, `diplomes_vises`, `parcours_apres_bac`, `filieres_parcoursup`, `exemples_formations`, `nb_formations_onisep`, `origine_parcours`, `nb_formations_parcoursup`, `formations_parcoursup`.
-- **Source** : Onisep, Idéo-Fiches métiers, MAJ octobre 2026 (data.gouv.fr) ; France Travail, ROME v4 (v462) et enquête BMO 2026 ; DARES table ROME→FAP 2021.
-- **Étiquette** : RÉEL pour les fiches Onisep et les chiffres France Travail. HYPOTHÈSE : `domaine_principal` (déduit du code ROME ou des secteurs Onisep, voir `origine_domaine`), `parcours_apres_bac` quand `origine_parcours` = « déduit du niveau d'accès minimum », et `formations_parcoursup` (rapprochement automatique Onisep → Parcoursup, à vérifier).
-- **Maintenu par** : Charles (à confirmer).
+## metiers.csv
+- **Rôle** : une ligne = un métier (370 lignes, ids et noms uniques). Métiers d'un domaine, fiche métier, métier cité dans le texte libre.
+- **Clé** : `id` (unique).
+- **Colonnes** : `id`, `domainId`, `domainNom`, `secondaryDomainIds`, `nom`, `formationIds` (types « | »), `salaire` (texte, brut/an), `description`, `marcheActuel`, `previsionFinEtudes`.
+- **Absentes** (étaient dans l'ancien `metiers_onisep.csv`, supprimé le 28/11/2026) : centres d'intérêt, durée d'études, quotidien, lien Onisep, source, conditions de travail, chiffres France Travail BMO 2026, codes Parcoursup → affichés « Information à compléter ».
+- **Source** : Information à compléter (aucune source indiquée dans le fichier).
+- **Étiquette** : HYPOTHÈSE (fichier de l'équipe) tant que la source n'est pas donnée.
+- **Maintenu par** : Axel.
+
+## liens_questionnaire_metiers.csv
+- **Rôle** : une réponse aux questionnaires → un critère métier, avec un poids (`engine/metiers.py`).
+- **Colonnes** : `cle_question`, `reponse`, `type_lien`, `cible`, `condition`, `poids`, `explication_affichee`, `statut`.
+- **Source** : équipe (méthode de Charles, docs/PROMPT_5_QCM.md).
+- **Étiquette** : HYPOTHÈSE.
+- **État** : 105/134 lignes visent des centres d'intérêt et 28 des colonnes métier absentes de `metiers.csv` : elles ne trouvent aucun métier. Seuls les liens « texte libre → nom/description » fonctionnent. À refaire.
+- **Maintenu par** : Charles.
+
+## liens_questionnaire_formations.csv
+- **Rôle** : une réponse → une colonne de `formations.csv` (Fili, statut, apprentissage, internat, dep_lib…), avec un effet (bonus, filtre souple, vigilance, info). Tri des établissements.
+- **Colonnes** : `cle_question`, `reponse`, `colonne`, `condition`, `effet`, `poids`, `explication_affichee`, `statut`.
+- **Source** : équipe. **Étiquette** : HYPOTHÈSE. Toujours valable (ne dépend pas du fichier métiers).
+- **Maintenu par** : Charles.
+
+## durees_filieres.csv
+- **Rôle** : durée habituelle d'une filière Parcoursup (écran Formation).
+- **Colonnes** : `Fili`, `duree`, `etiquette`.
+- **Source** : équipe. **Étiquette** : HYPOTHÈSE (à vérifier par Axel).
+- **Maintenu par** : Pablo.
 
 ## centres_interet.csv
-- **Rôle** : les 30 centres d'intérêt Onisep (« j'ai le sens du contact »), reliés aux métiers par leur libellé.
+- **Rôle** : les 30 centres d'intérêt Onisep (« j'ai le sens du contact »), reliés aux métiers par leur libellé. Plus utilisé tant que `metiers.csv` n'a pas de colonne centres d'intérêt.
 - **Colonnes** : `id_centre`, `centre_interet`, `riasec`, `statut_riasec`, `source`.
 - **Source** : Onisep, tables de référence Idéo, octobre 2026.
 - **Étiquette** : RÉEL (libellés) ; `riasec` : HYPOTHÈSE (équipe).
 - **Maintenu par** : Charles (à confirmer).
 
 ## domaines.csv
-- **Rôle** : les 7 domaines présentés après le quiz.
-- **Colonnes** : `id`, `nom`, `codes_riasec`, `description`, `metiers`, `source_url`, `date_info`, `etiquette`.
-- **Source** : équipe (`source_url` vide).
+- **Rôle** : les 14 domaines (accueil, résultats du quiz, métiers d'un domaine).
+- **Colonnes** : `id`, `nom`, `codes_riasec`, `emoji`, `description`, `metiers` (exemples « ; »). Plus de `source_url`, `date_info`, `etiquette` → « Information à compléter ».
+- **Source** : équipe. `batiment_industrie` et `artisanat_metiers_manuels` ajoutés le 28/11/2026 (à la place de `batiment_btp` et `industrie_fabrication`) pour correspondre à `metiers.csv`.
 - **Étiquette** : HYPOTHÈSE.
 - **Maintenu par** : Axel.
 
@@ -96,7 +116,9 @@ Page métier, formations qui y mènent : 1) `parcours_apres_bac` ; 2) `formation
 ---
 
 ## Manque / à refaire
-- **Table « réponse du questionnaire → centre d'intérêt »** (`reponses_vers_centres.csv`, HYPOTHÈSE, colonnes `cle_question`, `reponse`, `id_centre`) : absente. Sans elle, le classement des métiers et des formations par centres d'intérêt affiche « Information à compléter ». Le bonus « métier cité » fonctionne.
-- `regles_questionnaires.csv` (règles de proximité et contraintes) : absent ; facultatif, aucune règle n'est appliquée sans lui.
-- `engine/metiers.py` (Charles) lit encore les anciens fichiers `reponses_vers_centres.csv` et `liens_metier_centre.csv` : à adapter par Charles.
-- 4 347 formations sans domaine ; 207 métiers sans code ROME (pas de RIASEC officiel ni de conditions de travail).
+- **Source de `metiers.csv`** (Axel) : sans elle, tout le fichier reste HYPOTHÈSE.
+- **Table type de formation → formations Parcoursup** (`formationIds` → `Fili` + libellé, HYPOTHÈSE) : absente. Sans elle, une fiche métier n'affiche que les types, pas les établissements.
+- **Les 7 nouveaux domaines** n'ont ni cartes (`cartes.csv`), ni bonus (`bonus_profil.csv`), ni mots-clés (`mots_cles_domaines.csv`), et `formations.domaines` ne connaît que les 7 anciens : ils ne peuvent pas sortir du quiz.
+- **Liens questionnaire → métiers** : à refaire pour les colonnes de `metiers.csv` (les centres d'intérêt et conditions de travail n'existent plus).
+- `reponses_vers_centres.csv` et `regles_questionnaires.csv` : absents ; facultatifs, les étapes correspondantes sont sautées.
+- 4 347 formations sans domaine.

@@ -5,11 +5,16 @@ Tout est hors ligne : aucune police, image ni feuille de style externe.
 
 import streamlit as st
 
-# Présentation seulement (pas une donnée) : un emoji par domaine de domaines.csv.
+# Présentation seulement (pas une donnée) : emoji de repli si la colonne « emoji » de domaines.csv est vide.
 EMOJIS_DOMAINES = {
     "donnees_chiffres": "📊", "sante": "🩺", "droit_politique": "⚖️", "commerce_gestion": "💼",
     "ingenierie_industrie": "⚙️", "social_education": "🤝", "arts_design_communication": "🎨",
 }
+
+
+def emoji_domaine(domaine) -> str:
+    """Emoji d'un domaine (ligne de domaines.csv) : colonne « emoji », sinon repli, sinon 🧭."""
+    return str(domaine.get("emoji") or "").strip() or EMOJIS_DOMAINES.get(domaine.get("id"), "🧭")
 
 CSS = """
 <style>

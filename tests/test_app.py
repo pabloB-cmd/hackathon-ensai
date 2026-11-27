@@ -144,7 +144,7 @@ def test_accueil_sans_image_puis_commencer():
     textes = " ".join(m.value for m in at.markdown)
     assert "Chemins" in textes and "même si tu ne sais pas encore quoi faire" in textes
     assert "banniere-degrade" in textes  # aucune image dans app/assets → dégradé
-    assert textes.count('class="carte-accueil"') == 7
+    assert textes.count('class="carte-accueil"') == 14  # tous les domaines de domaines.csv
     cliquer(at, "Commencer")
     assert at.session_state["ecran"] == "presentation"
     assert len(at.sidebar.button) == 7  # barre latérale visible dès la présentation
@@ -214,18 +214,35 @@ def test_images_banniere(tmp_path):
     assert [p.name for p in images_banniere(tmp_path)] == ["a.jpg", "b.png", "c.webp", "d.jpeg"]
 
 
-def test_ancien_ecran_demarrage_et_pages_bientot():
+def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "demarrage"
     debloquer(at)
     at.run()
     assert at.session_state["ecran"] == "presentation"
+    # Métiers du domaine : tous les métiers, sans questionnaire → ordre alphabétique
     at.session_state["ecran"] = "metiers"
+    at.session_state["domaine_choisi"] = "commerce_gestion"
     at.run()
-    assert any("Bientôt disponible" in m.value for m in at.markdown)
-    cliquer(at, "Fiche métier")
-    cliquer(at, "Établissements")
-    assert at.session_state["ecran"] == "etablissements"
+    assert not at.exception
+    assert any("Ordre alphabétique" in c.value for c in at.caption)
+    cliquer(at, "Voir la fiche")
+    assert at.session_state["ecran"] == "fiche_metier" and not at.exception
+    # Fiche d'un métier de metiers.csv : types de formation, mais pas encore d'établissement relié
+    at.session_state["metier_choisi"] = "expert_comptable"
+    at.run()
+    assert not at.exception
+    assert [m.label for m in at.metric] == ["Salaire débutant", "Recrutements prévus en 2026",
+                                           "Recrutements jugés difficiles"]
+    textes = " ".join(m.value for m in at.markdown)
+    assert "Types de formation" in textes and "Marché actuel" in textes
+    assert any("Information à compléter" in i.value for i in at.info)
+    # Écran Formation (liste des établissements Parcoursup) pour un intitulé réel
+    at.session_state["formation_choisie"] = "BTS - Services - Comptabilité et gestion"
+    at.session_state["ecran"] = "etablissements"
+    at.run()
+    assert not at.exception
+    assert at.metric[0].label == "Type" and len(at.dataframe) == 1
     # un questionnaire ouvert depuis ici revient ici
     cliquer(at, "⚪ Ressources et contraintes")
     cliquer(at, "Terminer plus tard")

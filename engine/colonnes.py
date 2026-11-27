@@ -29,15 +29,49 @@ F_DISTANCE = "partiellement_a_distance"
 F_SPORT = "amenagement_sportif"
 F_COUT = "cout_indicatif"
 
-# --- metiers_onisep.csv : une ligne = un métier (RÉEL, Onisep + France Travail)
-FICHIER_METIERS = "metiers_onisep.csv"
-M_ID = "id_metier"                    # clé unique
-M_NOM = "metier"
+# --- metiers.csv : une ligne = un métier (fichier de l'équipe, Axel ; HYPOTHÈSE, aucune source indiquée)
+FICHIER_METIERS = "metiers.csv"
+M_ID = "id"                           # clé unique
+M_NOM = "nom"
+M_DOMAINE = "domainId"                # id de domaines.csv (domaine principal)
+M_DOMAINE_NOM = "domainNom"
+M_DOMAINES_SECONDAIRES = "secondaryDomainIds"  # ids de domaines.csv (souvent un seul ; « | » ou « ; »)
+M_TYPES_FORMATIONS = "formationIds"   # types de formation séparés par « | » (ex. but_sd) ; PAS des cod_aff_form
+M_SALAIRE = "salaire"                 # texte (ex. « 42 000 € – 52 000 € brut/an »)
+M_DESCRIPTION = "description"
+M_MARCHE = "marcheActuel"             # texte
+M_PREVISION = "previsionFinEtudes"    # texte
+SEP_TYPES = "|"
+
+# Colonnes de l'ancien fichier (metiers_onisep.csv, supprimé) ABSENTES de metiers.csv :
+# gardées pour que le code les lise si elles reviennent ; absentes → « Information à compléter ».
 M_CENTRES = "centres_interet"         # libellés de centres_interet.csv séparés par « | »
-M_DOMAINE = "domaine_principal"       # id de domaines.csv
 M_FORMATIONS = "formations_parcoursup"  # cod_aff_form de formations.csv séparés par « ; »
-M_FILIERES = "filieres_parcoursup"    # valeurs de formations.csv / Fili séparées par « ; »
+M_QUOTIDIEN = "quotidien"
+M_LIEN = "lien_onisep"
+M_DUREE = "ambition_duree"
 M_SOURCE = "source"
+M_RECRUTEMENT = "projets_recrutement_france_2026"  # France Travail, BMO 2026
+M_DIFFICILES = "projets_difficiles_france_2026"    # France Travail, BMO 2026
+
+# --- domaines.csv : les 14 domaines (fichier de l'équipe, HYPOTHÈSE)
+FICHIER_DOMAINES = "domaines.csv"
+DOM_ID = "id"
+DOM_NOM = "nom"
+DOM_RIASEC = "codes_riasec"
+DOM_EMOJI = "emoji"
+DOM_DESCRIPTION = "description"
+DOM_METIERS = "metiers"               # exemples séparés par « ; »
+# Absentes du nouveau domaines.csv → « Information à compléter » à l'affichage
+DOM_SOURCE = "source_url"
+DOM_DATE = "date_info"
+DOM_ETIQUETTE = "etiquette"
+
+# --- durees_filieres.csv : durée habituelle d'une filière Parcoursup (HYPOTHÈSE, à vérifier par Axel)
+FICHIER_DUREES = "durees_filieres.csv"
+D_FILIERE = "Fili"
+D_DUREE = "duree"
+D_ETIQUETTE = "etiquette"
 
 # --- centres_interet.csv : une ligne = un centre d'intérêt Onisep
 FICHIER_CENTRES = "centres_interet.csv"
