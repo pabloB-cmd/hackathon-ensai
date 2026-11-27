@@ -1,83 +1,144 @@
-"""Formations Parcoursup proches des réponses de l'élève — propriétaire : Charles (à valider par Pablo).
+"""Formations Parcoursup proches des réponses de l'élève — propriétaire : Charles (adapté par Pablo
+aux nouvelles tables formations.csv + metiers_onisep.csv, voir docs/DONNEES.md).
 
 Méthode (HYPOTHÈSE de l'équipe, pas un verdict) :
-1. centres d'intérêt : chaque réponse touche des centres (reponses_vers_centres.csv) ; une formation
-   gagne, pour chacun de ses centres (liens_centre_parcoursup.csv), le nombre de réponses qui le touchent ;
+1. centres d'intérêt : chaque réponse touche des centres (table réponse -> centre, À REFAIRE :
+   sans elle, cette étape est sautée) ; une formation gagne, pour chacun de ses centres, le nombre
+   de réponses qui le touchent. Les centres d'une formation sont ceux des métiers Onisep qui y
+   mènent (metiers_onisep.centres_interet + metiers_onisep.formations_parcoursup) ;
 2. métier cité (ambition_metiers) : bonus aux formations qui mènent à ce métier
    (colonne formations_parcoursup de metiers_onisep.csv) ;
-3. proximité et contraintes : règles de regles_questionnaires.csv sur les infos de formations.csv
-   (département, internat, public/privé, apprentissage…). Ces règles n'excluent jamais :
-   bonus, ou simple information / point de vigilance. À score égal : même département, puis même région.
+3. proximité et contraintes : règles de regles_questionnaires.csv (facultatif) sur formations.csv.
+   Ces règles n'excluent jamais : bonus, ou simple information / point de vigilance.
+   À score égal : même département, puis même région.
 
 Données : formations.csv (RÉEL, Parcoursup 2025, MESR, + infos carte Parcoursup 2026) ;
-liens et métiers (Onisep). Les rapprochements Onisep <-> Parcoursup sont automatiques, à vérifier.
+metiers_onisep.csv et centres_interet.csv (Onisep). Les rapprochements Onisep <-> Parcoursup
+sont automatiques, à vérifier.
 """
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
 
-import pandas as pd
-
+from engine.colonnes import (
+    A_COMPLETER,
+    C_ID,
+    C_LIBELLE,
+    F_APPRENTISSAGE,
+    F_CAPACITE,
+    F_COUT,
+    F_DEPARTEMENT,
+    F_DISTANCE,
+    F_DOMAINES,
+    F_DOUBLE_CURSUS,
+    F_ETABLISSEMENT,
+    F_FILIERE,
+    F_ID,
+    F_INTERNAT,
+    F_LIBELLE,
+    F_LIEN,
+    F_REGION,
+    F_SPORT,
+    F_STATUT,
+    F_TAUX_ACCES,
+    F_VILLE,
+    FICHIER_CENTRES,
+    FICHIER_FORMATIONS,
+    FICHIER_METIERS,
+    FICHIER_REPONSES_CENTRES,
+    M_CENTRES,
+    M_FORMATIONS,
+    M_ID,
+    M_NOM,
+    R_CENTRE,
+    R_CLES,
+    R_REPONSE,
+    SEP_CENTRES,
+    SEP_LISTE,
+    colonnes_ou_a_completer,
+    en_liste,
+)
 from engine.metiers import (
     DOSSIER_DATA,
-    FICHIERS_METIERS,
     INFO_NON_DISPONIBLE,
     _en_liste,
     _lire,
     centres_touches,
-    charger_donnees,
     fichiers_manquants,
     normaliser_choix,
     regles_actives,
 )
 
-# Fichiers sans lesquels le classement des formations est impossible
-# (regles_questionnaires.csv est facultatif : sans lui, aucune règle n'est appliquée).
-FICHIERS_FORMATIONS = FICHIERS_METIERS + ["formations.csv", "liens_centre_parcoursup.csv"]
+# Fichiers sans lesquels le classement des formations est impossible.
+FICHIERS_FORMATIONS = [FICHIER_FORMATIONS, FICHIER_METIERS, FICHIER_CENTRES]
 
 
 def message_formations() -> str | None:
     """Message à afficher par la page si le classement est impossible, sinon None."""
     return INFO_NON_DISPONIBLE if fichiers_manquants(FICHIERS_FORMATIONS) else None
 
+
+def message_centres() -> str | None:
+    """Message si le classement par centres d'intérêt est indisponible (table à refaire), sinon None."""
+    if fichiers_manquants([FICHIER_REPONSES_CENTRES]):
+        return f"Lien entre tes réponses et les centres d'intérêt : {A_COMPLETER}"
+    return None
+
+
 BONUS_METIER_CITE = 3  # HYPOTHÈSE de l'équipe : un métier cité pèse comme 3 réponses
 SANS_IDEE = {"pas encore d'idee", "je ne sais pas", "aucune idee"}
 SOURCE_FORMATIONS = ("Parcoursup 2025 (MESR) ; infos établissement : MESR, carte Parcoursup 2026 ; "
-                     "liens métiers et centres d'intérêt : Onisep")
-COLONNES_FORMATIONS = ["cod_aff_form", "LIB_FOR_VOE_INS", "G_EA_LIB_VX", "ville_etab", "dep_lib",
-                       "region_etab_aff", "Fili", "Taux_acces_ens", "capa_fin", "lien_parcoursup",
-                       "domaines", "double_cursus",
-                       # infos établissement, fusionnées dans formations.csv (ex-formations_infos.csv)
-                       "statut_etablissement", "apprentissage", "internat",
-                       "partiellement_a_distance", "amenagement_sportif", "cout_indicatif"]
+                     "liens métiers et centres d'intérêt : Onisep (rapprochement automatique, à vérifier)")
+COLONNES_FORMATIONS = [F_ID, F_LIBELLE, F_ETABLISSEMENT, F_VILLE, F_DEPARTEMENT, F_REGION, F_FILIERE,
+                       F_TAUX_ACCES, F_CAPACITE, F_LIEN, F_DOMAINES, F_DOUBLE_CURSUS, F_STATUT,
+                       F_APPRENTISSAGE, F_INTERNAT, F_DISTANCE, F_SPORT, F_COUT]
+COLONNES_METIERS = [M_ID, M_NOM, M_CENTRES, M_FORMATIONS]
 # Les règles qui citaient l'ancien fichier visent désormais formations.csv.
-FICHIERS_REGLES_FORMATIONS = {"formations.csv", "formations_infos.csv"}
+FICHIERS_REGLES_FORMATIONS = {FICHIER_FORMATIONS, "formations_infos.csv"}
+
+
+def _vers_centres(dossier: Path) -> dict:
+    """(clé de question, réponse normalisée) -> [id_centre] ; vide si la table est absente."""
+    if fichiers_manquants([FICHIER_REPONSES_CENTRES], dossier):
+        return {}
+    table = colonnes_ou_a_completer(_lire(FICHIER_REPONSES_CENTRES, dossier), [R_CLES, R_REPONSE, R_CENTRE])
+    vers = defaultdict(list)
+    for cles, reponse, id_centre in table.itertuples(index=False):
+        for cle in cles.split("/"):
+            vers[(cle.strip(), normaliser_choix(reponse))].append(id_centre)
+    return dict(vers)
 
 
 @lru_cache(maxsize=None)
 def charger_formations(dossier: Path = DOSSIER_DATA) -> dict:
-    formations = _lire("formations.csv", dossier)[COLONNES_FORMATIONS]
-    formations = formations.set_index("cod_aff_form", drop=False)
+    formations = colonnes_ou_a_completer(_lire(FICHIER_FORMATIONS, dossier), COLONNES_FORMATIONS)
+    formations = formations.set_index(F_ID, drop=False)
 
-    liens = _lire("liens_centre_parcoursup.csv", dossier)
-    liens["nb_metiers_communs"] = pd.to_numeric(liens["nb_metiers_communs"], errors="coerce").fillna(1)
-    centres_de = defaultdict(list)  # cod_aff_form -> [(id_centre, force)]
-    for c, cod, force in zip(liens.id_centre, liens.cod_aff_form_parcoursup, liens.nb_metiers_communs):
-        centres_de[cod].append((c, force))
+    centres = colonnes_ou_a_completer(_lire(FICHIER_CENTRES, dossier), [C_ID, C_LIBELLE])
+    id_du_libelle = dict(zip(centres[C_LIBELLE], centres[C_ID]))
 
-    tous_metiers = _lire("metiers_onisep.csv", dossier)
-    metiers = tous_metiers[["id_metier", "metier"]].copy()
-    metiers["base"] = metiers["metier"].map(base_metier)
-    # formations_parcoursup : cod_aff_form séparés par « ; » (ex-liens_metier_parcoursup.csv)
-    vers_parcoursup = {m: {c for c in s.split(";") if c.strip()}
-                       for m, s in zip(tous_metiers.id_metier, tous_metiers.formations_parcoursup)}
+    tous_metiers = colonnes_ou_a_completer(_lire(FICHIER_METIERS, dossier), COLONNES_METIERS)
+    metiers = tous_metiers[[M_ID, M_NOM]].copy()
+    metiers["base"] = metiers[M_NOM].map(base_metier)
+    vers_parcoursup = {m: set(en_liste(s, SEP_LISTE))
+                       for m, s in zip(tous_metiers[M_ID], tous_metiers[M_FORMATIONS])}
 
-    region_du_dep = (formations[formations.dep_lib != ""].groupby("dep_lib")["region_etab_aff"]
+    # Centres d'une formation = centres des métiers qui y mènent ; force = nb de métiers en commun.
+    compte = defaultdict(Counter)  # cod_aff_form -> {id_centre: nb de métiers}
+    for id_m, libelles in zip(tous_metiers[M_ID], tous_metiers[M_CENTRES]):
+        ids = [id_du_libelle[l] for l in en_liste(libelles, SEP_CENTRES) if l in id_du_libelle]
+        for cod in vers_parcoursup[id_m]:
+            compte[cod].update(ids)
+    centres_de = {cod: list(c.items()) for cod, c in compte.items()}
+
+    region_du_dep = (formations[formations[F_DEPARTEMENT] != ""].groupby(F_DEPARTEMENT)[F_REGION]
                      .agg(lambda s: s.mode().iat[0]).to_dict())
-    return {"formations": formations, "centres_de": dict(centres_de), "metiers": metiers,
+    return {"formations": formations, "centres_de": centres_de, "metiers": metiers,
             "metier_vers_formations": vers_parcoursup,
+            "vers_centres": _vers_centres(dossier),
+            "libelles": dict(zip(centres[C_ID], centres[C_LIBELLE])),
             "region_du_dep": {normaliser_choix(d): r for d, r in region_du_dep.items()}}
 
 
@@ -123,12 +184,13 @@ def formations_proches(reponses, domaine: str | None = None, n: int = 10,
             return []  # la page affiche INFO_NON_DISPONIBLE (voir message_formations)
         donnees = charger_formations()
     formations = donnees["formations"]
-    touches = centres_touches(reponses, charger_donnees())
+    touches = (centres_touches(reponses, {"vers_centres": donnees["vers_centres"]})
+               if donnees["vers_centres"] else {})
 
     score = defaultdict(float)
     force = defaultdict(float)
     raisons = defaultdict(list)
-    libelles = charger_donnees()["libelles"]
+    libelles = donnees["libelles"]
     for cod, centres in donnees["centres_de"].items():
         for id_centre, f in centres:
             if id_centre in touches:
@@ -144,7 +206,7 @@ def formations_proches(reponses, domaine: str | None = None, n: int = 10,
 
     candidats = [c for c in score if c in formations.index]
     if domaine:
-        candidats = [c for c in candidats if domaine in formations.at[c, "domaines"].split(";")]
+        candidats = [c for c in candidats if domaine in formations.at[c, F_DOMAINES].split(SEP_LISTE)]
     if not candidats:
         return []
 
@@ -155,7 +217,7 @@ def formations_proches(reponses, domaine: str | None = None, n: int = 10,
     regles = regles[regles["fichier"].isin(FICHIERS_REGLES_FORMATIONS)]
     sous = formations.loc[candidats]
     for r in regles.itertuples():
-        colonne = "dep_lib" if r.colonne == "departement" else r.colonne
+        colonne = F_DEPARTEMENT if r.colonne == "departement" else r.colonne
         if colonne not in sous.columns:
             continue
         for cod, valeur in sous[colonne].items():
@@ -169,30 +231,30 @@ def formations_proches(reponses, domaine: str | None = None, n: int = 10,
                 notes[cod].append(f"{'À vérifier' if r.effet == 'vigilance' else 'Info'} : {r.explication_affichee}")
 
     def proximite(cod):
-        if dep_eleve and normaliser_choix(formations.at[cod, "dep_lib"]) == dep_eleve:
+        if dep_eleve and normaliser_choix(formations.at[cod, F_DEPARTEMENT]) == dep_eleve:
             return 0
-        if region_eleve and formations.at[cod, "region_etab_aff"] == region_eleve:
+        if region_eleve and formations.at[cod, F_REGION] == region_eleve:
             return 1
         return 2
 
-    candidats.sort(key=lambda c: (-score[c], proximite(c), -force[c], formations.at[c, "LIB_FOR_VOE_INS"]))
+    candidats.sort(key=lambda c: (-score[c], proximite(c), -force[c], formations.at[c, F_LIBELLE]))
     resultats = []
     for cod in candidats[:n]:
         f = formations.loc[cod]
         resultats.append({
             "cod_aff_form": cod,
-            "formation": f["LIB_FOR_VOE_INS"],
-            "etablissement": f["G_EA_LIB_VX"],
-            "ville": f["ville_etab"],
-            "departement": f["dep_lib"],
-            "type": f["Fili"],
-            "taux_acces": f["Taux_acces_ens"],
-            "lien_parcoursup": f["lien_parcoursup"],
-            "statut": f["statut_etablissement"] or "information non disponible",
-            "apprentissage": f["apprentissage"] or "information non disponible",
-            "internat": f["internat"] or "information non disponible",
-            "double_cursus": f["double_cursus"],
-            "domaines": f["domaines"],
+            "formation": f[F_LIBELLE],
+            "etablissement": f[F_ETABLISSEMENT],
+            "ville": f[F_VILLE],
+            "departement": f[F_DEPARTEMENT],
+            "type": f[F_FILIERE],
+            "taux_acces": f[F_TAUX_ACCES],
+            "lien_parcoursup": f[F_LIEN],
+            "statut": f[F_STATUT] or INFO_NON_DISPONIBLE,
+            "apprentissage": f[F_APPRENTISSAGE] or INFO_NON_DISPONIBLE,
+            "internat": f[F_INTERNAT] or INFO_NON_DISPONIBLE,
+            "double_cursus": f[F_DOUBLE_CURSUS],
+            "domaines": f[F_DOMAINES],
             "raisons": list(dict.fromkeys(raisons[cod])),
             "notes": list(dict.fromkeys(notes[cod])),
             "score": score[cod],
