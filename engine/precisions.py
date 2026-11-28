@@ -1,7 +1,7 @@
 """Précision de la formation (en cours et diplômes obtenus) — propriétaire : Charles.
 
 Après « Ta situation actuelle » et « Tes diplômes », une 2e liste demande le type exact :
-mention de licence, spécialité de BTS/BUT, filière de prépa, spécialité d'école…
+mention de licence, spécialité de BTS/BUT, filière de prépa, spécialité d'école… (« En emploi » : secteur).
 - Listes RÉELLES quand Parcoursup les contient (data/formations.csv, Parcoursup 2025, MESR).
 - Sinon listes de l'équipe (data/precisions_formations.csv, HYPOTHÈSE, à vérifier par Axel).
 Toujours une option « Autre » qui ouvre un champ texte libre. Logique pure, sans Streamlit.
@@ -177,6 +177,8 @@ def precision_situation(situation: str | None) -> dict | None:
     if s == "Apprentissage — CAP ou bac pro":
         return _spec(LISTE, "Ta spécialité (CAP ou bac pro)",
                      _uniques(_equipe("cap") + _equipe("bac_pro")), ETIQUETTE_EQUIPE)
+    if s == "En emploi":
+        return _spec(LISTE, "Dans quel secteur travailles-tu ?", _equipe("secteur_emploi"), ETIQUETTE_EQUIPE)
     if s == "Apprentissage — études supérieures":
         return _spec(LISTE, "Le diplôme que tu prépares en apprentissage",
                      _equipe("diplome_apprentissage"), ETIQUETTE_EQUIPE)

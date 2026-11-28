@@ -162,15 +162,36 @@ def test_quiz_de_presentation_entierement_passe():
     assert at.title[0].value == "🧭 Quiz de présentation"
     at.text_input[0].set_value("Etoile42").run()  # le pseudo est obligatoire
     cliquer(at, "Suivant")
+    at.selectbox[0].set_value("17 ans").run()  # l'âge aussi
+    cliquer(at, "Suivant")
     nb = 0
     while at.session_state["ecran"] == "presentation":
         cliquer(at, "Passer")
         assert not at.exception
         nb += 1
-    assert nb == 4  # pas de question « spécialités » sans situation
+    assert nb == 3  # situation, diplômes, objectif (pas de « spécialités » sans situation)
     assert at.session_state["ecran"] == "quiz"
     profil = at.session_state["profil"]
-    assert profil["pseudo"] == "Etoile42" and profil["situation"] is None and profil["diplomes"] == []
+    assert profil["pseudo"] == "Etoile42" and profil["age"] == "17 ans"
+    assert profil["situation"] is None and profil["diplomes"] == []
+
+
+def test_age_obligatoire():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.session_state["etape"] = "age"
+    at.run()
+    age = at.selectbox[0]
+    assert age.label == "Ton âge" and age.value is None  # la liste démarre vide
+    assert age.placeholder == "Choisis ton âge"
+    assert bouton(at, "Suivant").disabled
+    assert not any(b.label == "Passer" for b in at.button)
+    assert any("Choisis ton âge pour continuer." in m.value for m in at.info)
+    age.set_value("16 ans").run()
+    assert not bouton(at, "Suivant").disabled
+    cliquer(at, "Suivant")
+    assert not at.exception and at.session_state["etape"] == "situation"
+    assert at.session_state["profil"]["age"] == "16 ans"
 
 
 def test_pseudo_obligatoire():
@@ -478,3 +499,21 @@ def test_metiers_dans_la_continuite_du_but_informatique():
     at.session_state["profil"] = {"objectif": "Me réorienter"}
     at.run()
     assert not any("continuité" in c.value for c in at.caption)
+
+
+def test_en_emploi_secteur_puis_autre():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("En emploi").run()  # une seule situation dans cette catégorie
+    secteur = liste(at, "Dans quel secteur travailles-tu ?")
+    assert secteur.value is None
+    assert {"Commerce / vente", "Santé / social", "Fonction publique"} <= set(secteur.options)
+    assert secteur.options[-1] == "Autre"
+    assert any("à vérifier par Axel" in c.value for c in at.caption)
+    secteur.set_value("Informatique / numérique").run()
+    assert at.session_state["diplome_detail"]["en_cours"] == {
+        "type": "En emploi", "precision": "Informatique / numérique", "autre": ""}
+    liste(at, "Dans quel secteur travailles-tu ?").set_value("Autre").run()
+    at.text_input[0].set_value("Aéronautique").run()
+    assert at.session_state["diplome_detail"]["en_cours"]["autre"] == "Aéronautique"
+    assert at.session_state["profil"]["situation"] == "En emploi"
+    assert not at.exception

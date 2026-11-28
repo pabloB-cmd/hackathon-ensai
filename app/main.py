@@ -156,7 +156,10 @@ def page_pseudo():
 
 
 def page_age():
-    champ(st.selectbox, "age", "Ton âge", options=AGES, placeholder="Choisis dans la liste…")
+    age = champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge")
+    if not age:
+        st.info("Choisis ton âge pour continuer.")
+        return False
     return True
 
 
