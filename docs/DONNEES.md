@@ -32,24 +32,24 @@ Page métier : types de formation (`formationIds`) + formations Parcoursup reli�
 ## metiers.csv
 - **Rôle** : une ligne = un métier (370 lignes, ids et noms uniques). Métiers d'un domaine, fiche métier, métier cité dans le texte libre.
 - **Clé** : `id` (unique).
-- **Colonnes** : `id`, `domainId`, `domainNom`, `secondaryDomainIds`, `nom`, `formationIds` (types « | »), `salaire` (texte, brut/an), `description`, `marcheActuel`, `previsionFinEtudes`.
-- **Absentes** (étaient dans l'ancien `metiers_onisep.csv`, supprimé le 28/11/2026) : centres d'intérêt, durée d'études, quotidien, lien Onisep, source, conditions de travail, chiffres France Travail BMO 2026, codes Parcoursup → affichés « Information à compléter ».
+- **Colonnes** : `id`, `domainId`, `domainNom`, `secondaryDomainIds`, `nom`, `formationIds` (types « | »), `salaire` (texte, brut/an), `description`, `marcheActuel`, `previsionFinEtudes`, plus les colonnes déduites par `scripts/enrichir_metiers.py` (HYPOTHÈSE, colonne `etiquette_colonnes_deduites`) : `riasec_rome`, `centres_interet`, `contact_public`, `travail_physique`, `en_exterieur`, `travail_projet_equipe`, `travail_autonome_isole`, `international`, `secteur_public`, `emploi_cadre`, `transition_ecologique`, `alternance_possible`, `metier_qui_recrute`, `ambition_duree`.
+- **Absentes** : quotidien, lien Onisep, source, chiffres France Travail BMO 2026, codes Parcoursup → affichés « Information à compléter ».
 - **Source** : Information à compléter (aucune source indiquée dans le fichier).
 - **Étiquette** : HYPOTHÈSE (fichier de l'équipe) tant que la source n'est pas donnée.
 - **Maintenu par** : Axel.
 
 ## liens_questionnaire_metiers.csv
-- **Rôle** : une réponse aux questionnaires → un critère métier, avec un poids (`engine/metiers.py`).
+- **Rôle** : une réponse au QCM général → un critère métier, avec un poids (`engine/metiers.py`). Poids négatif (`matieres_difficiles`) : le métier descend et une note « À vérifier » s'affiche.
 - **Colonnes** : `cle_question`, `reponse`, `type_lien`, `cible`, `condition`, `poids`, `explication_affichee`, `statut`.
-- **Source** : équipe (méthode de Charles, docs/PROMPT_5_QCM.md).
+- **Source** : équipe (méthode de Charles, docs/PROMPT_5_QCM.md ; lignes `matieres_difficiles`, `qualite_vie`, `ambition_court_terme`, `ambition_long_terme` ajoutées par Pablo le 28/11/2026).
 - **Étiquette** : HYPOTHÈSE.
-- **État** : 105/134 lignes visent des centres d'intérêt et 28 des colonnes métier absentes de `metiers.csv` : elles ne trouvent aucun métier. Seuls les liens « texte libre → nom/description » fonctionnent. À refaire.
+- **État** : chaque lien touche au moins un métier (tests/test_liens_qcm.py). Les lignes des anciens questionnaires (loisirs, qualités, motivations…) restent mais ne sont plus déclenchées : leurs questions ne sont plus posées.
 - **Maintenu par** : Charles.
 
 ## liens_questionnaire_formations.csv
 - **Rôle** : une réponse → une colonne de `formations.csv` (Fili, statut, apprentissage, internat, dep_lib…), avec un effet (bonus, filtre souple, vigilance, info). Tri des établissements.
 - **Colonnes** : `cle_question`, `reponse`, `colonne`, `condition`, `effet`, `poids`, `explication_affichee`, `statut`.
-- **Source** : équipe. **Étiquette** : HYPOTHÈSE. Toujours valable (ne dépend pas du fichier métiers).
+- **Source** : équipe (lignes `ambition_court_terme`, `geo_rester_parents`, `geo_autre_region`, `geo_temps_trajet_max` « Jusqu'à 1 h » ajoutées par Pablo le 28/11/2026). **Étiquette** : HYPOTHÈSE. Toujours valable (ne dépend pas du fichier métiers).
 - **Maintenu par** : Charles.
 
 ## types_formations.csv
@@ -94,7 +94,7 @@ Page métier : types de formation (`formationIds`) + formations Parcoursup reli�
 - **Maintenu par** : Information à compléter.
 
 ## bonus_profil.csv
-- **Rôle** : petit bonus aux domaines selon les réponses du questionnaire intérêts.
+- **Rôle** : petit bonus aux domaines selon les matières aimées (QCM général). Les lignes loisirs / activités ne sont plus déclenchées.
 - **Colonnes** : `reponse`, `domaine`, `bonus`, `etiquette`.
 - **Source** : équipe.
 - **Étiquette** : HYPOTHÈSE.
@@ -125,7 +125,7 @@ Page métier : types de formation (`formationIds`) + formations Parcoursup reli�
 
 ## Manque / à refaire
 - **Source de `metiers.csv`** (Axel) : sans elle, tout le fichier reste HYPOTHÈSE.
-- **Liens questionnaire → métiers** : à refaire pour les colonnes de `metiers.csv` (les centres d'intérêt et conditions de travail n'existent plus).
+- **Questions posées** (QCM général, bloc Lieu) et leurs effets : `engine/effets_qcm.py`.
 - `reponses_vers_centres.csv` et `regles_questionnaires.csv` : absents ; facultatifs, les étapes correspondantes sont sautées.
 - 2 935 formations sans domaine.
 - Cartes réécrites / réaffectées et mots-clés des 7 nouveaux domaines : à relire par Axel.

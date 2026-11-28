@@ -37,11 +37,11 @@ BONUS_TEXTE = 0.5
 BONUS_CARTES = 0.5
 
 # En dessous de ce nombre de cartes répondues, les résultats sont signalés comme peu fiables
-# et le menu « Affiner mon profil » reste verrouillé. HYPOTHÈSE de l'équipe.
+# HYPOTHÈSE de l'équipe.
 SEUIL_FIABLE = 10
 
 # Poids d'un « ⏭ Je ne sais pas ». HYPOTHÈSE de l'équipe (choix de méthode, pas un résultat validé).
-# Déblocage du menu : un ⏭ vaut une demi-carte (10 = ex. 8 👍/👎 + 4 ⏭).
+# Seuil de fiabilité : un ⏭ vaut une demi-carte (10 = ex. 8 👍/👎 + 4 ⏭).
 POIDS_PASSE_DEBLOCAGE = 0.5
 # Score RIASEC : un ⏭ est une demi-réponse neutre (moitié de 0,5) → +0,5 carte vue, +0,25 « oui ».
 POIDS_PASSE_VUES = 0.5
@@ -75,14 +75,8 @@ def ordre_cartes(cartes: pd.DataFrame, graine=None) -> list:
 
 
 def cartes_comptees(reponses: dict) -> float:
-    """Nombre de cartes pour le déblocage : 👍/👎 = 1, ⏭ = POIDS_PASSE_DEBLOCAGE."""
+    """Nombre de cartes pour le seuil de fiabilité : 👍/👎 = 1, ⏭ = POIDS_PASSE_DEBLOCAGE."""
     return sum(POIDS_PASSE_DEBLOCAGE if r == PASSE else 1 for r in reponses.values())
-
-
-def menu_debloque(presentation_finie: bool, nb_cartes: float) -> bool:
-    """Questionnaires et opportunités accessibles après la présentation et SEUIL_FIABLE cartes
-    (nb_cartes = cartes_comptees(reponses))."""
-    return bool(presentation_finie) and nb_cartes >= SEUIL_FIABLE
 
 
 def calculer_scores(reponses: dict, cartes: pd.DataFrame) -> dict:

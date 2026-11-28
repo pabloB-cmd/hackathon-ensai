@@ -1,4 +1,4 @@
-"""Outils communs aux 5 questionnaires « Affiner mon profil » — propriétaire : Pablo.
+"""Outils communs au QCM général et au bloc « Lieu » — propriétaire : Pablo.
 
 Logique pure (sans Streamlit). Toutes les questions sont facultatives : une réponse
 absente (None, "" ou []) ne doit jamais faire planter ni filtrer quoi que ce soit.

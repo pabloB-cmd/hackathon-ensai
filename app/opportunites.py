@@ -1,14 +1,13 @@
 """Écran « Mes opportunités » — propriétaire : Pablo.
 
-Pistes tirées uniquement de data/dispositifs.csv, déclenchées par les réponses aux questionnaires.
-Jamais « tu as droit à » : chaque piste est « À vérifier ».
+Pistes tirées uniquement de data/dispositifs.csv, déclenchées par les réponses au QCM général
+et au bloc « Lieu » (engine/opportunites.py). Jamais « tu as droit à » : chaque piste est « À vérifier ».
 """
 
 import streamlit as st
 
 from app.navigation import libelle_retour, revenir
 from app.style import carte
-from engine.affiner import TERMINE
 from engine.opportunites import A_COMPLETER, charger_dispositifs, pistes_par_bloc
 from engine.questionnaires import reponses_depuis
 from engine.questionnaires.commun import joindre
@@ -19,10 +18,6 @@ ICONES_BLOCS = {"Aides financières": "💶", "Accompagnement": "🤝", "Découv
 @st.cache_data
 def dispositifs():
     return charger_dispositifs()
-
-
-def un_questionnaire_termine() -> bool:
-    return TERMINE in st.session_state.get("sections_profil", {}).values()
 
 
 def _afficher_piste(piste):
@@ -41,20 +36,16 @@ def ecran_opportunites():
     st.title("✨ Mes opportunités")
     st.info("Des pistes à explorer selon tes réponses, pas une promesse : vérifie toujours sur le site "
             "officiel. L'appli ne fait aucune recherche sur internet, elle n'utilise que des fichiers sourcés.")
-    if not un_questionnaire_termine():
-        st.warning("Termine au moins un questionnaire du menu à gauche pour voir tes opportunités.")
-    else:
-        df = dispositifs()
-        if df.empty:
-            st.warning(f"La liste des dispositifs n'est pas encore disponible ({A_COMPLETER}).")
-        blocs = pistes_par_bloc(reponses_depuis(st.session_state), df)
-        if not blocs and not df.empty:
-            st.success("D'après tes réponses, aucune piste particulière ne s'affiche. "
-                       "Les questionnaires « Ressources et contraintes » et « Ambitions et objectifs » "
-                       "sont ceux qui déclenchent le plus de pistes.")
-        for bloc, pistes in blocs.items():
-            st.header(f"{ICONES_BLOCS.get(bloc, '')} {bloc}")
-            for piste in pistes:
-                _afficher_piste(piste)
+    df = dispositifs()
+    if df.empty:
+        st.warning(f"La liste des dispositifs n'est pas encore disponible ({A_COMPLETER}).")
+    blocs = pistes_par_bloc(reponses_depuis(st.session_state), df)
+    if not blocs and not df.empty:
+        st.success("D'après tes réponses, aucune piste particulière ne s'affiche. Les questions « Dans 1 an », "
+                   "« Gagner ta vie rapidement » et « Rester chez tes parents » (bloc Lieu) en déclenchent.")
+    for bloc, pistes in blocs.items():
+        st.header(f"{ICONES_BLOCS.get(bloc, '')} {bloc}")
+        for piste in pistes:
+            _afficher_piste(piste)
     if st.button(libelle_retour(), type="primary"):
         revenir()

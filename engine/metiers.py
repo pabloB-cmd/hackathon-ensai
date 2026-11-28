@@ -12,6 +12,7 @@ Méthode (HYPOTHÈSE, pas un verdict) : le score d'un métier est la somme des `
 - texte libre (ambition_metiers, interets_sujets) : un mot du texte est dans le nom (ou la description).
 Les liens de poids 0 ne comptent pas dans le score : ils ajoutent une note ([vigilance], [info])
 ou portent le filtre de durée (ambition_duree : durée d'accès ≤ choix, durées vides gardées).
+Les liens de poids négatif (matieres_difficiles, ajout Pablo) baissent le score et ajoutent une note.
 """
 
 import re
@@ -35,8 +36,7 @@ DOSSIER_DATA = RACINE / "data"
 INFO_NON_DISPONIBLE = "information non disponible"
 DUREE_NON_RENSEIGNEE = "durée non renseignée"
 CLE_DUREE = "ambition_duree"
-CLES_TEXTE = {"ambition_metiers": 4, "interets_sujets": 5, "interets_progres": 5,
-              "ambition_court_terme": 5, "ambition_long_terme": 5}  # clé -> longueur min. des mots (HYPOTHÈSE)
+CLES_TEXTE = {"ambition_metiers": 4, "interets_sujets": 5, "interets_progres": 5}  # clé -> longueur min. des mots (HYPOTHÈSE)
 MOTS_VIDES = {"dans", "avec", "pour", "sans", "sous", "chez", "plus", "tout", "tous", "toute", "toutes",
               "faire", "etre", "avoir", "aime", "aimer", "veux", "voudrais", "metier", "metiers", "travail",
               "travailler", "encore", "idee", "peut", "comme", "aussi", "entre", "leur", "leurs", "cette",
@@ -243,6 +243,9 @@ def _scores_metiers(reponses, donnees: dict) -> tuple[dict, dict, dict]:
             if ligne.poids > 0:
                 score[i] += ligne.poids
                 raisons[i].append(ligne.explication_affichee)
+            elif ligne.poids < 0:  # malus (ex. matieres_difficiles) : baisse le score + note affichée
+                score[i] += ligne.poids
+                notes[i].append("{} : {}".format(*_type_note(ligne.explication_affichee)))
             else:
                 notes[i].append("{} : {}".format(*_type_note(ligne.explication_affichee)))
     return score, raisons, notes

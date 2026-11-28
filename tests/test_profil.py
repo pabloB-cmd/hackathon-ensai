@@ -14,7 +14,6 @@ from engine.profil import (
     SEUIL_FIABLE,
     ajustements_texte,
     cartes_comptees,
-    menu_debloque,
     ordre_cartes,
     charger_mots_cles,
     detecter_domaines,
@@ -231,16 +230,6 @@ def test_cartes_comptees_passe_vaut_une_demi_carte():
     huit = {str(i): ("oui" if i % 2 else "non") for i in range(8)}
     trois_passe = {f"p{i}": "passe" for i in range(3)}
     assert cartes_comptees({**huit, **trois_passe}) == 9.5
-    assert not menu_debloque(True, cartes_comptees({**huit, **trois_passe}))
     quatre_passe = {f"p{i}": "passe" for i in range(4)}
     assert cartes_comptees({**huit, **quatre_passe}) == 10  # 8 👍/👎 + 4 ⏭
-    assert menu_debloque(True, cartes_comptees({**huit, **quatre_passe}))
-    assert not menu_debloque(True, cartes_comptees({str(i): "passe" for i in range(19)}))
 
-
-def test_menu_debloque():
-    assert not menu_debloque(False, 0)
-    assert not menu_debloque(True, SEUIL_FIABLE - 1)
-    assert menu_debloque(True, SEUIL_FIABLE)
-    assert menu_debloque(True, 100)
-    assert not menu_debloque(False, 100)
