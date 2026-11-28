@@ -5,9 +5,11 @@ import pytest
 from engine.demarrage import SPECIALITES, charger_diplomes, charger_situations
 from engine.precisions import (
     AUTRE, AUTRE_MAX, ECOLE, ECOLE_COMMERCE, ECOLE_INGENIEURS, LISTE, MULTI, TEXTE, filieres_cpge,
+    formations_suivies,
     mentions_licence, nettoyer_detail, nettoyer_reponse, options_affichees, precision_diplome,
     precision_situation, resume_reponse, specialites_bts, specialites_but,
 )
+from engine.score_metiers import POIDS_CONTINUITE, classer, criteres_metier
 
 DEJA_PRECISES_SITUATIONS = {"6e", "5e", "4e", "3e", "Seconde générale et technologique", "Première générale",
                             "Terminale générale", "En emploi", "Sans activité",
@@ -111,3 +113,48 @@ def test_resume_reponse():
 def test_types_de_precision():
     assert precision_situation("Licence — L2")["type"] == LISTE
     assert precision_situation("Terminale technologique — STMG") is None
+
+
+# --- Continuité (formations suivies → moteur de score) -------------------------------------------
+
+
+def test_formations_suivies_listes_parcoursup_seulement():
+    detail = {"en_cours": {"type": "BUT", "precision": "Informatique"},
+              "obtenus": {"BTS": {"precision": "Comptabilité et gestion"},
+                          "Master": {"precision": "Droit-économie-gestion"},  # grand domaine : trop large
+                          "Diplôme d'école (ingénieurs, commerce…)": {"ecole": ECOLE_COMMERCE,
+                                                                     "precision": "Finance"}}}
+    suivies = formations_suivies(detail)
+    assert [t for t, _ in suivies] == ["Dans la continuité de ta formation actuelle (BUT Informatique)",
+                                       "Dans la continuité de ton diplôme (BTS Comptabilité et gestion)"]
+    assert all(codes for _, codes in suivies)
+
+
+def test_formations_suivies_reorientation_et_autre():
+    detail = {"en_cours": {"type": "BUT", "precision": "Informatique"},
+              "obtenus": {"BTS": {"precision": AUTRE, "autre": "Robotique"}}}
+    assert formations_suivies(detail, "Me réorienter") == []  # on ne pousse pas vers ce qu'on quitte
+    assert len(formations_suivies(detail, "Me spécialiser")) == 1
+    assert formations_suivies(None) == []
+
+
+def test_critere_continuite_un_seul_bonus():
+    infos = {"cods": {"1", "2"}, "duree_min": None, "apprentissage": 0, "departements": {}, "filis": set(),
+             "filis_duree_min": []}
+    suivies = [("Raison A", {"2"}), ("Raison B", {"1"})]
+    criteres = criteres_metier({"metier": "X"}, infos, {}, {}, {}, {}, None, suivies)
+    assert criteres == [(POIDS_CONTINUITE, "Raison A")]
+    assert criteres_metier({"metier": "X"}, infos, {}, {}, {}, {}, None, [("C", {"9"})]) == []
+    # sans « cods » (infos fournies par un ancien appel) : pas d'erreur, pas de bonus
+    infos.pop("cods")
+    assert criteres_metier({"metier": "X"}, infos, {}, {}, {}, {}, None, suivies) == []
+
+
+def test_classer_met_devant_les_metiers_dans_la_continuite():
+    infos = {"duree_min": None, "apprentissage": 0, "departements": {}, "filis": set(), "filis_duree_min": []}
+    metiers = [{"id_metier": "a", "metier": "Alpha", "types_formations": []},
+               {"id_metier": "b", "metier": "Bêta", "types_formations": []}]
+    par_metier = {"a": {**infos, "cods": {"1"}}, "b": {**infos, "cods": {"2"}}}
+    resultat = classer(metiers, {}, {}, {}, {}, par_metier, suivies=[("Continuité", {"2"})])
+    assert [m["id_metier"] for m in resultat] == ["b", "a"]
+    assert resultat[0]["pourquoi"] == "Continuité"

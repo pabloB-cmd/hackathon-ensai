@@ -463,3 +463,18 @@ def test_recommencer_efface_les_precisions():
     at.run()
     cliquer(at, "↺ Recommencer")
     assert "diplome_detail" not in at.session_state
+
+
+def test_metiers_dans_la_continuite_du_but_informatique():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    debloquer(at)
+    at.session_state["diplome_detail"] = {"en_cours": {"type": "BUT", "precision": "Informatique"}, "obtenus": {}}
+    at.session_state["ecran"] = "metiers"
+    at.session_state["domaine_choisi"] = "donnees_chiffres"
+    at.run()
+    assert not at.exception
+    assert any("Dans la continuité de ta formation actuelle (BUT Informatique)" in c.value for c in at.caption)
+    # « Me réorienter » : plus de bonus de continuité pour la formation en cours
+    at.session_state["profil"] = {"objectif": "Me réorienter"}
+    at.run()
+    assert not any("continuité" in c.value for c in at.caption)

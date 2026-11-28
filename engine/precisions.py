@@ -21,6 +21,8 @@ DOSSIER_DATA = Path(__file__).resolve().parent.parent / "data"
 CHEMIN_FORMATIONS = DOSSIER_DATA / "formations.csv"
 CHEMIN_LISTES = DOSSIER_DATA / "precisions_formations.csv"
 
+COLONNES = ["cod_aff_form", "Fili", "form_lib_voe_acc", "fil_lib_voe_acc"]
+
 CLE_DETAIL = "diplome_detail"
 AUTRE = "Autre"
 AUTRE_MAX = 60  # caractères du champ libre
@@ -29,6 +31,7 @@ AUTRE_MAX = 60  # caractères du champ libre
 LISTE, TEXTE, MULTI, ECOLE = "liste", "texte", "multi", "ecole"
 
 SOURCE_PARCOURSUP = "RÉEL · Parcoursup 2025 (MESR)"
+FIL, FORM = "fil_lib_voe_acc", "form_lib_voe_acc"  # colonne du libellé choisi dans formations.csv
 ETIQUETTE_EQUIPE = "HYPOTHÈSE · liste de l'équipe, à vérifier par Axel"
 
 ECOLE_INGENIEURS, ECOLE_COMMERCE = "École d'ingénieurs", "École de commerce"
@@ -55,10 +58,9 @@ def _uniques(valeurs) -> list:
 @lru_cache(maxsize=None)
 def _formations(chemin=CHEMIN_FORMATIONS) -> pd.DataFrame:
     try:
-        return pd.read_csv(chemin, dtype=str, keep_default_na=False, encoding="utf-8",
-                           usecols=["Fili", "form_lib_voe_acc", "fil_lib_voe_acc"])
+        return pd.read_csv(chemin, dtype=str, keep_default_na=False, encoding="utf-8", usecols=COLONNES)
     except (OSError, ValueError):
-        return pd.DataFrame(columns=["Fili", "form_lib_voe_acc", "fil_lib_voe_acc"])
+        return pd.DataFrame(columns=COLONNES)
 
 
 @lru_cache(maxsize=None)
@@ -147,19 +149,20 @@ def precision_situation(situation: str | None) -> dict | None:
     if s.startswith(("Première professionnelle", "Terminale professionnelle")):
         return _spec(LISTE, "Ta spécialité de bac pro", _equipe("bac_pro"), ETIQUETTE_EQUIPE)
     if s == "BTS":
-        return _spec(LISTE, "Ta spécialité de BTS", specialites_bts())
+        return _spec(LISTE, "Ta spécialité de BTS", specialites_bts(), parcoursup=("BTS", FIL), court="BTS")
     if s == "BUT":
-        return _spec(LISTE, "Ta spécialité de BUT", specialites_but())
+        return _spec(LISTE, "Ta spécialité de BUT", specialites_but(), parcoursup=("BUT", FIL), court="BUT")
     if s.startswith("Licence — L"):
-        return _spec(LISTE, "Ta mention de licence", mentions_licence())
+        return _spec(LISTE, "Ta mention de licence", mentions_licence(), parcoursup=("Licence", FIL),
+                     court="licence")
     if s == "Licence professionnelle":
         return _spec(LISTE, "Le domaine de ta licence pro", grands_domaines())
     if s.startswith("CPGE"):
-        return _spec(LISTE, "Ta filière de prépa", filieres_cpge())
+        return _spec(LISTE, "Ta filière de prépa", filieres_cpge(), parcoursup=("CPGE", FIL), court="prépa")
     if s.startswith("PASS"):
         return _spec(TEXTE, "Ta mineure disciplinaire (facultatif)", source="")
     if s.startswith("L.AS"):
-        return _spec(LISTE, "Ta mention de L.AS", mentions_las())
+        return _spec(LISTE, "Ta mention de L.AS", mentions_las(), parcoursup=("Licence_Las", FIL), court="L.AS")
     if s == "École d'ingénieurs":
         return _spec(LISTE, "Ta spécialité d'école d'ingénieurs", _equipe("ecole_ingenieurs"), ETIQUETTE_EQUIPE)
     if s == "École de commerce":
@@ -167,9 +170,10 @@ def precision_situation(situation: str | None) -> dict | None:
     if s == "Master":
         return _spec(LISTE, "Le domaine de ton master", grands_domaines())
     if s.startswith("Diplôme d'État"):
-        return _spec(LISTE, "Ton diplôme d'État", diplomes_etat())
+        return _spec(LISTE, "Ton diplôme d'État", diplomes_etat(), parcoursup=(None, FIL), court="")
     if s == "Autre formation post-bac":
-        return _spec(LISTE, "Ton type de formation", autres_formations())
+        return _spec(LISTE, "Ton type de formation", autres_formations(),
+                     parcoursup=("Autre formation", FORM), court="")
     if s == "Apprentissage — CAP ou bac pro":
         return _spec(LISTE, "Ta spécialité (CAP ou bac pro)",
                      _uniques(_equipe("cap") + _equipe("bac_pro")), ETIQUETTE_EQUIPE)
@@ -194,14 +198,16 @@ def precision_diplome(diplome: str | None, specialites_bac: list | None = None) 
         return _spec(LISTE, "Ta spécialité de BEP (proche des CAP et bacs pro actuels)",
                      _uniques(_equipe("cap") + _equipe("bac_pro")), ETIQUETTE_EQUIPE)
     if d == "BTS":
-        return _spec(LISTE, "Ta spécialité de BTS", specialites_bts())
+        return _spec(LISTE, "Ta spécialité de BTS", specialites_bts(), parcoursup=("BTS", FIL), court="BTS")
     if d == "BUT":
-        return _spec(LISTE, "Ta spécialité de BUT", specialites_but())
+        return _spec(LISTE, "Ta spécialité de BUT", specialites_but(), parcoursup=("BUT", FIL), court="BUT")
     if d == "DUT":
         return _spec(LISTE, "Ta spécialité de DUT", specialites_but(),
-                     "HYPOTHÈSE · intitulés des BUT actuels (Parcoursup 2025), proches des anciens DUT")
+                     "HYPOTHÈSE · intitulés des BUT actuels (Parcoursup 2025), proches des anciens DUT",
+                     parcoursup=("BUT", FIL), court="DUT")
     if d == "Licence":
-        return _spec(LISTE, "Ta mention de licence", mentions_licence())
+        return _spec(LISTE, "Ta mention de licence", mentions_licence(), parcoursup=("Licence", FIL),
+                     court="licence")
     if d == "Licence professionnelle":
         return _spec(LISTE, "Le domaine de ta licence pro", grands_domaines())
     if d == "Master":
@@ -284,3 +290,49 @@ def resume_reponse(reponse: dict | None) -> str:
     if reponse.get("ecole"):
         texte = f"{reponse['ecole']} — {texte}" if texte else reponse["ecole"]
     return texte
+
+
+# --- Continuité : formations Parcoursup qui correspondent à la précision ----------------------------
+# Utilisé par engine/score_metiers.py (critère « continuité », HYPOTHÈSE de l'équipe). Seules les listes
+# lues dans Parcoursup sont reliées ; grands domaines (licence pro, master) et listes de l'équipe
+# (CAP, bac pro, écoles) ne le sont pas : aucun lien inventé.
+
+OBJECTIF_REORIENTATION = "Me réorienter"
+
+
+def _codes_formation(spec: dict | None, precision) -> set:
+    if not spec or not spec.get("parcoursup") or not isinstance(precision, str) or precision == AUTRE:
+        return set()
+    fili, colonne = spec["parcoursup"]
+    df = _formations()
+    masque = df[colonne] == precision
+    if fili:
+        masque &= df["Fili"] == fili
+    return set(df.loc[masque, "cod_aff_form"])
+
+
+def _intitule(spec: dict, precision: str) -> str:
+    return f"{spec['court']} {precision}".strip()
+
+
+def formations_suivies(detail: dict | None, objectif: str | None = None) -> list:
+    """[(texte de la raison, {cod_aff_form})] pour la formation en cours et les diplômes obtenus.
+
+    « Me réorienter » : la formation en cours n'est pas prise en compte (on ne pousse pas vers
+    ce que l'élève veut quitter) ; les diplômes obtenus le restent.
+    """
+    detail = detail or {}
+    suivies = []
+    en_cours = detail.get("en_cours") or {}
+    if en_cours.get("type") and objectif != OBJECTIF_REORIENTATION:
+        spec = precision_situation(en_cours["type"])
+        codes = _codes_formation(spec, en_cours.get("precision"))
+        if codes:
+            suivies.append((f"Dans la continuité de ta formation actuelle ({_intitule(spec, en_cours['precision'])})",
+                            codes))
+    for diplome, reponse in (detail.get("obtenus") or {}).items():
+        spec = precision_diplome(diplome)
+        codes = _codes_formation(spec, (reponse or {}).get("precision"))
+        if codes:
+            suivies.append((f"Dans la continuité de ton diplôme ({_intitule(spec, reponse['precision'])})", codes))
+    return suivies

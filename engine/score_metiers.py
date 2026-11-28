@@ -10,6 +10,9 @@ et une raison ; la raison qui pèse le plus devient la ligne « Pourquoi » de l
 - département (geo_departement) : formations dans le département ;
 - façon d'apprendre (perso_pratique_theorie) : filières concrètes ou théoriques ;
 - métier cité (ambition_metiers) ;
+- continuité (ajout Charles) : formation en cours ou diplôme obtenu précisé au démarrage
+  (engine/precisions.py) parmi les formations reliées au métier — pas pour la formation en cours
+  si l'objectif est « Me réorienter » ;
 - liens de data/liens_questionnaire_metiers.csv (qualités, façon de travailler, centres d'intérêt…),
   appliqués aux colonnes déduites par scripts/enrichir_metiers.py (HYPOTHÈSE).
 Salaire et marché : texte du fichier métiers de l'équipe (HYPOTHÈSE). Formations, apprentissage,
@@ -41,6 +44,7 @@ POIDS_PROXIMITE = 0.5
 POIDS_PRATIQUE = 0.5
 POIDS_CITE = 3.0
 POIDS_LIENS = 0.5  # par point des liens de liens_questionnaire_metiers.csv
+POIDS_CONTINUITE = 0.5  # formation suivie parmi celles qui mènent au métier
 
 MOTEURS_RIASEC = {"Aider les autres": "S", "Être utile à la société": "S", "Créer": "A",
                   "Entreprendre": "E", "Comprendre le monde": "I"}
@@ -89,6 +93,7 @@ def infos_formations(types: list[str], formations: pd.DataFrame | None = None,
     connues = {fi: a for fi, a in par_fili.items() if a is not None}
     duree_min = min(connues.values()) if connues else None
     return {
+        "cods": set(f.index),
         "nb": len(f),
         "apprentissage": int((f["apprentissage"].str.lower() == "oui").sum()),
         "departements": f["dep_lib"].map(normaliser_choix).value_counts().to_dict(),
@@ -107,7 +112,8 @@ def _codes(id_domaine: str, codes_domaines: dict) -> str:
 
 
 def criteres_metier(metier: dict, infos: dict, reponses: dict, scores_swipe: dict,
-                    codes_domaines: dict, bonus_interets: dict, rang_salaire: float | None) -> list:
+                    codes_domaines: dict, bonus_interets: dict, rang_salaire: float | None,
+                    suivies: list | None = None) -> list:
     """[(points, raison)] pour un métier (points négatifs = note de vigilance)."""
     criteres = []
     principal = metier.get("domaine_principal", "")
@@ -190,6 +196,13 @@ def criteres_metier(metier: dict, infos: dict, reponses: dict, scores_swipe: dic
              if mot_present(m, set(re.findall(r"[a-z0-9]+", normaliser_choix(metier.get("metier", "")))))]
     if cites:
         criteres.append((POIDS_CITE, "Tu as cité ce métier dans tes ambitions"))
+
+    # Continuité : une formation suivie (précisée au démarrage) mène à ce métier. Un seul bonus.
+    cods = infos.get("cods") or set()
+    for texte, codes in suivies or []:
+        if cods & codes:
+            criteres.append((POIDS_CONTINUITE, texte))
+            break
     return criteres
 
 
@@ -202,11 +215,13 @@ def rangs_salaires(metiers: pd.DataFrame) -> dict:
 
 
 def classer(metiers: list[dict], reponses: dict, scores_swipe: dict, codes_domaines: dict,
-            rangs: dict, infos_par_metier: dict | None = None, table_bonus: pd.DataFrame | None = None) -> list:
+            rangs: dict, infos_par_metier: dict | None = None, table_bonus: pd.DataFrame | None = None,
+            suivies: list | None = None) -> list:
     """Ajoute score, pourquoi (1 ligne) et notes aux métiers (dicts de metiers_du_domaine) et les trie.
 
     Tri : domaine principal avant secondaire, puis score décroissant, puis nom.
     Sans aucun critère rempli : ordre alphabétique (métiers du domaine principal d'abord).
+    suivies : formations suivies [(raison, {cod_aff_form})] (engine.precisions.formations_suivies).
     """
     table_bonus = q_interets.charger_bonus() if table_bonus is None else table_bonus
     bonus_interets = q_interets.bonus_domaines(reponses, table_bonus)
@@ -214,7 +229,7 @@ def classer(metiers: list[dict], reponses: dict, scores_swipe: dict, codes_domai
     for m in metiers:
         infos = (infos_par_metier or {}).get(m["id_metier"]) or infos_formations(m["types_formations"])
         criteres = criteres_metier(m, infos, reponses, scores_swipe, codes_domaines, bonus_interets,
-                                   rangs.get(m["id_metier"]))
+                                   rangs.get(m["id_metier"]), suivies)
         positifs = sorted((c for c in criteres if c[0] > 0), key=lambda c: -c[0])
         # La raison du quiz est presque la même pour tout le domaine : on affiche d'abord une raison
         # propre au métier (salaire, alternance, durée…), sinon celle du quiz.
