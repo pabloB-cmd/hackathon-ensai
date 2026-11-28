@@ -12,7 +12,7 @@ import streamlit as st
 from engine.demarrage import DIPLOMES, SITUATION, SPECIALITES
 from engine.precisions import (
     AUTRE, AUTRE_MAX, CLE_DETAIL, ECOLE, MULTI, TEXTE, nettoyer_detail, options_affichees,
-    precision_diplome, precision_situation,
+    precision_complete, precision_diplome, precision_situation,
 )
 
 PREFIXE_WIDGETS = "w_prec_"
@@ -47,8 +47,8 @@ def _valeur(fonction, cle, stockage, champ, label, defaut=None, **kwargs):
 
 
 def _liste(label, options, cle, reponse):
-    choix = _valeur(st.selectbox, cle, reponse, "precision", label, options=options,
-                    placeholder="Choisis dans la liste… (facultatif)")
+    choix = _valeur(st.selectbox, cle, reponse, "precision", label, options=options, index=None,
+                    placeholder="Choisis dans la liste…")
     if choix == AUTRE:
         _valeur(st.text_input, cle + "_autre", reponse, "autre", "Précise (texte libre)", defaut="",
                 max_chars=AUTRE_MAX, placeholder="ex. intitulé exact de ta formation")
@@ -62,11 +62,11 @@ def _widgets(spec, reponse, cle):
         _valeur(st.text_input, cle + "_autre", reponse, "autre", spec["label"], defaut="", max_chars=AUTRE_MAX)
     elif spec["type"] == MULTI:
         _valeur(st.multiselect, cle, reponse, "precision", spec["label"], defaut=[], options=spec["options"],
-                max_selections=spec.get("max_selections"), placeholder="Choisis dans la liste… (facultatif)")
+                max_selections=spec.get("max_selections"), placeholder="Choisis dans la liste…")
     elif spec["type"] == ECOLE:
         avant = reponse.get("ecole")
         ecole = _valeur(st.selectbox, cle + "_ecole", reponse, "ecole", spec["label"], options=spec["options"],
-                        placeholder="Choisis dans la liste… (facultatif)")
+                        index=None, placeholder="Choisis dans la liste…")
         if ecole != avant:  # autre école : la spécialité repart de zéro
             reponse.pop("precision", None)
             reponse.pop("autre", None)
@@ -79,8 +79,11 @@ def _widgets(spec, reponse, cle):
         st.caption(spec["source"])
 
 
-def afficher_precision_situation(situation):
-    """Sous « Ta situation actuelle » : précision de la formation en cours (si elle en a une)."""
+def afficher_precision_situation(situation) -> bool:
+    """Sous « Ta situation actuelle » : précision de la formation en cours (si elle en a une).
+
+    Renvoie True si la précision est remplie (ou s'il n'y en a pas) : elle est obligatoire.
+    """
     d = detail()
     if d["en_cours"].get("type") != situation:  # nouvelle situation : la précision repart de zéro
         d["en_cours"] = {"type": situation} if situation else {}
@@ -88,20 +91,28 @@ def afficher_precision_situation(situation):
     spec = precision_situation(situation)
     if spec is None:
         d["en_cours"] = {}
-        return
+        return True
     _widgets(spec, d["en_cours"], PREFIXE_EN_COURS + _cle(situation))
+    return precision_complete(spec, d["en_cours"])
 
 
-def afficher_precisions_diplomes(diplomes):
-    """Sous « Tes diplômes » : une précision par diplôme coché qui en a une."""
+def afficher_precisions_diplomes(diplomes) -> bool:
+    """Sous « Tes diplômes » : une précision par diplôme coché qui en a une.
+
+    Renvoie True si toutes les précisions affichées sont remplies.
+    """
     obtenus = detail()["obtenus"]
     for ancien in [d for d in obtenus if d not in (diplomes or [])]:
         del obtenus[ancien]
         _oublier_widgets(PREFIXE_OBTENUS + _cle(ancien))
+    completes = True
     for diplome in diplomes or []:
         spec = precision_diplome(diplome, SPECIALITES)
         if spec is not None:
-            _widgets(spec, obtenus.setdefault(diplome, {}), PREFIXE_OBTENUS + _cle(diplome))
+            reponse = obtenus.setdefault(diplome, {})
+            _widgets(spec, reponse, PREFIXE_OBTENUS + _cle(diplome))
+            completes = precision_complete(spec, reponse) and completes
+    return completes
 
 
 def oublier_precisions(etape):

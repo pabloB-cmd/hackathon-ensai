@@ -17,7 +17,7 @@ def bouton(at, debut):
 
 
 def debloquer(at):
-    """Présentation finie + 10 cartes répondues."""
+    """Présentation finie + 10 cartes répondues → menu latéral déverrouillé."""
     at.session_state["presentation_finie"] = True
     at.session_state["reponses"] = {str(i): "non" for i in range(1, 11)}
 
@@ -31,6 +31,10 @@ def quiz_apres_presentation():
 
 def textes(at):
     return " ".join(m.value for m in list(at.markdown) + list(at.caption) + list(at.warning))
+
+
+def boutons_menu(at):
+    return [b for b in at.sidebar.button if b.label != "🧭 Mes pistes"]
 
 
 def test_zero_carte_voir_mes_resultats():
@@ -79,21 +83,34 @@ def test_100_cartes_puis_resultats():
     assert not any(b.label.startswith("← Continuer à swiper") for b in at.button)
 
 
-def test_barre_laterale_sans_questionnaires_ni_verrou():
+def menu_verrouille(at):
+    menu = boutons_menu(at)
+    return len(menu) == 6 and all(b.disabled and b.label.startswith("🔒") for b in menu)
+
+
+def test_barre_laterale_verrouillee_avant_10_cartes():
     at = quiz_apres_presentation()
-    assert [b.label for b in at.sidebar.button] == ["🧭 Mes pistes", "✨ Mes opportunités"]
-    assert all(not b.disabled for b in at.sidebar.button)  # plus de verrouillage à 10 cartes
-    assert not any("🔒" in c.value for c in at.sidebar.caption)
+    for _ in range(9):
+        cliquer(at, "👎")
+    assert menu_verrouille(at)
+    assert any("swipe au moins 10 cartes pour débloquer" in c.value for c in at.sidebar.caption)
+    cliquer(at, "👍")  # 10e carte
+    menu = boutons_menu(at)
+    assert all(not b.label.startswith("🔒") for b in menu)
+    assert all(not b.disabled for b in menu if not b.label.startswith("✨"))
+    assert bouton(at, "✨ Mes opportunités").disabled  # toujours : aucun questionnaire terminé
 
 
-def test_je_ne_sais_pas_vaut_une_demi_carte_pour_la_fiabilite():
+def test_je_ne_sais_pas_vaut_une_demi_carte_pour_debloquer():
     at = quiz_apres_presentation()
     for _ in range(8):
         cliquer(at, "👍")
     for _ in range(3):
         cliquer(at, "⏭")
-    assert "Résultats peu fiables" in textes(at)  # 8 + 3 × 0,5 = 9,5
+    assert menu_verrouille(at)  # 8 + 3 × 0,5 = 9,5
+    assert "Résultats peu fiables" in textes(at)
     cliquer(at, "⏭")  # 8 + 4 × 0,5 = 10
+    assert not menu_verrouille(at)
     assert "Résultats peu fiables" not in textes(at)
 
 
@@ -101,16 +118,22 @@ def test_que_des_je_ne_sais_pas_aucune_piste():
     at = quiz_apres_presentation()
     for _ in range(20):
         cliquer(at, "⏭")
+    assert not menu_verrouille(at)  # 20 × 0,5 = 10
     cliquer(at, "📊 Voir mes résultats")
     assert not at.exception
     assert any("aucun 👍" in w.value for w in at.warning)
 
 
-def test_ancien_ecran_questionnaire_renvoie_aux_pistes():
+def test_barre_laterale_verrouillee_sans_presentation():
     at = AppTest.from_file(MAIN, default_timeout=60)
-    at.session_state["ecran"] = "questionnaire"
+    at.session_state["ecran"] = "resultat"
+    at.session_state["reponses"] = {str(i): "oui" for i in range(1, 21)}
     at.run()
-    assert at.session_state["ecran"] == "resultat" and not at.exception
+    assert all(b.disabled for b in boutons_menu(at))
+    # un écran du menu ouvert alors que c'est verrouillé → retour aux pistes
+    at.session_state["ecran"] = "opportunites"
+    at.run()
+    assert at.session_state["ecran"] == "resultat"
 
 
 def test_accueil_sans_image_puis_commencer():
@@ -127,27 +150,51 @@ def test_accueil_sans_image_puis_commencer():
     assert "HYPOTHÈSE" in textes  # « 5 min » est une estimation de l'équipe
     cliquer(at, "Commencer")
     assert at.session_state["ecran"] == "presentation"
-    assert len(at.sidebar.button) == 2  # barre latérale visible dès la présentation
+    assert len(at.sidebar.button) == 7  # barre latérale visible dès la présentation
     assert bouton(at, "🧭 Mes pistes").disabled
     assert not at.exception
 
 
-def test_quiz_de_presentation_entierement_passe():
+def test_quiz_de_presentation_sans_passer_parcours_minimal():
+    """Toutes les étapes sont obligatoires : jamais de « Passer », une réponse par étape."""
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "presentation"
     at.run()
     assert at.title[0].value == "🧭 Quiz de présentation"
-    at.text_input[0].set_value("Etoile42").run()  # le pseudo est obligatoire
+    at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
-    nb = 0
-    while at.session_state["ecran"] == "presentation":
-        cliquer(at, "Passer")
-        assert not at.exception
-        nb += 1
-    assert nb == 4  # pas de question « spécialités » sans situation
-    assert at.session_state["ecran"] == "qcm"  # puis le QCM général, avant le swipe
+    at.selectbox[0].set_value("17 ans").run()
+    cliquer(at, "Suivant")
+    at.selectbox[0].set_value("Sans activité / en recherche").run()
+    at.selectbox[1].set_value("Sans activité").run()
+    cliquer(at, "Suivant")
+    at.multiselect[0].set_value(["Brevet (DNB)"]).run()
+    cliquer(at, "Suivant")
+    cliquer(at, "Je ne sais pas encore")
+    assert not any(b.label == "Passer" for b in at.button)
+    cliquer(at, "Lancer le quiz")
+    assert not at.exception and at.session_state["ecran"] == "quiz"
     profil = at.session_state["profil"]
-    assert profil["pseudo"] == "Etoile42" and profil["situation"] is None and profil["diplomes"] == []
+    assert (profil["pseudo"], profil["age"], profil["situation"], profil["diplomes"], profil["objectif"]) == (
+        "Etoile42", "17 ans", "Sans activité", ["Brevet (DNB)"], "Je ne sais pas encore")
+
+
+def test_age_obligatoire():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.session_state["etape"] = "age"
+    at.run()
+    age = at.selectbox[0]
+    assert age.label == "Ton âge" and age.value is None  # la liste démarre vide
+    assert age.placeholder == "Choisis ton âge"
+    assert bouton(at, "Suivant").disabled
+    assert not any(b.label == "Passer" for b in at.button)
+    assert any("Choisis ton âge pour continuer." in m.value for m in at.info)
+    age.set_value("16 ans").run()
+    assert not bouton(at, "Suivant").disabled
+    cliquer(at, "Suivant")
+    assert not at.exception and at.session_state["etape"] == "situation"
+    assert at.session_state["profil"]["age"] == "16 ans"
 
 
 def test_pseudo_obligatoire():
@@ -192,13 +239,13 @@ def test_quiz_de_presentation_rempli_avec_specialites():
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")
     # 6. objectif puis lancement
-    at.radio[0].set_value("Première orientation").run()
+    cliquer(at, "Première orientation")
     cliquer(at, "← Précédent")
     assert at.multiselect[0].value == ["Brevet (DNB)"]  # réponse gardée
     cliquer(at, "Suivant")
-    cliquer(at, "Continuer")
+    cliquer(at, "Lancer le quiz")
     assert not at.exception
-    assert at.session_state["ecran"] == "qcm"
+    assert at.session_state["ecran"] == "quiz"
     p = at.session_state["profil"]
     assert (p["pseudo"], p["age"], p["categorie"], p["situation"]) == (
         "Etoile42", "17 ans", "Lycée général", "Terminale générale")
@@ -238,22 +285,16 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     assert "Types de formation" in textes and "Marché actuel" in textes
     assert "BTS - Services - Comptabilité et gestion" in textes
     assert any("HYPOTHÈSE (filière + mots-clés" in c.value for c in at.caption)
-    # Sans lieu : pas d'établissements, message de localisation
-    assert not any(b.label.startswith("Voir les établissements") for b in at.button)
-    assert any("Indique ta localisation pour voir les écoles près de chez toi" in m.value for m in at.info)
-    # Bloc Lieu rempli → bouton vers les établissements
-    at.selectbox(key="w_q_geo_departement").set_value("Ille-et-Vilaine").run()
-    assert not at.exception
-    assert bouton(at, "Voir les établissements")
+    assert bouton(at, "Voir la formation")
     # Écran Formation (liste des établissements Parcoursup) pour un intitulé réel
     at.session_state["formation_choisie"] = "BTS - Services - Comptabilité et gestion"
     at.session_state["ecran"] = "etablissements"
     at.run()
     assert not at.exception
     assert at.metric[0].label == "Type" and len(at.dataframe) == 1
-    # Mes opportunités ouvert depuis ici revient ici
-    cliquer(at, "✨ Mes opportunités")
-    cliquer(at, "← Revenir")
+    # un questionnaire ouvert depuis ici revient ici
+    cliquer(at, "⚪ Ressources et contraintes")
+    cliquer(at, "Terminer plus tard")
     assert at.session_state["ecran"] == "etablissements"
     assert not at.exception
 
@@ -272,7 +313,7 @@ def test_metiers_du_domaine_top10_pourquoi_voir_plus():
     assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) > 10
 
 
-def test_resultats_puis_opportunites_avec_l_alternance():
+def test_parcours_resultats_questionnaire_et_opportunites():
     at = AppTest.from_file(MAIN, default_timeout=60).run()
     assert not at.exception
 
@@ -285,37 +326,76 @@ def test_resultats_puis_opportunites_avec_l_alternance():
     assert not at.exception
     assert at.session_state["ecran"] == "resultat"
 
-    textes = " ".join(m.value for m in at.markdown)
+    textes =" ".join(m.value for m in at.markdown)
     assert "1er" in textes and "2e" in textes and "3e" in textes
     assert "Pourquoi ce domaine te correspond" in textes
     assert "HYPOTHÈSE" in textes
-    assert bouton(at, "📝 Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
 
-    # Sans réponse : aucune piste
+    # Barre latérale = menu : Mes pistes + 5 questionnaires + Mes opportunités (désactivé)
+    assert at.sidebar.header[0].value == "Affiner mon profil (facultatif)"
+    assert len(at.sidebar.button) == 7
+    assert bouton(at, "✨ Mes opportunités").disabled
+
+    # Questionnaire « Ressources » : 1re question, Terminer plus tard → commencé
+    cliquer(at, "⚪ Ressources et contraintes")
+    assert at.session_state["ecran"] == "questionnaire"
+    assert at.title[0].value == "Ressources et contraintes"
+    assert any("Pourquoi on te demande ça" in c.value for c in at.caption)
+    at.radio[0].set_value("Un vrai frein").run()
+    assert at.session_state["famille_cout"] == "Un vrai frein"
+    cliquer(at, "Terminer plus tard")
+    assert at.session_state["ecran"] == "resultat"
+    assert at.session_state["sections_profil"]["ressources"] == "commencé"
+
+    # On reprend : la réponse est gardée ; on passe tout le reste jusqu'au résumé
+    cliquer(at, "🟡 Ressources et contraintes")
+    assert at.radio[0].value == "Un vrai frein"
+    cliquer(at, "Suivant")
+    while not any("Ce qu'on retient de toi" in m.value for m in at.markdown):
+        cliquer(at, "Passer")
+        assert not at.exception
+    assert at.session_state["sections_profil"]["ressources"] == "terminé"
+    assert at.session_state["famille_cout"] == "Un vrai frein"
+    assert bouton(at, "🟢 Ressources et contraintes")
+    assert not bouton(at, "✨ Mes opportunités").disabled
+
+    # Mes opportunités : bourses déclenchées, raison et « À vérifier »
     cliquer(at, "✨ Mes opportunités")
     assert at.session_state["ecran"] == "opportunites"
-    assert any("aucune piste particulière" in s.value for s in at.success)
-    # « Gagner ta vie rapidement : en alternance » → piste alternance (famille_travailler déduite)
-    at.session_state["remuneration_rapide"] = "Oui : en alternance, payé·e pendant mes études"
-    at.run()
     textes = " ".join(m.value for m in at.markdown)
-    assert "Alternance et apprentissage" in textes
-    assert "tu devras travailler pendant tes études" in textes
+    assert "Bourse sur critères sociaux" in textes
+    assert "le coût des études est un vrai frein" in textes
     assert "À VÉRIFIER" in textes and "droit à" not in textes
+    assert [h.value for h in at.main.header] == ["💶 Aides financières"]
+
     cliquer(at, "← Revenir")
     assert at.session_state["ecran"] == "resultat"
     assert not at.exception
 
 
-def test_matiere_aimee_ajoute_une_raison_aux_resultats():
+def test_questionnaire_interets_ajoute_une_raison_aux_resultats():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "resultat"
     at.session_state["reponses"] = {}
     at.session_state["interets_matieres_aimees"] = ["SVT"]
+    at.session_state["interets_matieres_reussies"] = ["SVT"]
     at.run()
     assert not at.exception
     textes = " ".join(m.value for m in at.markdown)
-    assert "Santé" in textes and "tu aimes SVT" in textes
+    assert "Santé" in textes and "tu aimes SVT et tu y as de bonnes notes" in textes
+
+
+def test_chaque_questionnaire_s_ouvre_sans_erreur():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "resultat"
+    debloquer(at)
+    at.run()
+    for titre in ["Intérêts et passions", "Environnement géographique", "Ressources et contraintes",
+                  "Personnalité et façon d'apprendre", "Ambitions et objectifs"]:
+        cliquer(at, f"⚪ {titre}")
+        assert not at.exception
+        assert at.title[0].value == titre
+        cliquer(at, "Terminer plus tard")
 
 
 # --- Précision de la formation (2e liste) -------------------------------------------------------
@@ -364,17 +444,6 @@ def test_situation_deja_precise_sans_2e_liste():
     assert at.session_state["diplome_detail"]["en_cours"] == {}
 
 
-def test_passer_efface_la_precision():
-    at = presentation_a_l_etape("situation")
-    at.selectbox[0].set_value("Études supérieures").run()
-    at.selectbox[1].set_value("CPGE (classe préparatoire aux grandes écoles)").run()
-    liste(at, "Ta filière de prépa").set_value("MPSI").run()
-    assert at.session_state["diplome_detail"]["en_cours"]["precision"] == "MPSI"
-    cliquer(at, "Passer")
-    assert at.session_state["diplome_detail"]["en_cours"] == {}
-    assert at.session_state["profil"].get("situation") is None
-
-
 def test_precisions_des_diplomes_obtenus_puis_lancement():
     at = presentation_a_l_etape("diplomes")
     ecole = "Diplôme d'école (ingénieurs, commerce…)"
@@ -390,8 +459,9 @@ def test_precisions_des_diplomes_obtenus_puis_lancement():
     at.multiselect[0].set_value(["Bac général", ecole]).run()
     assert all(s.label != "Ta spécialité de BTS" for s in at.selectbox)
     cliquer(at, "Suivant")
-    cliquer(at, "Continuer")
-    assert not at.exception and at.session_state["ecran"] == "qcm"
+    cliquer(at, "Reprendre des études")
+    cliquer(at, "Lancer le quiz")
+    assert not at.exception and at.session_state["ecran"] == "quiz"
     assert at.session_state["diplome_detail"]["obtenus"] == {
         "Bac général": {"precision": ["Mathématiques", "Sciences économiques et sociales (SES)"]},
         ecole: {"precision": "Finance", "autre": "", "ecole": "École de commerce"},
@@ -422,3 +492,175 @@ def test_metiers_dans_la_continuite_du_but_informatique():
     at.session_state["profil"] = {"objectif": "Me réorienter"}
     at.run()
     assert not any("continuité" in c.value for c in at.caption)
+
+
+def test_en_emploi_secteur_puis_autre():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("En emploi").run()  # une seule situation dans cette catégorie
+    secteur = liste(at, "Dans quel secteur travailles-tu ?")
+    assert secteur.value is None
+    assert {"Commerce / vente", "Santé / social", "Fonction publique"} <= set(secteur.options)
+    assert secteur.options[-1] == "Autre"
+    assert any("à vérifier par Axel" in c.value for c in at.caption)
+    secteur.set_value("Informatique / numérique").run()
+    assert at.session_state["diplome_detail"]["en_cours"] == {
+        "type": "En emploi", "precision": "Informatique / numérique", "autre": ""}
+    liste(at, "Dans quel secteur travailles-tu ?").set_value("Autre").run()
+    at.text_input[0].set_value("Aéronautique").run()
+    assert at.session_state["diplome_detail"]["en_cours"]["autre"] == "Aéronautique"
+    assert at.session_state["profil"]["situation"] == "En emploi"
+    assert not at.exception
+
+
+# --- Toutes les étapes du quiz de présentation sont obligatoires ---------------------------------
+
+MESSAGE_REPONSE = "Réponds à cette question pour continuer."
+
+
+def bloque(at, message=MESSAGE_REPONSE):
+    """« Suivant » (ou « Lancer le quiz ») grisé, pas de « Passer », message sous le bouton."""
+    suivant = next(b for b in at.button if b.label.startswith(("Suivant", "Lancer le quiz")))
+    assert suivant.disabled
+    assert not any(b.label == "Passer" for b in at.button)
+    assert any(message in m.value for m in at.info)
+    return True
+
+
+def debloque(at):
+    suivant = next(b for b in at.button if b.label.startswith(("Suivant", "Lancer le quiz")))
+    assert not suivant.disabled and not at.info
+    return True
+
+
+def test_etape_pseudo_obligatoire():
+    at = presentation_a_l_etape("pseudo")
+    assert bloque(at, "Choisis un pseudo pour continuer.")
+    at.text_input[0].set_value("   ").run()
+    assert bloque(at, "Choisis un pseudo pour continuer.")
+    at.text_input[0].set_value("Etoile42").run()
+    assert debloque(at)
+    cliquer(at, "Suivant")
+    assert at.session_state["etape"] == "age"
+
+
+def test_etape_age_obligatoire():
+    at = presentation_a_l_etape("age")
+    assert at.selectbox[0].value is None
+    assert bloque(at, "Choisis ton âge pour continuer.")
+    at.selectbox[0].set_value("18 ans").run()
+    assert debloque(at)
+    cliquer(at, "Suivant")
+    assert at.session_state["etape"] == "situation"
+
+
+def test_etape_situation_obligatoire_avec_precision_et_autre():
+    at = presentation_a_l_etape("situation")
+    assert at.selectbox[0].value is None and bloque(at)
+    at.selectbox[0].set_value("Études supérieures").run()
+    assert at.selectbox[1].value is None and bloque(at)  # catégorie seule : pas assez
+    at.selectbox[1].set_value("BTS").run()
+    assert bloque(at)  # la précision est obligatoire dès qu'elle s'affiche
+    liste(at, "Ta spécialité de BTS").set_value("Autre").run()
+    assert bloque(at)  # « Autre » sans texte
+    at.text_input[0].set_value("   ").run()
+    assert bloque(at)
+    at.text_input[0].set_value("Métiers de l'eau").run()
+    assert debloque(at)
+    cliquer(at, "Suivant")
+    assert at.session_state["etape"] == "diplomes"
+
+
+def test_etape_specialites_obligatoire():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.session_state["profil"] = {"categorie": "Lycée général", "situation": "Terminale générale"}
+    at.session_state["etape"] = "specialites"
+    at.run()
+    assert at.multiselect[0].label.startswith("Tes spécialités") and bloque(at)
+    at.multiselect[0].set_value(["Mathématiques"]).run()
+    assert debloque(at)
+    cliquer(at, "Suivant")
+    assert at.session_state["etape"] == "diplomes"
+
+
+def test_etape_diplomes_obligatoire_avec_precisions():
+    at = presentation_a_l_etape("diplomes")
+    assert bloque(at)
+    at.multiselect[0].set_value(["Diplôme d'école (ingénieurs, commerce…)"]).run()
+    assert bloque(at)  # type d'école pas choisi
+    liste(at, "Ton école").set_value("École d'ingénieurs").run()
+    assert bloque(at)  # spécialité pas choisie
+    liste(at, "Ta spécialité (école d'ingénieurs)").set_value("Mécanique").run()
+    assert debloque(at)
+    at.multiselect[0].set_value(["Diplôme d'école (ingénieurs, commerce…)", "Bac général"]).run()
+    assert bloque(at)  # spécialités du bac pas cochées
+    next(m for m in at.multiselect if m.label.startswith("Tes spécialités de terminale")).set_value(["Arts"]).run()
+    assert debloque(at)
+    cliquer(at, "Suivant")
+    assert at.session_state["etape"] == "objectif"
+
+
+def test_etape_objectif_obligatoire():
+    at = presentation_a_l_etape("objectif")
+    assert at.session_state["profil"].get("objectif") is None and bloque(at)
+    assert not any(b.proto.type == "primary" for b in boutons_objectif(at))  # rien de choisi au départ
+    cliquer(at, "Me réorienter")
+    assert debloque(at)
+    cliquer(at, "Lancer le quiz")
+    assert at.session_state["ecran"] == "quiz"
+
+
+def test_en_emploi_le_secteur_apparait_et_est_obligatoire():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("En emploi").run()
+    secteur = liste(at, "Dans quel secteur travailles-tu ?")  # juste sous la situation
+    assert [s.label for s in at.selectbox] == ["Ta situation actuelle", "Dans quel secteur travailles-tu ?"]
+    assert secteur.options == ["Commerce / vente", "Industrie", "BTP", "Santé / social", "Informatique / numérique",
+                               "Banque / finance / assurance", "Éducation / formation", "Hôtellerie / restauration",
+                               "Transport / logistique", "Fonction publique", "Agriculture / environnement",
+                               "Arts / culture / communication", "Autre"]
+    assert bloque(at)
+    secteur.set_value("BTP").run()
+    assert debloque(at)
+    cliquer(at, "Suivant")
+    assert at.session_state["etape"] == "diplomes"
+    assert at.session_state["diplome_detail"]["en_cours"]["precision"] == "BTP"
+
+
+OBJECTIFS_ATTENDUS = ["Première orientation", "Me réorienter", "Reprendre des études", "Je ne sais pas encore"]
+OBJECTIFS_SUPPRIMES = ["Me spécialiser", "Trouver une formation en alternance"]
+
+
+def boutons_objectif(at):
+    return [b for b in at.button if b.label in OBJECTIFS_ATTENDUS]
+
+
+def test_objectif_en_deux_colonnes_clic_colonne_de_droite():
+    at = presentation_a_l_etape("objectif")
+    assert not at.radio  # plus de st.radio : un bouton par proposition
+    colonnes = [c for c in at.columns if any(b.label in OBJECTIFS_ATTENDUS for b in c.button)]
+    assert len(colonnes) == 2
+    gauche, droite = ([b.label for b in c.button] for c in colonnes)
+    assert gauche == OBJECTIFS_ATTENDUS[:2] and droite == OBJECTIFS_ATTENDUS[2:]  # 2 à gauche, 2 à droite
+    assert not any(b.label in OBJECTIFS_SUPPRIMES for b in at.button)
+    assert bloque(at)
+    next(b for b in colonnes[1].button if b.label == "Reprendre des études").click().run()
+    assert at.session_state["profil"]["objectif"] == "Reprendre des études"  # même clé, même valeur
+    choisis = [b.label for b in boutons_objectif(at) if b.proto.type == "primary"]
+    assert choisis == ["Reprendre des études"]  # état « sélectionné » visible
+    assert debloque(at)
+    cliquer(at, "Je ne sais pas encore")  # choix unique : remplace le précédent
+    assert at.session_state["profil"]["objectif"] == "Je ne sais pas encore"
+    assert [b.label for b in boutons_objectif(at) if b.proto.type == "primary"] == ["Je ne sais pas encore"]
+    cliquer(at, "Lancer le quiz")
+    assert at.session_state["ecran"] == "quiz"
+    assert at.session_state["profil"]["objectif"] == "Je ne sais pas encore"
+
+
+def test_ancien_objectif_supprime_n_est_plus_accepte():
+    """Un profil gardé en session avec un objectif supprimé ne débloque plus « Suivant »."""
+    at = presentation_a_l_etape("objectif")
+    at.session_state["profil"]["objectif"] = "Me spécialiser"
+    at.run()
+    assert bloque(at)
+    assert not any(b.proto.type == "primary" for b in boutons_objectif(at))

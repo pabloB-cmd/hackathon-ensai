@@ -12,7 +12,7 @@ from engine.precisions import (
 from engine.score_metiers import POIDS_CONTINUITE, classer, criteres_metier
 
 DEJA_PRECISES_SITUATIONS = {"6e", "5e", "4e", "3e", "Seconde générale et technologique", "Première générale",
-                            "Terminale générale", "En emploi", "Sans activité",
+                            "Terminale générale", "Sans activité",
                             "En recherche d'emploi ou de formation"}
 DEJA_PRECIS_DIPLOMES = {"Aucun diplôme", "Brevet (DNB)", "DAEU (diplôme d'accès aux études universitaires)",
                         "Autre diplôme reconnu par l'État"}
@@ -134,7 +134,7 @@ def test_formations_suivies_reorientation_et_autre():
     detail = {"en_cours": {"type": "BUT", "precision": "Informatique"},
               "obtenus": {"BTS": {"precision": AUTRE, "autre": "Robotique"}}}
     assert formations_suivies(detail, "Me réorienter") == []  # on ne pousse pas vers ce qu'on quitte
-    assert len(formations_suivies(detail, "Me spécialiser")) == 1
+    assert len(formations_suivies(detail, "Première orientation")) == 1
     assert formations_suivies(None) == []
 
 
@@ -158,3 +158,14 @@ def test_classer_met_devant_les_metiers_dans_la_continuite():
     resultat = classer(metiers, {}, {}, {}, {}, par_metier, suivies=[("Continuité", {"2"})])
     assert [m["id_metier"] for m in resultat] == ["b", "a"]
     assert resultat[0]["pourquoi"] == "Continuité"
+
+
+def test_secteur_en_emploi():
+    spec = precision_situation("En emploi")
+    assert spec["label"] == "Dans quel secteur travailles-tu ?"
+    assert len(spec["options"]) == 12 and options_affichees(spec)[-1] == AUTRE
+    assert spec["source"].startswith("HYPOTHÈSE")
+    reponse = {"type": "En emploi", "precision": "BTP"}
+    assert nettoyer_detail({"en_cours": reponse}, "En emploi", [])["en_cours"] == {
+        "type": "En emploi", "precision": "BTP", "autre": ""}
+    assert formations_suivies({"en_cours": reponse}) == []  # un secteur n'est pas une formation
