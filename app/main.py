@@ -201,8 +201,23 @@ def page_diplomes():
 
 
 def page_objectif():
-    champ(st.radio, "objectif", "Ce que tu cherches", options=OBJECTIFS, index=None)
-    return reponse_valide(OBJECTIF, st.session_state["profil"])
+    """Choix unique en 2 colonnes (st.radio ne se répartit pas en colonnes) : un bouton par proposition.
+
+    Même clé (profil["objectif"]) et mêmes valeurs qu'avant ; la proposition choisie est en couleur.
+    """
+    profil = st.session_state["profil"]
+    st.markdown('<p class="question-objectif">Ce que tu cherches</p>', unsafe_allow_html=True)
+    moitie = (len(OBJECTIFS) + 1) // 2
+    with st.container(key="choix_objectif"):
+        for colonne, options in zip(st.columns(2, gap="large"), [OBJECTIFS[:moitie], OBJECTIFS[moitie:]]):
+            for option in options:
+                choisi = profil.get("objectif") == option
+                if colonne.button(option, key=f"objectif_{OBJECTIFS.index(option)}", use_container_width=True,
+                                  type="primary" if choisi else "secondary",
+                                  icon=":material/check_circle:" if choisi else None):
+                    profil["objectif"] = option
+                    st.rerun()
+    return reponse_valide(OBJECTIF, profil)
 
 
 PAGES = {

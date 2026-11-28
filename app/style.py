@@ -185,6 +185,21 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
 [data-testid="stMarkdownContainer"] p.texte-carte-quiz { font-family: 'Bricolage Grotesque', Inter, sans-serif;
     font-size: 1.75rem !important; font-weight: 700; line-height: 1.25; margin: 0; color: var(--texte); letter-spacing: -0.015em; }
 
+/* --- Quiz de présentation : « Ce que tu cherches » en 2 colonnes de grandes propositions --- */
+.question-objectif { font-weight: 600; margin: 0 0 8px 0; }
+.st-key-choix_objectif [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 14px; }
+.st-key-choix_objectif .stButton > button {
+    min-height: 56px; padding: 14px 18px; justify-content: flex-start; text-align: left;
+    border-radius: 14px; border: 2px solid var(--bord); background: var(--surface); color: var(--texte);
+    box-shadow: none;
+}
+.st-key-choix_objectif .stButton > button p { font-size: 1.2rem !important; font-weight: 600; text-align: left; }
+.st-key-choix_objectif .stButton > button:hover { border-color: var(--primaire); }
+.st-key-choix_objectif .stButton > button[kind="primary"] {
+    border-color: var(--primaire); background: var(--primaire-doux); color: var(--primaire-texte);
+    box-shadow: 0 0 0 3px rgba(91, 91, 240, 0.18);
+}
+
 /* --- Accueil : bandeau --- */
 .st-key-hero {
     position: relative; overflow: hidden; background: var(--degrade-hero);

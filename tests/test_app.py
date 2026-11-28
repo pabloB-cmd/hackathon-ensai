@@ -170,7 +170,7 @@ def test_quiz_de_presentation_sans_passer_parcours_minimal():
     cliquer(at, "Suivant")
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")
-    at.radio[0].set_value("Je ne sais pas encore").run()
+    cliquer(at, "Je ne sais pas encore")
     assert not any(b.label == "Passer" for b in at.button)
     cliquer(at, "Lancer le quiz")
     assert not at.exception and at.session_state["ecran"] == "quiz"
@@ -239,7 +239,7 @@ def test_quiz_de_presentation_rempli_avec_specialites():
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")
     # 6. objectif puis lancement
-    at.radio[0].set_value("Première orientation").run()
+    cliquer(at, "Première orientation")
     cliquer(at, "← Précédent")
     assert at.multiselect[0].value == ["Brevet (DNB)"]  # réponse gardée
     cliquer(at, "Suivant")
@@ -459,7 +459,7 @@ def test_precisions_des_diplomes_obtenus_puis_lancement():
     at.multiselect[0].set_value(["Bac général", ecole]).run()
     assert all(s.label != "Ta spécialité de BTS" for s in at.selectbox)
     cliquer(at, "Suivant")
-    at.radio[0].set_value("Me spécialiser").run()
+    cliquer(at, "Me spécialiser")
     cliquer(at, "Lancer le quiz")
     assert not at.exception and at.session_state["ecran"] == "quiz"
     assert at.session_state["diplome_detail"]["obtenus"] == {
@@ -602,8 +602,9 @@ def test_etape_diplomes_obligatoire_avec_precisions():
 
 def test_etape_objectif_obligatoire():
     at = presentation_a_l_etape("objectif")
-    assert at.radio[0].value is None and bloque(at)
-    at.radio[0].set_value("Me réorienter").run()
+    assert at.session_state["profil"].get("objectif") is None and bloque(at)
+    assert not any(b.proto.type == "primary" for b in boutons_objectif(at))  # rien de choisi au départ
+    cliquer(at, "Me réorienter")
     assert debloque(at)
     cliquer(at, "Lancer le quiz")
     assert at.session_state["ecran"] == "quiz"
@@ -624,3 +625,32 @@ def test_en_emploi_le_secteur_apparait_et_est_obligatoire():
     cliquer(at, "Suivant")
     assert at.session_state["etape"] == "diplomes"
     assert at.session_state["diplome_detail"]["en_cours"]["precision"] == "BTP"
+
+
+OBJECTIFS_ATTENDUS = ["Première orientation", "Me réorienter", "Me spécialiser", "Reprendre des études",
+                      "Trouver une formation en alternance", "Je ne sais pas encore"]
+
+
+def boutons_objectif(at):
+    return [b for b in at.button if b.label in OBJECTIFS_ATTENDUS]
+
+
+def test_objectif_en_deux_colonnes_clic_colonne_de_droite():
+    at = presentation_a_l_etape("objectif")
+    assert not at.radio  # plus de st.radio : un bouton par proposition
+    colonnes = [c for c in at.columns if any(b.label in OBJECTIFS_ATTENDUS for b in c.button)]
+    assert len(colonnes) == 2
+    gauche, droite = ([b.label for b in c.button] for c in colonnes)
+    assert gauche == OBJECTIFS_ATTENDUS[:3] and droite == OBJECTIFS_ATTENDUS[3:]
+    assert bloque(at)
+    next(b for b in colonnes[1].button if b.label == "Reprendre des études").click().run()
+    assert at.session_state["profil"]["objectif"] == "Reprendre des études"  # même clé, même valeur
+    choisis = [b.label for b in boutons_objectif(at) if b.proto.type == "primary"]
+    assert choisis == ["Reprendre des études"]  # état « sélectionné » visible
+    assert debloque(at)
+    cliquer(at, "Trouver une formation en alternance")  # choix unique : remplace le précédent
+    assert at.session_state["profil"]["objectif"] == "Trouver une formation en alternance"
+    assert [b.label for b in boutons_objectif(at) if b.proto.type == "primary"] == ["Trouver une formation en alternance"]
+    cliquer(at, "Lancer le quiz")
+    assert at.session_state["ecran"] == "quiz"
+    assert at.session_state["profil"]["objectif"] == "Trouver une formation en alternance"
