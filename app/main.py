@@ -19,6 +19,10 @@ from app.barre_laterale import afficher_barre_laterale, menu_verrouille  # noqa:
 from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
 from app.parcours import ecran_fiche_metier, ecran_formation, ecran_metiers  # noqa: E402
+from app.precisions import (  # noqa: E402
+    afficher_precision_situation, afficher_precisions_diplomes, effacer_precisions, finaliser_precisions,
+    oublier_precisions,
+)
 from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
 from app.style import appliquer_style, carte, echapper, emoji_domaine  # noqa: E402
 from engine.colonnes import A_COMPLETER  # noqa: E402
@@ -102,6 +106,7 @@ def recommencer():
     for cle in [c for c in st.session_state if c.startswith(("nb_metiers_", "nb_formations_"))]:
         del st.session_state[cle]
     effacer_reponses_questionnaires()
+    effacer_precisions()
     st.rerun()
 
 
@@ -175,6 +180,7 @@ def page_situation():
             if situation != avant_situation:
                 oublier("specialites")
     st.caption(SOURCE_REFERENTIELS)
+    afficher_precision_situation(profil.get("situation"))
     return True
 
 
@@ -193,6 +199,7 @@ def page_diplomes():
     if AUCUN_DIPLOME in diplomes and len(diplomes) > 1:
         st.warning(f"« {AUCUN_DIPLOME} » ne va pas avec un autre diplôme : on gardera les autres.")
     st.caption("Plusieurs choix possibles. " + SOURCE_REFERENTIELS)
+    afficher_precisions_diplomes(diplomes)
     return True
 
 
@@ -209,6 +216,7 @@ PAGES = {
 
 def lancer_quiz():
     st.session_state["profil"] = nettoyer_profil(st.session_state["profil"], ref_situations(), ref_diplomes())
+    finaliser_precisions(st.session_state["profil"])
     st.session_state["presentation_finie"] = True
     aller_a("quiz")
 
@@ -243,6 +251,7 @@ def ecran_presentation():
     suivante = etape_suivante(etape, situation)
     if etape not in ETAPES_OBLIGATOIRES and col_passer.button("Passer", use_container_width=True):
         oublier(*CHAMPS_ETAPES[etape])
+        oublier_precisions(etape)
         suivante = etape_suivante(etape, profil.get("situation"))
         if suivante is None:
             lancer_quiz()
