@@ -187,9 +187,9 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
 
 /* --- Quiz de présentation : « Ce que tu cherches » en 2 colonnes de grandes propositions --- */
 .question-objectif { font-weight: 600; margin: 0 0 8px 0; }
-.st-key-choix_objectif [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 14px; }
+.st-key-choix_objectif [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 18px; }
 .st-key-choix_objectif .stButton > button {
-    min-height: 56px; padding: 14px 18px; justify-content: flex-start; text-align: left;
+    min-height: 88px; padding: 20px 22px; justify-content: flex-start; text-align: left;
     border-radius: 14px; border: 2px solid var(--bord); background: var(--surface); color: var(--texte);
     box-shadow: none;
 }

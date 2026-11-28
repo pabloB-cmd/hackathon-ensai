@@ -54,9 +54,7 @@ AGES = ["Moins de 15 ans"] + [f"{a} ans" for a in range(15, 26)] + ["Plus de 25 
 OBJECTIFS = [
     "Première orientation",
     "Me réorienter",
-    "Me spécialiser",
     "Reprendre des études",
-    "Trouver une formation en alternance",
     "Je ne sais pas encore",
 ]
 AUCUN_DIPLOME = "Aucun diplôme"

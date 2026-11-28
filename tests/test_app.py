@@ -459,7 +459,7 @@ def test_precisions_des_diplomes_obtenus_puis_lancement():
     at.multiselect[0].set_value(["Bac général", ecole]).run()
     assert all(s.label != "Ta spécialité de BTS" for s in at.selectbox)
     cliquer(at, "Suivant")
-    cliquer(at, "Me spécialiser")
+    cliquer(at, "Reprendre des études")
     cliquer(at, "Lancer le quiz")
     assert not at.exception and at.session_state["ecran"] == "quiz"
     assert at.session_state["diplome_detail"]["obtenus"] == {
@@ -627,8 +627,8 @@ def test_en_emploi_le_secteur_apparait_et_est_obligatoire():
     assert at.session_state["diplome_detail"]["en_cours"]["precision"] == "BTP"
 
 
-OBJECTIFS_ATTENDUS = ["Première orientation", "Me réorienter", "Me spécialiser", "Reprendre des études",
-                      "Trouver une formation en alternance", "Je ne sais pas encore"]
+OBJECTIFS_ATTENDUS = ["Première orientation", "Me réorienter", "Reprendre des études", "Je ne sais pas encore"]
+OBJECTIFS_SUPPRIMES = ["Me spécialiser", "Trouver une formation en alternance"]
 
 
 def boutons_objectif(at):
@@ -641,16 +641,26 @@ def test_objectif_en_deux_colonnes_clic_colonne_de_droite():
     colonnes = [c for c in at.columns if any(b.label in OBJECTIFS_ATTENDUS for b in c.button)]
     assert len(colonnes) == 2
     gauche, droite = ([b.label for b in c.button] for c in colonnes)
-    assert gauche == OBJECTIFS_ATTENDUS[:3] and droite == OBJECTIFS_ATTENDUS[3:]
+    assert gauche == OBJECTIFS_ATTENDUS[:2] and droite == OBJECTIFS_ATTENDUS[2:]  # 2 à gauche, 2 à droite
+    assert not any(b.label in OBJECTIFS_SUPPRIMES for b in at.button)
     assert bloque(at)
     next(b for b in colonnes[1].button if b.label == "Reprendre des études").click().run()
     assert at.session_state["profil"]["objectif"] == "Reprendre des études"  # même clé, même valeur
     choisis = [b.label for b in boutons_objectif(at) if b.proto.type == "primary"]
     assert choisis == ["Reprendre des études"]  # état « sélectionné » visible
     assert debloque(at)
-    cliquer(at, "Trouver une formation en alternance")  # choix unique : remplace le précédent
-    assert at.session_state["profil"]["objectif"] == "Trouver une formation en alternance"
-    assert [b.label for b in boutons_objectif(at) if b.proto.type == "primary"] == ["Trouver une formation en alternance"]
+    cliquer(at, "Je ne sais pas encore")  # choix unique : remplace le précédent
+    assert at.session_state["profil"]["objectif"] == "Je ne sais pas encore"
+    assert [b.label for b in boutons_objectif(at) if b.proto.type == "primary"] == ["Je ne sais pas encore"]
     cliquer(at, "Lancer le quiz")
     assert at.session_state["ecran"] == "quiz"
-    assert at.session_state["profil"]["objectif"] == "Trouver une formation en alternance"
+    assert at.session_state["profil"]["objectif"] == "Je ne sais pas encore"
+
+
+def test_ancien_objectif_supprime_n_est_plus_accepte():
+    """Un profil gardé en session avec un objectif supprimé ne débloque plus « Suivant »."""
+    at = presentation_a_l_etape("objectif")
+    at.session_state["profil"]["objectif"] = "Me spécialiser"
+    at.run()
+    assert bloque(at)
+    assert not any(b.proto.type == "primary" for b in boutons_objectif(at))

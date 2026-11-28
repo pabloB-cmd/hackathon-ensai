@@ -134,7 +134,7 @@ def test_formations_suivies_reorientation_et_autre():
     detail = {"en_cours": {"type": "BUT", "precision": "Informatique"},
               "obtenus": {"BTS": {"precision": AUTRE, "autre": "Robotique"}}}
     assert formations_suivies(detail, "Me réorienter") == []  # on ne pousse pas vers ce qu'on quitte
-    assert len(formations_suivies(detail, "Me spécialiser")) == 1
+    assert len(formations_suivies(detail, "Première orientation")) == 1
     assert formations_suivies(None) == []
 
 
