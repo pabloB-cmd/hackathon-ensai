@@ -213,7 +213,8 @@ body[data-swipe-pret="oui"] .st-key-carte_quiz { display: none !important; }
 .st-key-swipe_oui button { border-color: #2F9E5F; }
 .st-key-swipe_non button:hover { background: #FDECEA; color: #B42318; }
 .st-key-swipe_oui button:hover { background: #E3F7EC; color: #17693F; }
-.st-key-swipe_passe { display: flex; justify-content: center; }
+.st-key-swipe_passe { width: 100% !important; display: flex !important; justify-content: center; }
+.st-key-swipe_passe .stButton { display: flex; justify-content: center; width: 100%; }
 .st-key-swipe_passe button p { font-size: 0.95rem !important; color: var(--texte-doux); }
 
 /* --- Accueil : bandeau --- */
