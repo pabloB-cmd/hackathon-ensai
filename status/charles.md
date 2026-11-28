@@ -29,3 +29,53 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - **Pablo** : valider le pseudo obligatoire (tes fichiers `app/main.py`, `engine/demarrage.py`).
 - **Pablo** : intégrer `liens_questionnaire_formations.csv` et `metiers_onisep.formations_parcoursup` dans `formations_proches.py` (message envoyé) ; brancher `engine/metiers.py` dans les pages ; afficher `message_*()` si non `None`, et `st.caption(source_metiers())`. Les clés `st.session_state` sont celles des questionnaires de main.
 - **Équipe** : les poids des liens questionnaire → métiers/formations sont des HYPOTHÈSES à valider (ex. public +3 si le coût est un frein).
+
+## Nuit du 28/11 — quiz de cartes en swipe (travail autonome)
+
+### Ce qui marche (vérifié)
+- `app/swipe.py` : composant maison `st.components.v2` (HTML/CSS/JS inline, aucune ressource externe). Carte qui suit le
+  geste (événements « pointer » : souris et doigt), penche (8° max), bandeau vert « J'aime 👍 » à droite, rouge
+  « Pas pour moi 👎 » à gauche ; au-delà de 30 % de la largeur, la carte sort de l'écran et envoie `{id, choix}` ;
+  en dessous, elle revient au centre. Flèches ← / → du clavier.
+- `ecran_quiz()` : 2 gros boutons 👎 / 👍 (côte à côte, aussi sur mobile) puis « ⏭ Je ne sais pas » discret.
+  Enregistrement inchangé : `st.session_state["reponses"][id] = "oui" / "non" / "passe"`, même `ordre_cartes`,
+  même progression « X / 100 cartes », même « Voir mes résultats ». Moteur de Pablo non modifié.
+- Secours : la carte texte Streamlit reste dans la page et n'est masquée que si le composant s'est signalé chargé
+  (`data-swipe-pret` sur `<body>`) ; les boutons marchent toujours.
+- pytest : 340 réussis, 7 ignorés (`tests/test_swipe.py` + 2 tests d'écran : 3 boutons, ordre, progression).
+- Navigateur (serveur relancé, Chrome sans affichage, gestes simulés par événements « pointer ») :
+  ordinateur 1280 px (souris) et mobile 390 px (tactile) — petit glissement → retour au centre ; 45 % à droite → oui,
+  carte suivante, « 1 / 100 » ; 45 % à gauche → non ; flèches → et ← ; bouton 👍 ; « Je ne sais pas ». Page de
+  résultats : la carte swipée à droite apparaît dans « Tu as aimé », pas celle swipée à gauche. Mode clair et sombre,
+  police Bricolage Grotesque. Secours : sans le signal du composant, la carte texte réapparaît et 👎 fait avancer.
+
+### Pas vérifié
+- Sur un vrai téléphone (doigt réel, défilement vertical de la page pendant un swipe) : seulement simulé.
+- Une vraie panne du composant (JS qui plante) : seul le mécanisme de secours a été testé (attribut retiré à la main).
+- Les lecteurs d'écran (la carte a un `aria-label`, mais rien n'a été testé avec un lecteur).
+
+### Décisions prises seul
+- `st.components.v2` (intégré à Streamlit 1.67) plutôt que l'ancien v1 : pas de fichier à servir, pas de build.
+- Une instance de composant par carte (`key=swipe_<id>`) : chaque carte repart propre ; l'écouteur clavier est retiré
+  à la fermeture.
+- Garde contre les doubles réponses : `enregistrer_reponse` refuse une carte déjà répondue ; un message du composant
+  qui parle d'une autre carte est ignoré.
+- Bouton 👎 à gauche et 👍 à droite (même sens que le swipe) ; libellés des boutons inchangés (les tests de Pablo
+  cliquent dessus).
+- Le swipe n'a que 2 sens ; « passe » seulement par son bouton.
+- **Pas de fusion de `main`** : `git merge-tree` annonce un conflit dans `tests/test_app.py` avec le code de Pablo ;
+  tu avais demandé de voir les conflits avant de les résoudre.
+- **Travail dans un worktree séparé** (`../hackathon-ensai-swipe`) : vers 04:07, le dossier principal a été basculé
+  sur `main` par quelqu'un ou un autre outil (commits « messs » et « mm » poussés sur `main`, dont
+  `data/raw/fr-esr-parcoursup.csv` normalement ignoré). Je n'ai rien changé à `main`.
+- Serveur http://localhost:8502 relancé depuis le worktree (ta branche à jour).
+
+### À tester demain matin
+1. Ouvre http://localhost:8502 sur ordinateur : swipe à la souris, flèches ←/→, boutons.
+2. Sur ton téléphone (même Wi-Fi : http://<IP du PC>:8502) : swipe au doigt, et vérifie que la page défile encore
+   verticalement.
+3. Regarde si tu veux fusionner `main` dans ta branche : conflit à résoudre dans `tests/test_app.py` (je peux le faire
+   avec toi).
+4. Le dossier principal `hackathon-ensai` est sur `main` (pas sur ta branche) : `git checkout feature/charles-donnees`
+   là-bas, ou supprime le worktree (`git worktree remove ../hackathon-ensai-swipe`) une fois le travail récupéré.
+5. Signaler à Pablo : `data/raw/fr-esr-parcoursup.csv` a été commité dans `main` (commit « messs »).
