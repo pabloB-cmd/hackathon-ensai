@@ -124,3 +124,40 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Pablo : relire les changements de `app/qcm.py`.
   - `general.OBJECTIF` et la doc de `general.py` / `commun.py` disent encore « facultatif » ; je retire ce mot à l'affichage seulement, sans toucher à engine/.
   - « Quelles matières trouves-tu difficiles ? » est maintenant obligatoire, mais n'a pas d'option « Aucune » : à ajouter de son côté s'il le juge utile.
+
+## 28/11 — un seul questionnaire continu (présentation + QCM), cartes partout, sans phrases d'aide
+### Fait
+- **Fusion** : la présentation et le QCM « Quelques questions sur toi » forment un seul questionnaire.
+  - Même titre « 🧭 Quiz de présentation », une seule barre « Question X / N » (14 questions, 15 avec les spécialités).
+  - Un seul bouton « Suivant → » : plus de « Continuer → », plus d'intro du QCM. Après la dernière question, on arrive directement au swipe.
+  - En interne, le QCM reste l'écran `"qcm"` de Pablo, mais il est affiché comme la suite de la même page. « ← Précédent » depuis sa 1re question revient à « Ce que tu cherches ».
+- **Clés session_state et valeurs inchangées** : `profil["age"/"categorie"/"situation"/"specialites"/"diplomes"/"objectif"]` et les 9 clés du QCM. Le score n'est pas modifié.
+- **Phrases d'aide supprimées** :
+  - sous le pseudo ;
+  - « Listes officielles… » ;
+  - les sources sous les listes de précision (elles restent dans engine/precisions.py) ;
+  - « Liste officielle des 13 spécialités… » et « Plusieurs choix possibles… » ;
+  - « Tes réponses restent sur ton appareil… » ;
+  - l'intro du QCM, les 9 « 💡 Pourquoi on te demande ça ? » et « On ne demande jamais… ».
+  - Gardés : le message sous le bouton grisé, l'erreur de pseudo et l'avertissement « Aucun diplôme ».
+- **Mise en forme**
+  - Titres de questions en Lora (OFL, `app/static/fonts/lora.woff2` et `OFL-lora.txt`), 1,5rem, bleu encre ; réponses en Atkinson, 1rem.
+  - Toutes les questions à choix utilisent `app/choix_cartes.py` : âge, catégorie de situation, spécialités (2 colonnes imposées, maximum 2 ou 3), objectif, et les 9 questions du QCM.
+  - Gardés en liste avec recherche : « Précise » de la situation, les précisions de formation et les diplômes (choix de Charles).
+  - Les cartes ont une hauteur automatique, sans troncature ni « … », avec 12 px d'écart. Une réponse de plus de 45 caractères fait passer la question en 1 colonne : c'est le cas de « As-tu besoin de gagner ta vie rapidement ? ».
+- **Fichiers de Pablo** (modifications minimales, rien de renommé) :
+  - `app/main.py` : en-tête et pied communs, cartes, phrases retirées. Constantes devenues inutiles mais gardées : `MESSAGE_CONFIDENTIALITE`, `SOURCE_REFERENTIELS`.
+  - `app/qcm.py` : numérotation continue, cartes pour toutes les questions du QCM (`QUESTIONS_EN_CARTES` = toutes), phrases retirées. Le bloc « Lieu » est inchangé.
+  - `engine/` : aucun changement.
+- **Mes fichiers** : `app/questionnaire_continu.py` (nouveau : titre, barre, titre de question, pied), `app/choix_cartes.py`, `app/precisions.py`, `app/style.py`, `.streamlit/config.toml`.
+- **Tests**
+  - `tests/test_app.py`, `tests/test_parcours_general.py` (Pablo) et `tests/test_qcm_obligatoire.py` sont adaptés.
+  - « Continuer » et « Lancer le swipe » deviennent « Suivant ». Le texte de progression attendu « Question i / 9 » devient la numérotation continue.
+  - Les deux assertions qui vérifiaient l'affichage d'une source sous une liste vérifient maintenant son absence.
+  - Nouveaux tests : numérotation continue, aucune phrase d'aide, 1 colonne au-delà de 45 caractères, maximum de spécialités, choix multiple en cartes.
+  - pytest : 369 réussis, 7 ignorés.
+- **Navigateur**, après redémarrage complet : parcours complet en clair, en sombre et à 390 px. Chaque carte a été mesurée : aucune réponse coupée ni débordante. La question 15 se lit en entier, sur 2 lignes en mobile.
+### Reste
+- Palette sobre sur les autres pages et sur les fiches du swipe : toujours en attente de la validation de l'accueil.
+### Attendu des autres
+- Pablo : relire `app/main.py` et `app/qcm.py` (liste ci-dessus). `navigation.py` nomme encore l'écran `qcm` « Questions sur toi » (fichier non modifié).

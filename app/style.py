@@ -217,27 +217,37 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
 [data-testid="stMarkdownContainer"] p.texte-carte-quiz { font-family: var(--police-texte);
     font-size: 1.6rem !important; font-weight: 700; line-height: 1.3; margin: 0; color: var(--encre); }
 
-/* ============ Grandes cartes de choix en 2 colonnes ============
-   « Ce que tu cherches » (conteneur choix_objectif, app/main.py) et questions du QCM
-   (conteneurs choix_cartes_*, app/choix_cartes.py) : exactement la même mise en forme. */
-.question-objectif { font-weight: 700; margin: 0 0 8px 0; }
-.st-key-choix_objectif [data-testid="stColumn"] > [data-testid="stVerticalBlock"],
-[class*="st-key-choix_cartes_"] [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 18px; }
-.st-key-choix_objectif .stButton > button, [class*="st-key-choix_cartes_"] .stButton > button {
-    min-height: 88px; height: 100%; padding: 20px 22px; justify-content: flex-start; text-align: left;
+/* ============ Questionnaire (présentation + QCM) : titres de questions et cartes de choix ============
+   Titres : Lora, bleu encre. Cartes (conteneurs choix_cartes_*, app/choix_cartes.py) : hauteur automatique,
+   texte jamais coupé ni remplacé par « … », 12 px entre les cartes, carte choisie en sable + bord encre. */
+[data-testid="stMarkdownContainer"] p.titre-question {
+    font-family: Lora, Georgia, serif; font-size: 1.5rem; font-weight: 600; line-height: 1.3;
+    color: var(--encre); margin: 0 0 14px 0;
+}
+[class*="st-key-choix_cartes_"] [data-testid="stHorizontalBlock"] { gap: 12px !important; }
+[class*="st-key-choix_cartes_"] [data-testid="stVerticalBlock"] { gap: 12px !important; }
+[class*="st-key-choix_cartes_"] .stButton > button {
+    height: auto !important; min-height: 48px; padding: 12px 16px; justify-content: flex-start; align-items: center;
+    text-align: left; white-space: normal !important; overflow: visible !important;
     border: 1px solid var(--trait); background: var(--fiche); color: var(--encre); box-shadow: none;
 }
-.st-key-choix_objectif .stButton > button p, [class*="st-key-choix_cartes_"] .stButton > button p {
-    font-size: 1.2rem !important; font-weight: 700; text-align: left; color: var(--encre); }
-.st-key-choix_objectif .stButton > button:hover, [class*="st-key-choix_cartes_"] .stButton > button:hover {
-    border-color: var(--encre); }
-.st-key-choix_objectif .stButton > button[kind="primary"], [class*="st-key-choix_cartes_"] .stButton > button[kind="primary"] {
-    background: var(--selection-fond) !important; color: var(--selection-texte) !important;
-    border: 2px solid var(--selection-bord) !important;
+[class*="st-key-choix_cartes_"] .stButton > button * {
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+    overflow-wrap: break-word; word-break: normal; -webkit-line-clamp: unset !important; max-height: none !important;
 }
-.st-key-choix_objectif .stButton > button[kind="primary"] p, [class*="st-key-choix_cartes_"] .stButton > button[kind="primary"] p,
-.st-key-choix_objectif .stButton > button[kind="primary"] span, [class*="st-key-choix_cartes_"] .stButton > button[kind="primary"] span {
-    color: var(--selection-texte) !important; }
+[class*="st-key-choix_cartes_"] .stButton > button [data-testid="stMarkdownContainer"] { min-width: 0; flex: 1 1 auto; }
+[class*="st-key-choix_cartes_"] .stButton > button p {
+    font-family: var(--police-texte); font-size: 1rem !important; font-weight: 600; line-height: 1.35;
+    text-align: left; color: var(--encre); margin: 0;
+}
+[class*="st-key-choix_cartes_"] .stButton > button:hover:not(:disabled) { border-color: var(--encre); }
+[class*="st-key-choix_cartes_"] .stButton > button:disabled { opacity: 0.5; }
+[class*="st-key-choix_cartes_"] .stButton > button[kind="primary"] {
+    background: var(--selection-fond) !important; color: var(--selection-texte) !important;
+    border: 1px solid var(--selection-bord) !important; box-shadow: inset 0 0 0 1px var(--selection-bord) !important;
+}
+[class*="st-key-choix_cartes_"] .stButton > button[kind="primary"] p,
+[class*="st-key-choix_cartes_"] .stButton > button[kind="primary"] span { color: var(--selection-texte) !important; }
 
 /* ============ Quiz de cartes : swipe (app/swipe.py) ============ */
 /* La carte texte de secours disparaît dès que le composant swipe a confirmé son chargement. */

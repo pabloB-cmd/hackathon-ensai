@@ -75,8 +75,7 @@ def _widgets(spec, reponse, cle):
                    reponse)
     else:
         _liste(spec["label"], options_affichees(spec), cle, reponse)
-    if spec.get("source"):
-        st.caption(spec["source"])
+    # Source de la liste (spec["source"]) : plus affichée sous la question, gardée dans engine/precisions.py.
 
 
 def afficher_precision_situation(situation) -> bool:

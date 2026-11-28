@@ -16,6 +16,8 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.accueil import ecran_accueil  # noqa: E402
+from app.choix_cartes import choix_cartes  # noqa: E402
+from app.questionnaire_continu import entete, pied, titre_etape, titre_question, total_questions  # noqa: E402
 from app.barre_laterale import afficher_barre_laterale  # noqa: E402
 from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
@@ -145,9 +147,7 @@ SOURCE_REFERENTIELS = ("Listes officielles (RÉEL, nomenclatures du ministère d
 
 def page_pseudo():
     pseudo = champ(st.text_input, "pseudo", "Pseudonyme", defaut="",
-                   max_chars=PSEUDO_MAX, placeholder="ex. Etoile42")
-    st.caption(f"Pas ton nom ni ton prénom : {PSEUDO_MAX} caractères au maximum, lettres et chiffres "
-               "seulement. Il sert juste à personnaliser l'affichage.")
+                   max_chars=PSEUDO_MAX, placeholder="ex. Etoile42", label_visibility="collapsed")
     erreur = valider_pseudo(pseudo) if (pseudo or "").strip() else None
     if erreur:
         st.error(erreur)
@@ -155,18 +155,16 @@ def page_pseudo():
 
 
 def page_age():
-    champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge")
+    choix_cartes("age", AGES, stockage=st.session_state["profil"], prefixe_boutons="w_profil_")  # cartes (Charles)
     return reponse_valide(AGE, st.session_state["profil"])
 
 
 def page_situation():
     profil = st.session_state["profil"]
     par_categorie = situations_par_categorie(ref_situations())
-    avant = profil.get("categorie")
-    categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
-                      index=None, placeholder="Choisis d'abord une catégorie…")
-    if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
-        oublier("situation", "specialites")
+    # nouvelle catégorie : la situation précise et les spécialités repartent de zéro (cartes : Charles)
+    categorie = choix_cartes("categorie", list(par_categorie), stockage=profil, prefixe_boutons="w_profil_",
+                             quand_change=lambda: oublier("situation", "specialites"))
     if categorie:
         options = par_categorie[categorie]
         if len(options) == 1:
@@ -178,7 +176,6 @@ def page_situation():
                               placeholder="Choisis dans la liste…")
             if situation != avant_situation:
                 oublier("specialites")
-    st.caption(SOURCE_REFERENTIELS)
     precision_ok = afficher_precision_situation(profil.get("situation"))
     return reponse_valide(SITUATION, profil) and precision_ok
 
@@ -186,39 +183,25 @@ def page_situation():
 def page_specialites():
     situation = st.session_state["profil"].get("situation")
     nb = nb_specialites_max(situation)
-    champ(st.multiselect, "specialites", f"Tes spécialités ({nb} au maximum)", defaut=[],
-          options=SPECIALITES, max_selections=nb, placeholder="Choisis dans la liste…")
-    st.caption("Liste officielle des 13 spécialités de la voie générale.")
+    choix_cartes("specialites", SPECIALITES, multiple=True, stockage=st.session_state["profil"],
+                 prefixe_boutons="w_profil_", max_choix=nb, colonnes=2)  # cartes 2 colonnes (Charles)
     return reponse_valide(SPECIALITES_ETAPE, st.session_state["profil"])
 
 
 def page_diplomes():
     diplomes = champ(st.multiselect, "diplomes", "Les diplômes que tu as déjà obtenus", defaut=[],
-                     options=list(ref_diplomes()["libelle"]), placeholder="Choisis dans la liste…")
+                     options=list(ref_diplomes()["libelle"]), placeholder="Choisis dans la liste…",
+                     label_visibility="collapsed")
     if AUCUN_DIPLOME in diplomes and len(diplomes) > 1:
         st.warning(f"« {AUCUN_DIPLOME} » ne va pas avec un autre diplôme : on gardera les autres.")
-    st.caption("Plusieurs choix possibles. " + SOURCE_REFERENTIELS)
     precisions_ok = afficher_precisions_diplomes(diplomes)
     return reponse_valide(DIPLOMES, st.session_state["profil"]) and precisions_ok
 
 
 def page_objectif():
-    """Choix unique en 2 colonnes (st.radio ne se répartit pas en colonnes) : un bouton par proposition.
-
-    Même clé (profil["objectif"]) et mêmes valeurs qu'avant ; la proposition choisie est en couleur.
-    """
+    """Grandes cartes (app/choix_cartes.py) : même clé (profil["objectif"]) et mêmes valeurs qu'avant."""
     profil = st.session_state["profil"]
-    st.markdown('<p class="question-objectif">Ce que tu cherches</p>', unsafe_allow_html=True)
-    moitie = (len(OBJECTIFS) + 1) // 2
-    with st.container(key="choix_objectif"):
-        for colonne, options in zip(st.columns(2, gap="large"), [OBJECTIFS[:moitie], OBJECTIFS[moitie:]]):
-            for option in options:
-                choisi = profil.get("objectif") == option
-                if colonne.button(option, key=f"objectif_{OBJECTIFS.index(option)}", use_container_width=True,
-                                  type="primary" if choisi else "secondary",
-                                  icon=":material/check_circle:" if choisi else None):
-                    profil["objectif"] = option
-                    st.rerun()
+    choix_cartes("objectif", OBJECTIFS, stockage=profil)
     return reponse_valide(OBJECTIF, profil)
 
 
@@ -247,37 +230,27 @@ def ecran_presentation():
     etape = st.session_state["etape"]
     if etape not in etapes(situation):  # ancienne valeur (ex. numéro) → première question
         etape = st.session_state["etape"] = PSEUDO
-    numero, total = numero_etape(etape, situation)
-    st.title("🧭 Quiz de présentation")
-    st.progress(numero / total, text=f"Question {numero} / {total} — {TITRES_ETAPES[etape]}")
+    # Un seul questionnaire continu avec le QCM (app/questionnaire_continu.py, Charles) : même titre,
+    # numérotation continue, pas de « Passer » (toutes les étapes sont obligatoires), pas d'écran intermédiaire.
+    numero, _ = numero_etape(etape, situation)
+    entete(numero, total_questions(situation))
 
     with carte("etape"):
+        titre_question(titre_etape(etape, situation))
         peut_continuer = PAGES[etape]()
     situation = profil.get("situation")  # a pu changer sur cette page
 
-    st.divider()
-    col_retour, col_passer, col_suivant = st.columns(3)
-    if col_retour.button("← Précédent", use_container_width=True):
+    precedent, suivant = pied(peut_continuer, message_etape(etape, profil))
+    if precedent:
         precedente = etape_precedente(etape, situation)
         if precedente is None:
             aller_a("accueil")
         aller_etape(precedente)
-    suivante = etape_suivante(etape, situation)
-    if etape not in ETAPES_OBLIGATOIRES and col_passer.button("Passer", use_container_width=True):
-        oublier(*CHAMPS_ETAPES[etape])
-        oublier_precisions(etape)
-        suivante = etape_suivante(etape, profil.get("situation"))
+    if suivant:
+        suivante = etape_suivante(etape, situation)
         if suivante is None:
-            lancer_quiz()
+            lancer_quiz()  # → suite du questionnaire (QCM), puis le swipe
         aller_etape(suivante)
-    libelle = "Suivant →" if suivante else "Continuer →"
-    if col_suivant.button(libelle, type="primary", use_container_width=True, disabled=not peut_continuer):
-        if suivante is None:
-            lancer_quiz()
-        aller_etape(suivante)
-    if not peut_continuer:
-        st.info(message_etape(etape, profil))
-    st.caption(MESSAGE_CONFIDENTIALITE)
 
 
 def ordre_du_quiz():

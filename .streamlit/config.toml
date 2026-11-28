@@ -24,6 +24,11 @@ url = "app/static/fonts/caveat.woff2"
 weight = "400 700"
 
 [[theme.fontFaces]]
+family = "Lora"
+url = "app/static/fonts/lora.woff2"
+weight = "400 700"
+
+[[theme.fontFaces]]
 family = "Atkinson Hyperlegible"
 url = "app/static/fonts/atkinson-hyperlegible-400.woff2"
 weight = 400
