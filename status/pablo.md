@@ -55,3 +55,37 @@
 - 137 tests OK, 8 en attente ; appli lancée sans erreur.
 - **Pour Charles** : `engine/metiers.py` lit encore `reponses_vers_centres.csv` et `liens_metier_centre.csv` (supprimés) : à adapter (les libellés de `metiers_onisep.centres_interet` correspondent 30/30 à `centres_interet.csv`). Tu peux réutiliser `engine/colonnes.py`.
 - **Pour l'équipe** : la table « réponse du questionnaire → centre d'intérêt » est à refaire ; sans elle, le classement par centres d'intérêt affiche « Information à compléter ».
+
+**27/11 — étape 10 (100 cartes, quiz arrêtable, menu verrouillé)**
+- Fait : quiz de 100 cartes, ordre mélangé par tours (chaque bloc de 6 cartes couvre les 6 types RIASEC, `ordre_cartes` dans `engine/profil.py`). Compteur « 12 / 100 » + barre de progression. Bouton « 📊 Voir mes résultats » toujours visible ; sous 10 cartes, « Résultats peu fiables… » (sans bloquer). Bouton « ← Continuer à swiper » sur les résultats, recalculés à chaque retour.
+- Barre latérale : 5 questionnaires + « Mes opportunités » 🔒 grisés tant que la présentation n'est pas finie ET moins de 10 cartes répondues (⏭ compte comme une réponse). `presentation_finie` dans `st.session_state`.
+- 145 tests OK (8 en attente, inchangés), appli lancée sans erreur.
+- Mise à jour : « ⏭ Je ne sais pas » pèse moins (constantes HYPOTHÈSE dans `engine/profil.py`) : 0,5 carte pour débloquer le menu (`cartes_comptees`) ; dans le score RIASEC, demi-réponse neutre (+0,5 carte vue, +0,25 👍). Sans aucun 👍, toujours aucune piste proposée. 149 tests OK.
+- **Pour Axel** : j'ai ajouté 80 cartes (id 21 à 100) dans `data/cartes.csv` (ton fichier) : 17 R/I/A/S, 16 E/C, 13 à 16 par domaine, phrases courtes « Tu… ». Les 20 premières sont inchangées. **À relire.**
+
+**27/11 — étape 7 (Métiers du domaine → Fiche métier → Formation)**
+- Fait : 3 écrans dans `app/parcours.py`. Métiers : grille de cartes (nom + 1 phrase), **tous** les métiers du domaine (sans questionnaire : ordre alphabétique ; les questionnaires ne font que réordonner), « 💡 Pourquoi on te propose ça ». Fiche : 3 chiffres (salaire Onisep, recrutements 2026 et part jugée difficile, BMO 2026, avec source), 3 puces « Ce que tu fais » tirées du texte Onisep, formations en cartes triées. Formation : type, durée, taux d'accès, tableau des établissements triés (proche d'abord, apprentissage…).
+- `engine/metiers.py` (Charles) : **ajouts seulement** (`metiers_du_domaine`, `fiche_metier`, `formations_du_metier`, `etablissements`, lecture de `liens_questionnaire_formations.csv`) ; `metiers_proches` inchangée, ses tests OK.
+- Nouveau `data/durees_filieres.csv` (HYPOTHÈSE) : **Axel, à vérifier**. Distance en km : non disponible (seulement le département).
+- 168 tests OK, appli lancée sans erreur.
+
+**27/11 — diagnostic « aucune formation par métier »**
+- Format des codes OK (texte, sans « .0 ») : les 490 métiers qui ont `formations_parcoursup` rempli trouvent tous au moins une formation. Les 648 autres (57 %) ont la colonne vide (surtout bac+5 et plus, concours, CAP).
+- Ajouté dans `engine/metiers.py` : `normaliser_code` (retire les espaces et un « .0 » final, des deux côtés), par précaution. Tests : 100 % des codes existent dans formations.csv et au moins 40 % des métiers ont une formation (HYPOTHÈSE de seuil ; 50 % impossible aujourd'hui). 170 tests OK.
+- **Pour Charles** : 648 métiers sans formation Parcoursup, et quelques domaines douteux (analyste SOC → sante, éducateur sportif → commerce_gestion, neurobiologiste → ingenierie_industrie).
+
+**28/11 — passage à `metiers.csv` (370 métiers) et 14 domaines**
+- Fait : tout le code lit `data/metiers.csv` (noms de colonnes dans `engine/colonnes.py`) ; `metiers_onisep.csv` et `data/LISEZMOI_DONNEES.md` supprimés (`git rm`). Accueil : les 14 domaines (emoji lu dans `domaines.csv`). Métiers d'un domaine : principal puis secondaires (« Touche aussi ce domaine »). Fiche métier : salaire, marché actuel, prévision fin d'études, types de formation, étiquetés « HYPOTHÈSE · source à compléter ».
+- `domaines.csv` (Axel, prévenu) : `batiment_btp` + `industrie_fabrication` remplacés par `batiment_industrie` + `artisanat_metiers_manuels` (RIASEC, description, métiers cités : HYPOTHÈSE) pour coller à `metiers.csv`.
+- `engine/metiers.py` et `engine/formations_proches.py` (Charles) adaptés : même méthode, colonnes lues via `colonnes.py`.
+- 169 tests OK, 7 en attente (lien métier → formations Parcoursup).
+- **Ce qui ne marche plus faute de données** : classement des métiers par centres d'intérêt et conditions de travail (105 + 28 lignes de `liens_questionnaire_metiers.csv`) ; formations Parcoursup précises d'un métier (`formationIds` = types génériques, pas des `cod_aff_form`) ; chiffres BMO 2026. Affiché « Information à compléter ».
+- **Pour Axel** : source de `metiers.csv` ; cartes, `bonus_profil.csv`, `mots_cles_domaines.csv` pour les 7 nouveaux domaines (ils ne peuvent pas encore sortir du quiz).
+- **Pour Charles** : table type de formation (`but_sd`…) → formations Parcoursup (Fili + libellé) ; `domaines` de `formations.csv` sur les 14 domaines.
+
+**28/11 (suite) — 14 domaines, score des métiers, établissements par type**
+- 14 domaines atteignables : `cartes.csv` (Axel, à relire) toujours 100 cartes et 16–17 par type ; 14 réaffectées + 16 réécrites (même type) → ≥ 4 cartes par domaine. Bonus « cartes » (`engine/profil.bonus_cartes`, ≤ +0,5, HYPOTHÈSE) : départage nature/ingénierie (même code RIE). Test : 👍 sur les cartes d'un domaine → il sort 1er, pour les 14.
+- `bonus_profil.csv` : 15 lignes pour les nouveaux domaines. `mots_cles_domaines.csv` (Axel, à relire) : 14 domaines. `formations.csv` (Charles) : seule la colonne `domaines` recalculée par `scripts/recalculer_domaines.py` (nouveau ; sans domaine : 4 347 → 2 935).
+- `data/types_formations.csv` + `engine/types_formations.py` : 95 types → formations (Fili + filière exacte + mots-clés, HYPOTHÈSE) ; 77 reliés, 18 sans équivalent Parcoursup (CAP, bac pro…). `formations_du_metier` (engine/metiers.py, Charles) s'en sert si `formations_parcoursup` est vide.
+- `engine/score_metiers.py` : score = profil swipe + intérêts + motivations (salaire, stabilité) + durée + alternance + département + pratique/théorie + métier cité. Écran « Métiers du domaine » : Top 10, 1 ligne « Pourquoi », « Voir plus ».
+- 200 tests OK, 7 ignorés ; appli lancée sans erreur.

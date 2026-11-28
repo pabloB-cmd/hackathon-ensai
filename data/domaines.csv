@@ -1,4 +1,3 @@
-
 id,nom,codes_riasec,emoji,description,metiers
 donnees_chiffres,"Données, Maths & Numérique",IC,💻,"Analyser des données, modéliser, programmer et automatiser pour comprendre ou prévoir des phénomènes.","Statisticien; Data scientist; Actuaire; Développeur"
 sante,"Santé & Sciences du Vivant",SIR,🩺,"Soigner, diagnostiquer et accompagner des patients, ou étudier le vivant.","Médecin; Infirmier; Pharmacien; Kinésithérapeute"
@@ -9,8 +8,8 @@ social_education,"Social, Psychologie & Éducation",SE,🤝,"Accompagner, écout
 arts_design_communication,"Arts, Design & Communication",ARE,🎨,"Créer, imaginer et communiquer : images, objets, espaces, récits et médias.","Designer; Architecte; Graphiste; Journaliste"
 nature_ressources,"Nature, Agriculture & Ressources",RIE,🌱,"Cultiver, élever, exploiter et préserver les ressources naturelles, les animaux et les écosystèmes.","Agriculteur; Éleveur; Viticulteur; Paysagiste"
 accueil_tourisme,"Accueil, Hôtellerie & Tourisme",ES,🏨,"Accueillir, héberger, renseigner et accompagner les voyageurs et les visiteurs.","Réceptionniste; Directeur d'hôtel; Agent de voyage; Guide touristique"
-batiment_btp,"Bâtiment, Construction & Travaux Publics",RI,🏗️,"Construire, rénover, aménager et entretenir des bâtiments et des infrastructures.","Maçon; Électricien du bâtiment; Plombier; Conducteur de travaux"
-industrie_fabrication,"Industrie, Fabrication & Production",RI,🏭,"Fabriquer, transformer, assembler et contrôler des produits et des matériaux.","Opérateur de production; Soudeur; Technicien industriel; Responsable de production"
+batiment_industrie,"Bâtiment & Industrie",RI,🏗️,"Organiser des chantiers, concevoir des plans, piloter et entretenir des installations de production.","Chef de chantier BTP; Dessinateur-projeteur; Technicien de maintenance industrielle; Technicien méthodes industrialisation"
+artisanat_metiers_manuels,"Artisanat, Métiers manuels & Terrain",RA,🛠️,"Fabriquer, réparer et transformer de ses mains, avec un savoir-faire d'atelier ou de terrain.","Boulanger; Plombier-chauffagiste; Ébéniste; Coiffeur"
 transport_logistique,"Transport, Logistique & Mobilité",RC,🚚,"Transporter des personnes ou des marchandises, organiser les flux et gérer les stocks.","Chauffeur routier; Conducteur de train; Agent logistique; Responsable logistique"
 commerce_services,"Commerce, Vente & Services",ECS,🛍️,"Conseiller, vendre, distribuer des produits et fournir des services aux particuliers et aux entreprises.","Vendeur; Responsable de magasin; Agent immobilier; Coiffeur"
 restauration,"Restauration, Cuisine & Métiers de Bouche",RSE,🍽️,"Préparer, cuisiner et servir des aliments et des boissons tout en assurant la satisfaction des clients.","Cuisinier; Pâtissier; Serveur; Boulanger"

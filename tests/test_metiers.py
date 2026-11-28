@@ -25,10 +25,11 @@ def _lien(cle, reponse, type_lien, cible, condition, poids, explication):
 
 
 def _metier(id_, nom, domaine, duree, centres, riasec="", contact="non", formations=""):
-    return {"id_metier": id_, "metier": nom, "description": f"desc {nom}", "quotidien": f"quot {nom}",
-            "lien_onisep": f"https://onisep/{id_}", "domaine_principal": domaine, "ambition_duree": duree,
-            "centres_interet": centres, "riasec_rome": riasec, "contact_public": contact,
-            "formations_parcoursup": formations, "source": SOURCE}
+    """Colonnes de metiers.csv + colonnes facultatives (absentes du vrai fichier) pour tester la méthode."""
+    return {"id": id_, "nom": nom, "domainId": domaine, "secondaryDomainIds": "", "formationIds": "",
+            "salaire": "", "description": f"desc {nom}", "marcheActuel": "", "previsionFinEtudes": "",
+            "ambition_duree": duree, "centres_interet": centres, "riasec_rome": riasec,
+            "contact_public": contact, "formations_parcoursup": formations, "source": SOURCE}
 
 
 DONNEES = preparer_donnees(
@@ -133,29 +134,60 @@ def test_chaque_choix_code_a_un_lien():
     assert manquants == []
 
 
-def test_vrais_choix_donnent_10_metiers():
-    rep = {"interets_loisirs": ["Dessin"], "perso_qualites": ["Créatif·ve"],
-           "interets_matieres_aimees": ["Informatique / NSI"], "ambition_duree": "2 ans"}
+def test_vrais_choix_metier_cite_et_colonnes_absentes():
+    """metiers.csv : pas de centres d'intérêt ni de durée → seul le texte libre classe les métiers."""
+    rep = {"interets_loisirs": ["Dessin"], "ambition_metiers": "infirmière", "ambition_duree": "2 ans"}
     res = metiers_proches(rep)
-    assert len(res) == 10
+    assert "infirmier_ide" in [r["id_metier"] for r in res]
     for r in res:
-        assert r["lien_onisep"].startswith("https://www.onisep.fr/") and r["raisons"]
-        assert r["duree"] in {"0", "0 (bac)", "0 (CAP)", "2 ans", DUREE_NON_RENSEIGNEE}
-    assert "octobre 2026" in source_metiers()
+        assert r["raisons"]
+        assert r["duree"] == DUREE_NON_RENSEIGNEE and r["lien_onisep"] == ""
+    assert metiers_proches({"interets_loisirs": ["Dessin"]}) == []  # liens centres d'intérêt : à refaire
+    assert source_metiers() == f"Source : {INFO_NON_DISPONIBLE}"  # pas de colonne source
 
 
-def test_emploi_cadre_seulement_si_oui():
-    metiers = charger_donnees()["metiers"]
+def test_lien_vers_colonne_absente_ne_trouve_aucun_metier():
+    """emploi_cadre n'existe plus dans metiers.csv : la règle ne s'applique à personne (rien d'inventé)."""
+    assert "emploi_cadre" not in charger_donnees()["metiers"].columns
     res = metiers_proches({"ambition_moteur": "Bien gagner ma vie"}, n=10_000)
-    cadres = [r for r in res if "Métier de niveau cadre" in r["raisons"]]
-    assert cadres and all(metiers.at[r["id_metier"], "emploi_cadre"] == "Oui" for r in cadres)
-    assert (metiers["emploi_cadre"] == "Oui").sum() == len(cadres)  # 354, et pas les 393 « Non »
+    assert not [r for r in res if "Métier de niveau cadre" in r["raisons"]]
 
 
 def test_metiers_cites_vraies_donnees():
-    assert "infirmier/ère" in [nom for _, _, nom in metiers_cites("infirmière")]
-    assert "illustrateur/trice" in [nom for _, _, nom in metiers_cites("illustratrice")]
+    assert "infirmier_ide" in [i for _, i, _ in metiers_cites("infirmière")]
+    assert "illustrateur_concept_artist" in [i for _, i, _ in metiers_cites("illustratrice")]
     assert metiers_cites("Pas encore d'idée") == []
+
+
+def test_normaliser_code():
+    assert m.normaliser_code(" 2519.0 ") == "2519"
+    assert m.normaliser_code("25320") == "25320"
+    assert m.normaliser_code(2519) == "2519"
+
+
+def test_metiers_relies_aux_formations_vraies_donnees():
+    """metiers.csv donne des TYPES de formation (formationIds), pas des cod_aff_form Parcoursup."""
+    import pytest
+    if m.fichiers_manquants(m.FICHIERS_METIERS + m.FICHIERS_FORMATIONS_METIER):
+        pytest.skip("fichiers de data/ absents")
+    metiers = charger_donnees()["metiers"]
+    assert len(metiers) == 370 and metiers.index.is_unique
+    assert (metiers["formationIds"].str.strip() != "").all()  # chaque métier a au moins un type
+    fiche = m.fiche_metier("data_scientist")
+    assert "but_sd" in fiche["types_formations"]
+    # Pas de codes Parcoursup dans metiers.csv : les formations viennent de data/types_formations.csv.
+    assert fiche["formations_parcoursup"] == []
+    libelles = {f["formation"] for f in m.formations_du_metier("data_scientist")}
+    assert "BUT - Science des données" in libelles and "CPGE - MPSI" in libelles
+
+
+def test_domaines_des_metiers_existent_dans_domaines_csv():
+    from engine.profil import charger_domaines
+    ids = set(charger_domaines()["id"])
+    metiers = charger_donnees()["metiers"]
+    assert set(metiers["domainId"]) <= ids
+    assert set().union(*metiers["_secondaires"]) <= ids
+    assert ids <= set(metiers["domainId"])  # chaque domaine a au moins un métier
 
 
 def test_fichiers_absents_liste_vide(monkeypatch):

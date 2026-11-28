@@ -1,20 +1,20 @@
 """Formations Parcoursup proches des réponses de l'élève — propriétaire : Charles (adapté par Pablo
-aux nouvelles tables formations.csv + metiers_onisep.csv, voir docs/DONNEES.md).
+aux tables formations.csv + metiers.csv, voir docs/DONNEES.md).
 
 Méthode (HYPOTHÈSE de l'équipe, pas un verdict) :
 1. centres d'intérêt : chaque réponse touche des centres (table réponse -> centre, À REFAIRE :
    sans elle, cette étape est sautée) ; une formation gagne, pour chacun de ses centres, le nombre
-   de réponses qui le touchent. Les centres d'une formation sont ceux des métiers Onisep qui y
-   mènent (metiers_onisep.centres_interet + metiers_onisep.formations_parcoursup) ;
+   de réponses qui le touchent. Les centres d'une formation sont ceux des métiers qui y mènent
+   (colonnes centres_interet + formations_parcoursup du fichier métiers) ;
 2. métier cité (ambition_metiers) : bonus aux formations qui mènent à ce métier
-   (colonne formations_parcoursup de metiers_onisep.csv) ;
+   (colonne formations_parcoursup du fichier métiers) ;
 3. proximité et contraintes : règles de regles_questionnaires.csv (facultatif) sur formations.csv.
    Ces règles n'excluent jamais : bonus, ou simple information / point de vigilance.
    À score égal : même département, puis même région.
 
 Données : formations.csv (RÉEL, Parcoursup 2025, MESR, + infos carte Parcoursup 2026) ;
-metiers_onisep.csv et centres_interet.csv (Onisep). Les rapprochements Onisep <-> Parcoursup
-sont automatiques, à vérifier.
+metiers.csv (équipe) et centres_interet.csv (Onisep). metiers.csv n'a pas encore les colonnes
+centres_interet ni formations_parcoursup : les étapes 1 et 2 ne trouvent rien (Information à compléter).
 """
 
 import re
@@ -90,7 +90,7 @@ def message_centres() -> str | None:
 BONUS_METIER_CITE = 3  # HYPOTHÈSE de l'équipe : un métier cité pèse comme 3 réponses
 SANS_IDEE = {"pas encore d'idee", "je ne sais pas", "aucune idee"}
 SOURCE_FORMATIONS = ("Parcoursup 2025 (MESR) ; infos établissement : MESR, carte Parcoursup 2026 ; "
-                     "liens métiers et centres d'intérêt : Onisep (rapprochement automatique, à vérifier)")
+                     "liens métiers et centres d'intérêt : Information à compléter")
 COLONNES_FORMATIONS = [F_ID, F_LIBELLE, F_ETABLISSEMENT, F_VILLE, F_DEPARTEMENT, F_REGION, F_FILIERE,
                        F_TAUX_ACCES, F_CAPACITE, F_LIEN, F_DOMAINES, F_DOUBLE_CURSUS, F_STATUT,
                        F_APPRENTISSAGE, F_INTERNAT, F_DISTANCE, F_SPORT, F_COUT]
@@ -120,6 +120,7 @@ def charger_formations(dossier: Path = DOSSIER_DATA) -> dict:
     id_du_libelle = dict(zip(centres[C_LIBELLE], centres[C_ID]))
 
     tous_metiers = colonnes_ou_a_completer(_lire(FICHIER_METIERS, dossier), COLONNES_METIERS)
+    tous_metiers = tous_metiers.replace(A_COMPLETER, "")  # colonne absente = aucun lien, pas un code
     metiers = tous_metiers[[M_ID, M_NOM]].copy()
     metiers["base"] = metiers[M_NOM].map(base_metier)
     vers_parcoursup = {m: set(en_liste(s, SEP_LISTE))
@@ -148,7 +149,7 @@ def base_metier(nom: str) -> str:
 
 
 def metiers_cites(texte, donnees: dict | None = None) -> list[tuple[str, str, str]]:
-    """Métiers Onisep reconnus dans le texte libre : [(fragment cité, id_metier, nom du métier)]."""
+    """Métiers (metiers.csv) reconnus dans le texte libre : [(fragment cité, id_metier, nom du métier)]."""
     if donnees is None:
         if fichiers_manquants(FICHIERS_FORMATIONS):
             return []  # la page affiche INFO_NON_DISPONIBLE (voir message_formations)
