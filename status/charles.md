@@ -89,3 +89,104 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - pytest : 343 réussis, 7 ignorés.
 - Pas vérifié : l'enchaînement QCM → swipe dans un vrai navigateur (couvert seulement par AppTest).
 - Attendu de Pablo : relire l'adaptation de `jusqu_au_qcm` ; `data/raw/fr-esr-parcoursup.csv` est suivi dans main alors que data/raw/ est censé être ignoré.
+
+## 28/11 — thème « cahier d'école » sobre (accueil) + QCM obligatoire + questions en cartes
+### Fait
+- **Thème, palette sobre** (`app/style.py`, `.streamlit/config.toml`).
+  - Fond ivoire #F7F5F0, encre #1F2A44, gris #5A5F66, bordeaux #7A2E3A (boutons), sapin #2F5D50 (validation). La sélection est sable #E9E2D0 avec un bord encre.
+  - Mode sombre : bleu nuit #161B26, ivoire #ECE8DF, accents éclaircis (bordeaux #D98C99, sapin #7FBFA9).
+  - Le quadrillage est à 3,5 % d'opacité. Plus de jaune, de rouge vif ni d'éléments penchés.
+  - Contrastes WCAG AA vérifiés dans le navigateur : texte ≥ 5,9:1 (clair) et ≥ 6,0:1 (sombre) ; bordures des champs ≥ 3:1.
+  - **Seul l'accueil est retouché en détail** : en attente de validation avant d'appliquer partout.
+- **Polices** : Caveat (titres) et Atkinson Hyperlegible (texte) dans `app/static/fonts/`, avec le texte complet des licences OFL. Inter et Bricolage sont supprimées. Le texte courant fait ≥ 17 px.
+- **QCM « Quelques questions sur toi » : les 9 questions sont obligatoires.**
+  - « Suivant » / « Lancer le swipe » est grisé sans réponse, avec « Réponds à cette question pour continuer. » dessous.
+  - Plus aucun « Passer », ni « ⏭ Passer tout le questionnaire ».
+  - « Autre » coché dans les matières : le champ « Précise « Autre » » doit être rempli. Le texte est gardé dans `w_q_autre_<clé>`, effacé par « Recommencer ».
+  - La règle est dans `app/obligatoire.py`. Elle reprend `MESSAGE_REPONSE` (engine/demarrage.py) et `est_vide` (commun.py).
+- **Questions 3, 4, 5 et 9 en grandes cartes 2 colonnes**, comme « Ce que tu cherches » : `app/choix_cartes.py`, CSS commune avec `choix_objectif`. Mêmes clés et mêmes valeurs qu'avant : le score ne change pas.
+- **Modifications dans `app/qcm.py` (Pablo)**, minimales, rien n'a été renommé :
+  - imports ;
+  - constante `QUESTIONS_EN_CARTES` ;
+  - une branche `choix_cartes` dans `widget_question` ;
+  - dans `ecran_qcm` : `champ_autre`, bouton `disabled`, message, bouton « Passer » et « Passer tout » retirés ;
+  - la légende ne dit plus « facultatif ».
+  - `_effacer` n'est plus appelée mais je l'ai gardée. Le bloc « Lieu » reste facultatif.
+- **Tests**
+  - Nouveau fichier `tests/test_qcm_obligatoire.py` (18 tests) : chaque question bloquée sans réponse puis débloquée, la colonne de droite des questions 3, 4, 5 et 9, « Autre », Précédent, Recommencer.
+  - `tests/test_parcours_general.py` (Pablo) : les clics sur « Passer » ou « Passer tout » sont remplacés par une réponse.
+  - **Une assertion de Pablo a été modifiée, pas supprimée** : `matieres_difficiles is None` devient `== ["Philo"]`, car « Passer » qui effaçait la réponse n'existe plus.
+- pytest : 361 réussis, 7 ignorés.
+- Navigateur, après redémarrage complet du serveur : parcours complet de l'accueil aux résultats en clair, en sombre et à 390 px. Les cartes font 88 px avec 18 px d'écart, et 2 colonnes sur ordinateur (empilées sur mobile, comme l'objectif).
+### Reste
+- Appliquer la palette sobre aux autres pages et aux fiches du swipe après validation de l'accueil. En attendant, la carte du swipe utilise la police système, car Inter et Bricolage ont été retirées.
+### Attendu des autres
+- Pablo : relire les changements de `app/qcm.py`.
+  - `general.OBJECTIF` et la doc de `general.py` / `commun.py` disent encore « facultatif » ; je retire ce mot à l'affichage seulement, sans toucher à engine/.
+  - « Quelles matières trouves-tu difficiles ? » est maintenant obligatoire, mais n'a pas d'option « Aucune » : à ajouter de son côté s'il le juge utile.
+
+## 28/11 — un seul questionnaire continu (présentation + QCM), cartes partout, sans phrases d'aide
+### Fait
+- **Fusion** : la présentation et le QCM « Quelques questions sur toi » forment un seul questionnaire.
+  - Même titre « 🧭 Quiz de présentation », une seule barre « Question X / N » (14 questions, 15 avec les spécialités).
+  - Un seul bouton « Suivant → » : plus de « Continuer → », plus d'intro du QCM. Après la dernière question, on arrive directement au swipe.
+  - En interne, le QCM reste l'écran `"qcm"` de Pablo, mais il est affiché comme la suite de la même page. « ← Précédent » depuis sa 1re question revient à « Ce que tu cherches ».
+- **Clés session_state et valeurs inchangées** : `profil["age"/"categorie"/"situation"/"specialites"/"diplomes"/"objectif"]` et les 9 clés du QCM. Le score n'est pas modifié.
+- **Phrases d'aide supprimées** :
+  - sous le pseudo ;
+  - « Listes officielles… » ;
+  - les sources sous les listes de précision (elles restent dans engine/precisions.py) ;
+  - « Liste officielle des 13 spécialités… » et « Plusieurs choix possibles… » ;
+  - « Tes réponses restent sur ton appareil… » ;
+  - l'intro du QCM, les 9 « 💡 Pourquoi on te demande ça ? » et « On ne demande jamais… ».
+  - Gardés : le message sous le bouton grisé, l'erreur de pseudo et l'avertissement « Aucun diplôme ».
+- **Mise en forme**
+  - Titres de questions en Lora (OFL, `app/static/fonts/lora.woff2` et `OFL-lora.txt`), 1,5rem, bleu encre ; réponses en Atkinson, 1rem.
+  - Toutes les questions à choix utilisent `app/choix_cartes.py` : âge, catégorie de situation, spécialités (2 colonnes imposées, maximum 2 ou 3), objectif, et les 9 questions du QCM.
+  - Gardés en liste avec recherche : « Précise » de la situation, les précisions de formation et les diplômes (choix de Charles).
+  - Les cartes ont une hauteur automatique, sans troncature ni « … », avec 12 px d'écart. Une réponse de plus de 45 caractères fait passer la question en 1 colonne : c'est le cas de « As-tu besoin de gagner ta vie rapidement ? ».
+- **Fichiers de Pablo** (modifications minimales, rien de renommé) :
+  - `app/main.py` : en-tête et pied communs, cartes, phrases retirées. Constantes devenues inutiles mais gardées : `MESSAGE_CONFIDENTIALITE`, `SOURCE_REFERENTIELS`.
+  - `app/qcm.py` : numérotation continue, cartes pour toutes les questions du QCM (`QUESTIONS_EN_CARTES` = toutes), phrases retirées. Le bloc « Lieu » est inchangé.
+  - `engine/` : aucun changement.
+- **Mes fichiers** : `app/questionnaire_continu.py` (nouveau : titre, barre, titre de question, pied), `app/choix_cartes.py`, `app/precisions.py`, `app/style.py`, `.streamlit/config.toml`.
+- **Tests**
+  - `tests/test_app.py`, `tests/test_parcours_general.py` (Pablo) et `tests/test_qcm_obligatoire.py` sont adaptés.
+  - « Continuer » et « Lancer le swipe » deviennent « Suivant ». Le texte de progression attendu « Question i / 9 » devient la numérotation continue.
+  - Les deux assertions qui vérifiaient l'affichage d'une source sous une liste vérifient maintenant son absence.
+  - Nouveaux tests : numérotation continue, aucune phrase d'aide, 1 colonne au-delà de 45 caractères, maximum de spécialités, choix multiple en cartes.
+  - pytest : 369 réussis, 7 ignorés.
+- **Navigateur**, après redémarrage complet : parcours complet en clair, en sombre et à 390 px. Chaque carte a été mesurée : aucune réponse coupée ni débordante. La question 15 se lit en entier, sur 2 lignes en mobile.
+### Reste
+- Palette sobre sur les autres pages et sur les fiches du swipe : toujours en attente de la validation de l'accueil.
+### Attendu des autres
+- Pablo : relire `app/main.py` et `app/qcm.py` (liste ci-dessus). `navigation.py` nomme encore l'écran `qcm` « Questions sur toi » (fichier non modifié).
+
+## 28/11 après-midi — domaines en %, métiers, formations, écoles proches, police Source Sans 3
+### Fait
+- **Domaines** (`engine/compatibilite.py`, `app/main.py`)
+  - Avant 10 cartes (⏭ = demi-carte, règle actuelle), l'écran est bloqué : « Encore X cartes pour voir tes domaines », avec « ← Continuer à swiper » et « ↺ Recommencer ».
+  - Compatibilité relative (HYPOTHÈSE) : 100 × (score − min) / (max − min), donc 100 % pour le meilleur domaine.
+  - Affichage : toujours les 3 meilleurs, plus tous les autres à 75 % ou plus. Sur 300 profils simulés, la médiane est de 3 domaines à 75 % ou plus et 52 % des profils n'en affichent que 3.
+  - Carte courte : emoji, nom, 1re phrase, % avec « HYPOTHÈSE », « En savoir plus » (détail au clic), « Voir les métiers → ».
+- **Métiers** (`app/parcours.py`) : 10 au maximum (plus de « Voir plus »), triés par compatibilité, % sur chacun (relatif au meilleur métier du domaine, HYPOTHÈSE).
+- **Formations d'un métier** : les 10 qui ont le plus d'établissements différents en France (`cod_uai` dans formations.csv, RÉEL), sans doublon. Le tri par QCM du moteur de Pablo reste en place (tests de Pablo inchangés), mais l'écran affiche les plus courantes.
+- **Bloc « 📍 Trouver les écoles près de chez moi »** (`app/lieu.py`, `engine/localisation.py`)
+  - Sur la page formation, sous les infos. Plus sur la fiche métier : chaque formation y a un bouton « Voir la formation → ».
+  - Facultatif, mais toutes les questions deviennent obligatoires une fois le bloc commencé. Clés `geo_*` inchangées.
+  - **Département au lieu du code postal**, comme convenu : la base La Poste (data.gouv) n'a pas de coordonnées GPS.
+  - Départ = centre du département = moyenne GPS de ses formations (HYPOTHÈSE). Distance à vol d'oiseau en km.
+  - Trajet → distance maximum : 25 km / 60 km / pas de limite (HYPOTHÈSE validée). « Autre région : Non » → même région seulement. Si rien ne passe les filtres, les 10 plus proches restent affichés.
+  - 10 établissements au maximum, les plus proches d'abord, avec une colonne « Distance (km) ». Sans bloc rempli : « Indique ta localisation pour voir les écoles près de chez toi. ».
+  - Barre latérale : bouton « 📍 Trouver les écoles près de chez moi ». Il ouvre la formation choisie (bloc ouvert), sinon le nouvel écran `lieu`, qui ne contient que le bloc.
+- **Police** : une seule, Source Sans 3 (OFL, `app/static/fonts/source-sans-3.woff2` et `OFL-source-sans-3.txt`), en 400, 600 et 700. Caveat, Lora et Atkinson sont supprimées, y compris dans la carte du swipe. Titres de questions en 600 / 1,4rem, réponses en 400 / 1rem.
+- **Fichiers de Pablo** (modifications minimales, rien de renommé) :
+  - `app/main.py` : écran bloqué, cartes de domaine, écran `lieu` ;
+  - `app/parcours.py` : métiers, formations, page formation ;
+  - `app/barre_laterale.py` : 3e bouton.
+  - `engine/` de Pablo et `app/qcm.py` : non modifiés. `bloc_lieu` de `app/qcm.py` n'est plus appelé (gardé).
+- **Tests** : `tests/test_app.py` et `tests/test_parcours_general.py` adaptés (écran bloqué, % au lieu de « 1er / 2e / 3e », « Voir les métiers », « Voir la formation », bloc Lieu complet), plus un nouveau fichier `tests/test_compatibilite_lieu.py`. pytest : 376 réussis, 7 ignorés.
+### Non fait
+- Code postal → commune : la base officielle La Poste n'a pas de coordonnées GPS, donc on demande le département (décision de Charles).
+### Attendu des autres
+- Pablo : relire `app/main.py`, `app/parcours.py` et `app/barre_laterale.py`.

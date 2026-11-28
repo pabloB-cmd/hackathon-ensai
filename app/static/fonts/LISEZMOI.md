@@ -1,7 +1,8 @@
-# Polices locales (démo hors ligne)
+# Police locale (démo hors ligne)
 
-- `inter.woff2` : Inter (Rasmus Andersson), variable, sous-ensemble latin — paquet npm `@fontsource-variable/inter@5.1.0`.
-- `bricolage-grotesque.woff2` : Bricolage Grotesque (Mathieu Triay), variable, sous-ensemble latin — paquet npm `@fontsource-variable/bricolage-grotesque@5.1.0`.
+Une seule police pour tout le site : **Source Sans 3** (Adobe), graisses 400, 600 et 700.
+- `source-sans-3.woff2` : police variable (poids 200 à 900), sous-ensemble latin, qui couvre le français (é, œ, « », ’, €).
+  Paquet npm `@fontsource-variable/source-sans-3@5.3.1`.
+- Licence : SIL Open Font License 1.1, texte complet dans `OFL-source-sans-3.txt` (copié de github.com/google/fonts, ofl/sourcesans3).
 
-Licence : SIL Open Font License 1.1 (https://openfontlicense.org). Servies par Streamlit
-(`server.enableStaticServing`, déclarées dans `.streamlit/config.toml`) : aucun appel réseau pendant la démo.
+Servie par Streamlit (`server.enableStaticServing`, déclarée dans `.streamlit/config.toml`) : aucun appel réseau pendant la démo.

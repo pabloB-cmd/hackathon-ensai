@@ -1,13 +1,19 @@
 """QCM général (avant le swipe) et bloc « Lieu » (écran des formations) — propriétaire : Pablo.
 
-QCM : une question par écran, barre de progression, Précédent / Passer / Suivant.
+QCM : une question par écran, barre de progression, Précédent / Suivant.
+Modifs Charles : le QCM continue le quiz de présentation (un seul questionnaire, numérotation continue,
+app/questionnaire_continu.py) ; toutes ses questions sont obligatoires (app/obligatoire.py), affichées
+en grandes cartes (app/choix_cartes.py), sans phrase d'aide. Le bloc « Lieu » ne change pas (facultatif).
 Chaque réponse va dans st.session_state[<clé>] (engine/questionnaires/general.py et lieu.py),
 même quand le widget n'est plus affiché. Préférences déclarées, pas un test psychologique.
 """
 
 import streamlit as st
 
+from app.choix_cartes import choix_cartes
 from app.navigation import aller_a
+from app.obligatoire import MESSAGE_REPONSE, champ_autre, reponse_question_valide
+from app.questionnaire_continu import entete, nb_presentation, pied, titre_question
 from app.style import carte
 from engine.questionnaires import general, lieu, toutes_les_cles
 from engine.questionnaires.commun import CHOIX, LISTE, MULTI, valeur
@@ -15,6 +21,8 @@ from engine.questionnaires.geographie import phrase_departement
 
 CLE_INDEX = "qcm_index"
 PREFIXE_WIDGET = "w_q_"
+# Questions du QCM affichées en grandes cartes (toutes) : mêmes clés, mêmes valeurs qu'avec radio / pastilles.
+QUESTIONS_EN_CARTES = {q["cle"] for q in general.QUESTIONS}
 
 
 def effacer_reponses_questionnaires():
@@ -41,17 +49,22 @@ def widget_question(q, titre=True):
     enregistre = st.session_state.get(cle)
     options = q["options"]
     if titre:
-        st.markdown(f"### {q['texte']}")
+        titre_question(q["texte"])
     visibilite = "collapsed" if titre else "visible"
     if q["type"] in (CHOIX, LISTE):
         if enregistre not in options:
             enregistre = None
         extra = {} if _preremplir(wk, enregistre) else {"index": None}
-        if q["type"] == CHOIX:
+        if q["type"] == CHOIX and cle in QUESTIONS_EN_CARTES:
+            v = choix_cartes(cle, options, prefixe_boutons=PREFIXE_WIDGET)
+        elif q["type"] == CHOIX:
             v = st.radio(q["texte"], options, key=wk, label_visibility=visibilite, **extra)
         else:
             v = st.selectbox(q["texte"], options, key=wk, label_visibility=visibilite,
                              placeholder="Tape pour chercher…", **extra)
+    elif q["type"] == MULTI and cle in QUESTIONS_EN_CARTES:
+        v = choix_cartes(cle, options, multiple=True, prefixe_boutons=PREFIXE_WIDGET)
+        v = [o for o in (v or []) if o in options]
     elif q["type"] == MULTI:
         _preremplir(wk, [o for o in (enregistre or []) if o in options])
         v = st.pills(q["texte"], options, key=wk, selection_mode="multi", label_visibility=visibilite)
@@ -84,34 +97,25 @@ def ecran_qcm():
     questions = general.QUESTIONS
     n = len(questions)
     index = min(max(st.session_state.get(CLE_INDEX, 0), 0), n - 1)
-    st.title(f"📝 {general.TITRE}")
-    st.caption(general.OBJECTIF + " Ce n'est pas un test : juste tes préférences.")
-    st.progress(index / n, text=f"Question {index + 1} / {n}")
+    # Suite du quiz de présentation : même titre, numérotation continue (Charles).
+    deja = nb_presentation((st.session_state.get("profil") or {}).get("situation"))
+    entete(deja + index + 1, deja + n)
     q = questions[index]
     with carte("question"):
         widget_question(q)
-        st.caption(f"💡 **Pourquoi on te demande ça ?** {q['pourquoi']}")
+        autre = champ_autre(q, PREFIXE_WIDGET)
 
+    repondu = reponse_question_valide(q, st.session_state.get(q["cle"]), autre)
     derniere = index == n - 1
-    col_prec, col_passer, col_suiv = st.columns(3)
-    if col_prec.button("← Précédent", use_container_width=True):
+    precedent, suivant = pied(repondu, MESSAGE_REPONSE)
+    if precedent:
         if index == 0:
             aller_a("presentation")
         _aller(index - 1)
-    if col_passer.button("Passer", use_container_width=True):
-        _effacer(q)
+    if suivant:
         if derniere:
             _vers_le_swipe()
         _aller(index + 1)
-    if col_suiv.button("Lancer le swipe →" if derniere else "Suivant →", type="primary",
-                       use_container_width=True):
-        if derniere:
-            _vers_le_swipe()
-        _aller(index + 1)
-    if st.button("⏭ Passer tout le questionnaire", key="qcm_tout_passer"):
-        _vers_le_swipe()
-    st.caption("Toutes les questions sont facultatives. On ne demande jamais ton nom, ton adresse "
-               "ni les revenus de ta famille. Règles de classement : HYPOTHÈSE de l'équipe.")
 
 
 # --- Bloc « Lieu » -----------------------------------------------------------------------------

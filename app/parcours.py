@@ -4,6 +4,9 @@ Classement : engine/metiers.py (fonctions de Charles + ajouts). Mise en forme : 
 Les réponses au QCM général et au bloc « Lieu » ne font que réordonner (HYPOTHÈSE, pas un verdict).
 Fiche métier : 10 formations au plus (une ligne par intitulé, avec son nombre d'établissements).
 Établissements : seulement si le département est indiqué dans le bloc « Lieu ».
+Modifs Charles : métiers 10 au plus avec % de compatibilité (engine/compatibilite.py) ; formations : les 10
+qui ont le plus d'établissements ; page formation : bloc « 📍 Trouver les écoles près de chez moi »
+(app/lieu.py), 10 établissements au plus, les plus proches d'abord (engine/localisation.py).
 """
 
 import html
@@ -11,7 +14,10 @@ import html
 import streamlit as st
 
 from app.navigation import aller_a
-from app.qcm import MESSAGE_LIEU, bloc_lieu
+from app.lieu import CLE_OUVRIR, bloc_trouver_ecoles
+from app.qcm import MESSAGE_LIEU
+from engine.compatibilite import pourcentages
+from engine.localisation import etablissements_proches, nb_etablissements_par_formation
 from app.style import carte as carte_style, emoji_domaine, etiquettes
 from engine.colonnes import A_COMPLETER
 from engine.metiers import (
@@ -27,7 +33,7 @@ from engine.parcours import (
 from engine.precisions import CLE_DETAIL, formations_suivies
 from engine.profil import OUI, calculer_scores, charger_cartes, charger_domaines
 from engine.questionnaires import reponses_depuis
-from engine.questionnaires.lieu import filtrer_etablissements, formations_equivalentes, lieu_rempli
+from engine.questionnaires.lieu import formations_equivalentes
 from engine.types_formations import ETIQUETTE_LIEN
 
 PAR_PAGE_METIERS = 10  # Top 10, puis « Voir plus »
@@ -101,7 +107,7 @@ def _etiquettes_formation(f):
     elements = [(nom_filiere(f["type"]), "violet")]
     if duree != A_COMPLETER:
         elements.append((duree, "corail"))
-    nb = f.get("nb_etablissements_metier", 1)
+    nb = f.get("nb_etablissements", f.get("nb_etablissements_metier", 1))
     if nb == 1:
         elements.append((_statut(f.get("statut")), "neutre"))
         if str(f.get("apprentissage", "")).strip().lower() == "oui":
@@ -139,10 +145,11 @@ def ecran_metiers():
     metiers = classer(metiers, reponses, _scores_swipe(), dict(zip(domaines["id"], domaines["codes_riasec"])),
                       _rangs_salaires(), suivies=suivies)
     joue = any(m["pourquoi"] for m in metiers)
-    st.caption(f"{len(metiers)} métiers. " + (MESSAGE_ORDRE_METIERS if joue else MESSAGE_SANS_QCM))
-
-    cle = f"nb_metiers_{id_domaine}"
-    nb = st.session_state.setdefault(cle, PAR_PAGE_METIERS)
+    # Compatibilité relative au meilleur métier du domaine (HYPOTHÈSE) ; 10 métiers au plus (Charles).
+    pct = pourcentages({m["id_metier"]: m["score"] for m in metiers})
+    metiers = sorted(metiers, key=lambda m: -pct.get(m["id_metier"], 0))[:PAR_PAGE_METIERS]
+    st.caption(f"Les {len(metiers)} métiers les plus compatibles. " + (MESSAGE_ORDRE_METIERS if joue else MESSAGE_SANS_QCM)
+               + " Compatibilité : 100 % = le métier le plus proche de tes réponses dans ce domaine (HYPOTHÈSE).")
 
     def carte(m):
         _titre_carte(m["metier"])
@@ -151,6 +158,8 @@ def ecran_metiers():
             elements = [("Touche aussi ce domaine", "neutre")]
         if m.get("duree") and m["duree"] != DUREE_NON_RENSEIGNEE:
             elements.append((m["duree"], "corail"))
+        elements.insert(0, (f"Compatibilité {pct[m['id_metier']]} %" if m["id_metier"] in pct
+                            else "Compatibilité : information non disponible", "vert"))
         st.markdown(etiquettes(elements), unsafe_allow_html=True)
         st.write(phrase(m["description"]))
         if m["pourquoi"]:
@@ -161,10 +170,7 @@ def ecran_metiers():
             st.session_state["metier_choisi"] = m["id_metier"]
             aller_a("fiche_metier")
 
-    _grille(metiers[:nb], carte, lambda m: f"metier_{m['id_metier']}")
-    if nb < len(metiers) and st.button(f"Voir plus ({len(metiers) - nb} autres)", key=f"plus_{cle}"):
-        st.session_state[cle] = nb + PAR_PAGE_METIERS
-        st.rerun()
+    _grille(metiers, carte, lambda m: f"metier_{m['id_metier']}")
     st.caption(source_metiers() + " · Métiers et domaines : fichier de l'équipe (HYPOTHÈSE).")
 
 
@@ -208,18 +214,15 @@ def ecran_fiche_metier():
         st.info("Formations Parcoursup précises (établissements) : information non disponible "
                 "(ex. CAP et bac pro, qui ne passent pas par Parcoursup).")
         return
-    lieu_ok = bloc_lieu()
     st.caption(ETIQUETTE_LIEN + ". Formations : " + SOURCE_FORMATIONS)
-    joue = any(f["raisons"] for f in formations)
+    # Les 10 formations les plus courantes : celles qui ont le plus d'établissements en France (Charles).
+    nb_etab = nb_etablissements_par_formation()
     total = len(formations)
-    formations = formations[:MAX_FORMATIONS]
-    debut = (f"Les {len(formations)} premières formations sur {total}. " if total > len(formations)
-             else f"{total} formation{'s' if total > 1 else ''}. ")
-    st.caption(debut + "Une ligne par formation, même si plusieurs établissements la proposent. "
-               + (MESSAGE_ORDRE if joue else MESSAGE_SANS_QCM.replace(
-                   "Ordre alphabétique", "Ordre alphabétique des formations")))
-    if not lieu_ok:
-        st.info(MESSAGE_LIEU + " (bloc « Où veux-tu étudier ? » ci-dessus).")
+    formations = sorted(({**f, "nb_etablissements": nb_etab.get(f["formation"], 1)} for f in formations),
+                        key=lambda f: (-f["nb_etablissements"], f["formation"]))[:MAX_FORMATIONS]
+    debut = (f"Les {len(formations)} formations les plus courantes sur {total}" if total > len(formations)
+             else f"{total} formation{'s' if total > 1 else ''}")
+    st.caption(debut + " (celles qui ont le plus d'établissements en France), sans doublon.")
 
     def carte(f):
         _titre_carte(f["formation"])
@@ -227,8 +230,7 @@ def ecran_fiche_metier():
         if f["proximite"]:
             st.caption(f"📍 La plus proche : {f['proximite']}")
         _pourquoi(f["raisons"], f["notes"])
-        if lieu_ok and st.button("Voir les établissements →", key=f"formation_{f['cod_aff_form']}",
-                                 use_container_width=True):
+        if st.button("Voir la formation →", key=f"formation_{f['cod_aff_form']}", use_container_width=True):
             st.session_state["formation_choisie"] = f["formation"]
             aller_a("etablissements")
 
@@ -242,13 +244,6 @@ def ecran_formation():
     libelle = st.session_state.get("formation_choisie")
     if st.button("← Fiche métier"):
         aller_a("fiche_metier")
-    if not lieu_rempli(st.session_state):
-        st.title(libelle or "Formation")
-        st.info(MESSAGE_LIEU + ".")
-        bloc_lieu()
-        if lieu_rempli(st.session_state):
-            st.rerun()
-        return
     reponses = _reponses()
     lignes = etablissements(libelle, reponses) if libelle else []
     if not lignes:
@@ -267,19 +262,24 @@ def ecran_formation():
             st.metric(titre, valeur)
             st.caption(source)
 
-    lignes, masques = filtrer_etablissements(lignes, reponses)
-    st.subheader(f"Où la suivre ({len(lignes)} établissement{'s' if len(lignes) > 1 else ''})")
-    joue = any(l["raisons"] for l in lignes)
-    st.caption(MESSAGE_ORDRE if joue else "Les plus proches d'abord (département, région), puis ordre alphabétique.")
+    # Bloc « Trouver les écoles près de chez moi » sous les infos (Charles) ; sans lui, pas d'établissements.
+    if not bloc_trouver_ecoles(ouvert=st.session_state.pop(CLE_OUVRIR, False)):
+        st.info(MESSAGE_LIEU + ".")
+        return
+    total = len(lignes)
+    lignes, masques = etablissements_proches(lignes, st.session_state)
+    st.subheader(f"Les {len(lignes)} établissements les plus proches (sur {total})")
+    st.caption("Distance à vol d'oiseau depuis le centre de ton département (moyenne des coordonnées GPS de "
+               "ses formations : HYPOTHÈSE de l'équipe) jusqu'à la formation (GPS : RÉEL, Parcoursup 2025). "
+               "Trajet maximum : moins de 30 min = 25 km, jusqu'à 1 h = 60 km (HYPOTHÈSE).")
     if masques:
-        st.caption(f"📍 {masques} établissement{'s' if masques > 1 else ''} plus loin masqué"
-                   f"{'s' if masques > 1 else ''} (trajet ou région que tu as indiqués). "
-                   "Change tes réponses dans « Où veux-tu étudier ? » pour les voir.")
+        st.caption(f"📍 {masques} établissement{'s' if masques > 1 else ''} plus loin ou hors de ta région "
+                   f"écarté{'s' if masques > 1 else ''} (tes réponses ci-dessus).")
     tableau = [{
         "Établissement": ou_a_completer(l["etablissement"]),
         "Ville": ou_a_completer(l["ville"]),
         "Département": ou_a_completer(l["departement"]),
-        "Proximité": l["proximite"] or A_COMPLETER,
+        "Distance (km)": l["distance_km"] if l["distance_km"] is not None else A_COMPLETER,
         "Taux d'accès (%)": ou_a_completer(l["taux_acces"]),
         "Apprentissage": ou_a_completer(l["apprentissage"]),
         "Fiche Parcoursup": l["lien_parcoursup"] or None,
@@ -287,10 +287,8 @@ def ecran_formation():
     st.dataframe(tableau, hide_index=True, use_container_width=True, column_config={
         "Fiche Parcoursup": st.column_config.LinkColumn("Fiche Parcoursup", display_text="Ouvrir"),
     })
-    st.caption("Distance en km : information non disponible (on ne connaît que ton département, "
-               "jamais ton adresse). " + SOURCE_FORMATIONS)
+    st.caption(SOURCE_FORMATIONS)
     _formations_equivalentes(libelle, reponses)
-    bloc_lieu()
 
 
 def _formations_equivalentes(libelle, reponses):

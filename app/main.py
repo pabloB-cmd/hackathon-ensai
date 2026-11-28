@@ -7,6 +7,7 @@ plus, depuis la barre latérale (visible après l'accueil) : opportunites.
 Aucune donnée personnelle conservée hors de la session du navigateur.
 """
 
+import math
 import random
 import sys
 from pathlib import Path
@@ -16,6 +17,10 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.accueil import ecran_accueil  # noqa: E402
+from app.choix_cartes import choix_cartes  # noqa: E402
+from app.lieu import ecran_lieu  # noqa: E402
+from engine.compatibilite import SEUIL_AFFICHAGE, domaines_a_afficher, scores_domaines  # noqa: E402
+from app.questionnaire_continu import entete, pied, titre_etape, titre_question, total_questions  # noqa: E402
 from app.barre_laterale import afficher_barre_laterale  # noqa: E402
 from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
@@ -145,9 +150,7 @@ SOURCE_REFERENTIELS = ("Listes officielles (RÉEL, nomenclatures du ministère d
 
 def page_pseudo():
     pseudo = champ(st.text_input, "pseudo", "Pseudonyme", defaut="",
-                   max_chars=PSEUDO_MAX, placeholder="ex. Etoile42")
-    st.caption(f"Pas ton nom ni ton prénom : {PSEUDO_MAX} caractères au maximum, lettres et chiffres "
-               "seulement. Il sert juste à personnaliser l'affichage.")
+                   max_chars=PSEUDO_MAX, placeholder="ex. Etoile42", label_visibility="collapsed")
     erreur = valider_pseudo(pseudo) if (pseudo or "").strip() else None
     if erreur:
         st.error(erreur)
@@ -155,18 +158,16 @@ def page_pseudo():
 
 
 def page_age():
-    champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge")
+    choix_cartes("age", AGES, stockage=st.session_state["profil"], prefixe_boutons="w_profil_")  # cartes (Charles)
     return reponse_valide(AGE, st.session_state["profil"])
 
 
 def page_situation():
     profil = st.session_state["profil"]
     par_categorie = situations_par_categorie(ref_situations())
-    avant = profil.get("categorie")
-    categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
-                      index=None, placeholder="Choisis d'abord une catégorie…")
-    if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
-        oublier("situation", "specialites")
+    # nouvelle catégorie : la situation précise et les spécialités repartent de zéro (cartes : Charles)
+    categorie = choix_cartes("categorie", list(par_categorie), stockage=profil, prefixe_boutons="w_profil_",
+                             quand_change=lambda: oublier("situation", "specialites"))
     if categorie:
         options = par_categorie[categorie]
         if len(options) == 1:
@@ -178,7 +179,6 @@ def page_situation():
                               placeholder="Choisis dans la liste…")
             if situation != avant_situation:
                 oublier("specialites")
-    st.caption(SOURCE_REFERENTIELS)
     precision_ok = afficher_precision_situation(profil.get("situation"))
     return reponse_valide(SITUATION, profil) and precision_ok
 
@@ -186,39 +186,25 @@ def page_situation():
 def page_specialites():
     situation = st.session_state["profil"].get("situation")
     nb = nb_specialites_max(situation)
-    champ(st.multiselect, "specialites", f"Tes spécialités ({nb} au maximum)", defaut=[],
-          options=SPECIALITES, max_selections=nb, placeholder="Choisis dans la liste…")
-    st.caption("Liste officielle des 13 spécialités de la voie générale.")
+    choix_cartes("specialites", SPECIALITES, multiple=True, stockage=st.session_state["profil"],
+                 prefixe_boutons="w_profil_", max_choix=nb, colonnes=2)  # cartes 2 colonnes (Charles)
     return reponse_valide(SPECIALITES_ETAPE, st.session_state["profil"])
 
 
 def page_diplomes():
     diplomes = champ(st.multiselect, "diplomes", "Les diplômes que tu as déjà obtenus", defaut=[],
-                     options=list(ref_diplomes()["libelle"]), placeholder="Choisis dans la liste…")
+                     options=list(ref_diplomes()["libelle"]), placeholder="Choisis dans la liste…",
+                     label_visibility="collapsed")
     if AUCUN_DIPLOME in diplomes and len(diplomes) > 1:
         st.warning(f"« {AUCUN_DIPLOME} » ne va pas avec un autre diplôme : on gardera les autres.")
-    st.caption("Plusieurs choix possibles. " + SOURCE_REFERENTIELS)
     precisions_ok = afficher_precisions_diplomes(diplomes)
     return reponse_valide(DIPLOMES, st.session_state["profil"]) and precisions_ok
 
 
 def page_objectif():
-    """Choix unique en 2 colonnes (st.radio ne se répartit pas en colonnes) : un bouton par proposition.
-
-    Même clé (profil["objectif"]) et mêmes valeurs qu'avant ; la proposition choisie est en couleur.
-    """
+    """Grandes cartes (app/choix_cartes.py) : même clé (profil["objectif"]) et mêmes valeurs qu'avant."""
     profil = st.session_state["profil"]
-    st.markdown('<p class="question-objectif">Ce que tu cherches</p>', unsafe_allow_html=True)
-    moitie = (len(OBJECTIFS) + 1) // 2
-    with st.container(key="choix_objectif"):
-        for colonne, options in zip(st.columns(2, gap="large"), [OBJECTIFS[:moitie], OBJECTIFS[moitie:]]):
-            for option in options:
-                choisi = profil.get("objectif") == option
-                if colonne.button(option, key=f"objectif_{OBJECTIFS.index(option)}", use_container_width=True,
-                                  type="primary" if choisi else "secondary",
-                                  icon=":material/check_circle:" if choisi else None):
-                    profil["objectif"] = option
-                    st.rerun()
+    choix_cartes("objectif", OBJECTIFS, stockage=profil)
     return reponse_valide(OBJECTIF, profil)
 
 
@@ -247,37 +233,27 @@ def ecran_presentation():
     etape = st.session_state["etape"]
     if etape not in etapes(situation):  # ancienne valeur (ex. numéro) → première question
         etape = st.session_state["etape"] = PSEUDO
-    numero, total = numero_etape(etape, situation)
-    st.title("🧭 Quiz de présentation")
-    st.progress(numero / total, text=f"Question {numero} / {total} — {TITRES_ETAPES[etape]}")
+    # Un seul questionnaire continu avec le QCM (app/questionnaire_continu.py, Charles) : même titre,
+    # numérotation continue, pas de « Passer » (toutes les étapes sont obligatoires), pas d'écran intermédiaire.
+    numero, _ = numero_etape(etape, situation)
+    entete(numero, total_questions(situation))
 
     with carte("etape"):
+        titre_question(titre_etape(etape, situation))
         peut_continuer = PAGES[etape]()
     situation = profil.get("situation")  # a pu changer sur cette page
 
-    st.divider()
-    col_retour, col_passer, col_suivant = st.columns(3)
-    if col_retour.button("← Précédent", use_container_width=True):
+    precedent, suivant = pied(peut_continuer, message_etape(etape, profil))
+    if precedent:
         precedente = etape_precedente(etape, situation)
         if precedente is None:
             aller_a("accueil")
         aller_etape(precedente)
-    suivante = etape_suivante(etape, situation)
-    if etape not in ETAPES_OBLIGATOIRES and col_passer.button("Passer", use_container_width=True):
-        oublier(*CHAMPS_ETAPES[etape])
-        oublier_precisions(etape)
-        suivante = etape_suivante(etape, profil.get("situation"))
+    if suivant:
+        suivante = etape_suivante(etape, situation)
         if suivante is None:
-            lancer_quiz()
+            lancer_quiz()  # → suite du questionnaire (QCM), puis le swipe
         aller_etape(suivante)
-    libelle = "Suivant →" if suivante else "Continuer →"
-    if col_suivant.button(libelle, type="primary", use_container_width=True, disabled=not peut_continuer):
-        if suivante is None:
-            lancer_quiz()
-        aller_etape(suivante)
-    if not peut_continuer:
-        st.info(message_etape(etape, profil))
-    st.caption(MESSAGE_CONFIDENTIALITE)
 
 
 def ordre_du_quiz():
@@ -336,19 +312,38 @@ def liste_csv(valeur):
     return ", ".join(elements) if elements else NON_DISPONIBLE
 
 
-def afficher_domaine(rang, domaine, reponses, ajustement=None):
+def premiere_phrase(texte):
+    texte = str(texte or "").strip()
+    fin = texte.find(". ")
+    return texte if fin < 0 else texte[:fin + 1]
+
+
+def afficher_domaine(rang, domaine, reponses, ajustement=None, pct=None):
+    """Carte courte (Charles) : emoji, nom, une phrase, % de compatibilité ; le détail s'ouvre au clic."""
     ajustement = ajustement or {}
+    cle_detail = f"detail_domaine_{domaine['id']}"
     with carte(f"domaine_{domaine['id']}"):
-        gauche, droite = st.columns([1, 2], gap="large")
-        with gauche:
-            emoji = emoji_domaine(domaine)
-            st.markdown(
-                f'<span class="rang">{rang_texte(rang)}</span>'
-                f'<div class="emoji-domaine">{emoji}</div>'
-                f'<div class="grand-domaine">{domaine["nom"]}</div>',
-                unsafe_allow_html=True,
-            )
-        with droite:
+        st.markdown(
+            f'<div class="domaine-court"><div class="emoji-domaine">{emoji_domaine(domaine)}</div>'
+            f'<div class="texte-domaine"><div class="grand-domaine">{echapper(domaine["nom"])}</div>'
+            f'<p class="phrase-domaine">{echapper(premiere_phrase(domaine["description"]) or NON_DISPONIBLE)}</p></div>'
+            f'<div class="pct-domaine"><span class="valeur-pct">{pct if pct is not None else "?"} %</span>'
+            f'<span class="badge-hypothese">HYPOTHÈSE</span></div></div>',
+            unsafe_allow_html=True,
+        )
+        col_plus, col_metiers = st.columns(2)
+        ouvert = st.session_state.get(cle_detail, False)
+        if col_plus.button("Masquer le détail" if ouvert else "En savoir plus", key=f"plus_{domaine['id']}",
+                           use_container_width=True):
+            st.session_state[cle_detail] = not ouvert
+            st.rerun()
+        if col_metiers.button("Voir les métiers →", key=f"metiers_{domaine['id']}", type="primary",
+                              use_container_width=True):
+            st.session_state["domaine_choisi"] = domaine["id"]
+            aller_a("metiers")
+        if not ouvert:
+            return
+        with st.container():
             st.markdown("**Ce que c'est**")
             st.write(domaine["description"] or NON_DISPONIBLE)
             st.markdown(f"**Exemples de métiers :** {liste_csv(domaine['metiers'])}")
@@ -376,9 +371,6 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
                 f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
                 f"source : {source} · mis à jour le {domaine.get('date_info') or A_COMPLETER}"
             )
-            if st.button("Voir les métiers de ce domaine →", key=f"metiers_{domaine['id']}"):
-                st.session_state["domaine_choisi"] = domaine["id"]
-                aller_a("metiers")
 
 
 def ecran_resultat():
@@ -386,11 +378,18 @@ def ecran_resultat():
     pseudo = st.session_state["profil"].get("pseudo")
     reponses = st.session_state["reponses"]
     st.title(f"Tes pistes à explorer{', ' + pseudo if pseudo else ''}")
-    st.info(MESSAGE_LIMITE)
     total = len(cartes())
     nb = sum(1 for id_carte in cartes()["id"] if id_carte in reponses)
+    # Avant SEUIL_FIABLE cartes (⏭ = demi-carte) : écran bloqué (Charles).
     if cartes_comptees(reponses) < SEUIL_FIABLE:
-        st.warning(f"{MESSAGE_PEU_FIABLE} ({nb} carte{'s' if nb > 1 else ''} sur {total}).")
+        reste = math.ceil(SEUIL_FIABLE - cartes_comptees(reponses))
+        st.info(f"Encore {reste} carte{'s' if reste > 1 else ''} pour voir tes domaines")
+        if st.button(f"← Continuer à swiper ({nb} / {total})", type="primary"):
+            aller_a("quiz")
+        if st.button("↺ Recommencer"):
+            recommencer()
+        return
+    st.info(MESSAGE_LIMITE)
     if nb < total and st.button(f"← Continuer à swiper ({nb} / {total})"):
         aller_a("quiz")
     profil = st.session_state["profil"]
@@ -411,15 +410,20 @@ def ecran_resultat():
         for id_domaine, bonus in bonus_cartes(reponses, cartes()).items():
             a = ajustements.setdefault(id_domaine, {"bonus": 0.0, "positifs": [], "negatifs": []})
             a["bonus"] += bonus
-    top =meilleurs_domaines(scores_classement, domaines(), n=3, ajustements=ajustements)
+    # 3 meilleurs domaines + tous les autres à SEUIL_AFFICHAGE % ou plus (engine/compatibilite.py, Charles).
+    affiches = domaines_a_afficher(scores_domaines(scores_classement, domaines(), ajustements))
+    par_id = {d["id"]: d for _, d in domaines().iterrows()}
 
-    if top.empty:
+    if not affiches:
         st.warning(
             "Tu n'as mis aucun 👍 : on n'a pas assez d'éléments pour te proposer des pistes. "
             "Recommence en gardant les situations qui t'attirent, même un peu."
         )
-    for rang, (_, domaine) in enumerate(top.iterrows(), start=1):
-        afficher_domaine(rang, domaine, reponses, ajustements.get(domaine["id"]))
+    else:
+        st.caption(f"Compatibilité relative (HYPOTHÈSE de l'équipe) : 100 % = ton domaine le plus proche. "
+                   f"Les 3 premiers, puis tous ceux à {SEUIL_AFFICHAGE} % ou plus.")
+    for rang, (id_domaine, pct) in enumerate(affiches, start=1):
+        afficher_domaine(rang, par_id[id_domaine], reponses, ajustements.get(id_domaine), pct)
 
     with st.expander("Comment c'est calculé ?"):
         st.write(
@@ -431,6 +435,8 @@ def ecran_resultat():
             f"dont un mot-clé apparaît gagne +{BONUS_TEXTE:g} (ce que tu aimes ou ce qui t'attire) ou perd "
             f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Les matières que tu aimes (questions sur toi) "
             f"ajoutent un petit bonus par domaine (au plus +{q_interets.BONUS_MAX:g}). "
+            "Compatibilité en % : 100 × (score − score le plus bas) ÷ (meilleur score − score le plus bas), "
+            "donc 100 % pour ton meilleur domaine et 0 % pour le moins proche. "
             "Méthode de l'équipe (HYPOTHÈSE), pas un test validé."
         )
         for t, nom in NOMS_TYPES.items():
@@ -454,6 +460,7 @@ ECRANS = {
     "qcm": ecran_qcm,
     "resultat": ecran_resultat, "metiers": ecran_metiers, "fiche_metier": ecran_fiche_metier,
     "etablissements": ecran_formation, "opportunites": ecran_opportunites,
+    "lieu": ecran_lieu,  # bloc « Trouver les écoles près de chez moi » seul (Charles)
 }
 
 initialiser()
