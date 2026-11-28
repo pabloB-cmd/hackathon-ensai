@@ -18,6 +18,7 @@ from engine.questionnaires.commun import LISTE
 TITRE_BLOC = "Trouver une école près de chez moi"
 MESSAGE_INCOMPLET = "Réponds à toutes les questions pour voir les écoles près de chez toi."
 CLE_OUVRIR = "ouvrir_lieu"
+MESSAGE_REMPLIR = "Remplis « Trouver une école près de chez moi » pour voir les établissements"
 
 
 def lieu_commence(etat) -> bool:
@@ -51,15 +52,19 @@ def ecran_lieu():
 
     st.title(TITRE_BLOC)
     if bloc_trouver_ecoles(ouvert=True):
-        st.success("C'est noté. Choisis une formation (Mes pistes → un métier → une formation) "
-                   "pour voir les écoles les plus proches.")
-        if st.button("Mes pistes", type="primary"):
-            aller_a("resultat")
+        formation = st.session_state.get("formation_choisie")
+        if formation:
+            if st.button(f"Voir les établissements : {formation}", type="primary"):
+                aller_a("etablissements")
+        else:
+            st.success("C'est noté. Choisis une formation (Mes pistes, un métier, une formation) "
+                       "pour voir les écoles les plus proches.")
+            if st.button("Mes pistes", type="primary"):
+                aller_a("resultat")
 
 
 def ouvrir_depuis_le_menu():
     """Bouton de la barre latérale : la page de la formation choisie (bloc ouvert), sinon l'écran du bloc."""
     from app.navigation import aller_a
 
-    st.session_state[CLE_OUVRIR] = True
-    aller_a("etablissements" if st.session_state.get("formation_choisie") else "lieu")
+    aller_a("lieu")

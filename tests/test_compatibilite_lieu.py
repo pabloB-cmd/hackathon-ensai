@@ -64,12 +64,11 @@ def test_page_formation_bloc_lieu_et_dix_etablissements():
     at.session_state["formation_choisie"] = FORMATION
     at.session_state["ecran"] = "etablissements"
     at.run()
-    assert any(e.label == "Trouver une école près de chez moi" for e in at.expander)
-    assert len(at.dataframe) == 0
-    at.selectbox(key="w_q_geo_departement").set_value(LIEU["geo_departement"]).run()  # comme l'élève
-    assert len(at.dataframe) == 0  # commencé mais incomplet : toutes les questions sont obligatoires
-    for q in lieu.QUESTIONS[1:]:  # clic sur la carte de la réponse (clé w_q_<question>_<n° d'option>)
-        at.button(key=f"w_q_{q['cle']}_{q['options'].index(LIEU[q['cle']])}").click().run()
+    assert len(at.dataframe) == 0  # sans questionnaire de localisation : pas d'établissements
+    assert at.button(key="aller_lieu").label == "Trouver une école près de chez moi"
+    for cle, valeur in LIEU.items():  # questionnaire rempli (réponses enregistrées)
+        at.session_state[cle] = valeur
+    at.run()
     assert not at.exception
     tableau = at.dataframe[0].value
     assert len(tableau) == 10 and "Distance (km)" in tableau.columns
@@ -84,4 +83,4 @@ def test_bouton_de_la_barre_laterale():
     assert at.session_state["ecran"] == "lieu" and not at.exception  # aucune formation choisie : bloc seul
     at.session_state["formation_choisie"] = FORMATION
     at.sidebar.button(key="menu_lieu").click().run()
-    assert at.session_state["ecran"] == "etablissements"
+    assert at.session_state["ecran"] == "lieu"  # toujours le questionnaire de localisation

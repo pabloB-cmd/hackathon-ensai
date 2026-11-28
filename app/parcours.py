@@ -14,7 +14,8 @@ import html
 import streamlit as st
 
 from app.navigation import aller_a
-from app.lieu import CLE_OUVRIR, bloc_trouver_ecoles
+from app.lieu import MESSAGE_REMPLIR, TITRE_BLOC, lieu_complet
+from engine.fiches_formations import RUBRIQUES, fiche_type
 from app.qcm import MESSAGE_LIEU
 from engine.compatibilite import pourcentages
 from engine.redaction import pourquoi_ca_plairait, presentation_courte, salaires
@@ -257,18 +258,38 @@ def ecran_formation():
     st.title(libelle)
     types = sorted({l["type"] for l in lignes if l["type"]})
     duree, etiquette_duree = duree_filiere(types[0]) if len(types) == 1 else (A_COMPLETER, "")
-    for col, (titre, valeur, source) in zip(st.columns(3), [
+    for col, (titre, valeur, source) in zip(st.columns(2), [
         ("Type", ", ".join(nom_filiere(t) for t in types) or A_COMPLETER, "RÉEL · Parcoursup 2025"),
         ("Durée", duree, etiquette_duree or "Durée : information non disponible"),
-        ("Taux d'accès", taux_acces(lignes), "RÉEL · Parcoursup 2025, selon l'établissement"),
     ]):
         with col, carte_style(f"chiffre_{titre}"):
             st.metric(titre, valeur)
             st.caption(source)
 
-    # Bloc « Trouver les écoles près de chez moi » sous les infos (Charles) ; sans lui, pas d'établissements.
-    if not bloc_trouver_ecoles(ouvert=st.session_state.pop(CLE_OUVRIR, False)):
-        st.info(MESSAGE_LIEU + ".")
+    # Rubriques courtes PAR TYPE de formation (data/fiches_formations.csv, HYPOTHÈSE à vérifier par Axel) ;
+    # la sélectivité est le taux d'accès Parcoursup réel (Charles).
+    fiche = fiche_type(types[0]) if len(types) == 1 else None
+    st.subheader("La formation en bref")
+    rubriques = [(titre, fiche.get(cle) or A_COMPLETER) for cle, titre in RUBRIQUES] if fiche else []
+    rubriques.insert(min(3, len(rubriques)), ("Sélectivité", f"Taux d'accès Parcoursup 2025 : {taux_acces(lignes)}"
+                                              " (RÉEL, selon l'établissement)."))
+    for debut in range(0, len(rubriques), 2):
+        for col, (titre, texte) in zip(st.columns(2), rubriques[debut:debut + 2]):
+            with col, carte_style(f"rubrique_{titre}"):
+                st.markdown(f"**{titre}**")
+                st.write(texte)
+    if fiche:
+        st.caption(f"Rubriques générales pour ce type de formation, pas propres à un établissement : "
+                   f"{fiche.get('etiquette') or 'HYPOTHÈSE'}.")
+    else:
+        st.caption("Description de ce type de formation : information non disponible.")
+
+    # Établissements seulement si « Trouver une école près de chez moi » est rempli (app/lieu.py).
+    st.subheader("Établissements")
+    if not lieu_complet(st.session_state):
+        st.info(MESSAGE_REMPLIR)
+        if st.button(TITRE_BLOC, key="aller_lieu", type="primary"):
+            aller_a("lieu")
         return
     total = len(lignes)
     lignes, masques = etablissements_proches(lignes, st.session_state)

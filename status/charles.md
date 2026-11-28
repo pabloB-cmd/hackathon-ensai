@@ -210,3 +210,9 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Retirés : les encadrés Recrutements 2026 et Recrutements difficiles, « Le marché du travail », « Types de formation », la ligne « Pourquoi » et le 📍 des cartes formation.
 - Une seule note de sources en bas de la fiche.
 - Nouveau fichier : `tests/test_redaction.py`.
+### Partie 4 — Fiche formation : fait
+- « La formation en bref » : Emploi du temps type, Matières clés, Volume de travail (léger / moyen / intense), Sélectivité (taux d'accès Parcoursup 2025 RÉEL, selon l'établissement), Profil attendu, Passerelles possibles, Autres débouchés.
+- Les contenus sont rédigés PAR TYPE (Fili) dans `data/fiches_formations.csv` (« HYPOTHÈSE de l'équipe — à vérifier par Axel »), avec `engine/fiches_formations.py` pour les lire. Rien de propre à un établissement. Décision : pour le type « Autre formation », on affiche seulement la sélectivité et « information non disponible ».
+- Encadrés gardés : Type, Durée. Le taux d'accès passe dans « Sélectivité ».
+- Établissements : le tableau existant (taux d'accès, lien Parcoursup, distance) s'affiche seulement si le questionnaire de localisation est rempli, et il est filtré selon les réponses. Sinon : « Remplis « Trouver une école près de chez moi » pour voir les établissements », avec un bouton vers l'écran `lieu`.
+- Le bloc n'est plus sur la page formation. L'écran `lieu` renvoie vers la formation choisie une fois rempli. Le bouton de la barre latérale mène toujours à l'écran `lieu`.

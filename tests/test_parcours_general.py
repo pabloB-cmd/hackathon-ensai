@@ -239,7 +239,7 @@ def test_parcours_complet_sans_qcm_et_sans_lieu():
     at.session_state["ecran"] = "etablissements"
     at.run()
     assert not at.exception and len(at.dataframe) == 0
-    assert any("Indique ta localisation" in i.value for i in at.info)
+    assert any("Remplis « Trouver une école près de chez moi »" in i.value for i in at.info)
 
 
 def test_parcours_complet_avec_qcm_et_lieu():

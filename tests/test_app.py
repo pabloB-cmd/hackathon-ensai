@@ -295,12 +295,13 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at.session_state["ecran"] = "etablissements"
     at.run()
     assert not at.exception and len(at.dataframe) == 0
-    assert any("Indique ta localisation pour voir les écoles près de chez toi" in m.value for m in at.info)
-    # Bloc « Trouver les écoles près de chez moi » rempli → 10 établissements au plus, les plus proches
-    at.selectbox(key="w_q_geo_departement").set_value("Ille-et-Vilaine").run()
-    assert any("Réponds à toutes les questions" in m.value for m in at.info)  # commencé : tout obligatoire
-    for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"),
-                        ("geo_temps_trajet_max", "Plus d'1 h"), ("geo_equivalent_ailleurs", "Non")]:
+    assert any("Remplis « Trouver une école près de chez moi » pour voir les établissements" in m.value for m in at.info)
+    assert bouton(at, "Trouver une école près de chez moi")  # bouton vers le questionnaire de localisation
+    assert any(e.value == "La formation en bref" for e in at.subheader)  # rubriques par type de formation
+    # Questionnaire de localisation rempli (réponses enregistrées) → 10 établissements au plus, les plus proches
+    for cle, valeur in [("geo_departement", "Ille-et-Vilaine"), ("geo_rester_parents", "Oui"),
+                        ("geo_autre_region", "Oui"), ("geo_temps_trajet_max", "Plus d'1 h"),
+                        ("geo_equivalent_ailleurs", "Non")]:
         at.session_state[cle] = valeur
     at.run()
     assert not at.exception
