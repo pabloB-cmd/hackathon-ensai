@@ -1,8 +1,9 @@
 """Écran « Mes aides financières » — propriétaire : Charles (règles : engine/aides.py, data/aides.csv).
 
-Questionnaire court (7 questions obligatoires, en grandes cartes) puis les aides PROBABLES, chacune avec
+Questionnaire court (5 questions obligatoires, en grandes cartes) puis les aides PROBABLES, chacune avec
 une phrase d'explication, « Éligibilité probable, à confirmer » et le lien du simulateur officiel.
-Aucun montant ni barème. On ne demande pas de revenus précis : un ordre de grandeur suffit.
+Aucun montant ni barème. Pas de question sur les revenus ni la fratrie : sans barème, elles ne changeraient
+rien ; le simulateur officiel les demande lui-même.
 """
 
 import streamlit as st

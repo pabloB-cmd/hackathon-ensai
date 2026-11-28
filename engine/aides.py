@@ -19,9 +19,7 @@ QUESTIONS = [
     ("statut", "Ta situation", ["Lycéen", "Étudiant", "Alternant", "En emploi"]),
     ("logement", "Où vis-tu (ou vivras-tu) pendant tes études ?",
      ["Chez mes parents", "En location", "En logement CROUS"]),
-    ("revenus", "Revenus annuels de tes parents (ordre de grandeur)",
-     ["Modestes", "Moyens", "Élevés", "Je ne sais pas"]),
-    ("fratrie", "Frères et sœurs à charge de tes parents", ["Aucun", "1", "2", "3 ou plus"]),
+    # Revenus des parents et fratrie retirés : sans barème, ils ne changeaient rien au résultat (Charles).
     ("distance", "Distance entre le domicile de tes parents et ton lieu d'études",
      ["Moins de 30 km", "Entre 30 et 250 km", "Plus de 250 km", "Je ne sais pas encore"]),
     ("alternance", "Es-tu (ou seras-tu) en alternance ?", ["Oui", "Non"]),

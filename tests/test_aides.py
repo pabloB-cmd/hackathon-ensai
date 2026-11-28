@@ -8,8 +8,16 @@ from streamlit.testing.v1 import AppTest
 from engine.aides import MENTION, QUESTIONS, aides_probables, charger_aides, condition_vraie
 
 MAIN = str(Path(__file__).resolve().parent.parent / "app" / "main.py")
-ETUDIANT = {"age": "18 à 20 ans", "statut": "Étudiant", "logement": "En location", "revenus": "Modestes",
-            "fratrie": "1", "distance": "Plus de 250 km", "alternance": "Non"}
+ETUDIANT = {"age": "18 à 20 ans", "statut": "Étudiant", "logement": "En location",
+            "distance": "Plus de 250 km", "alternance": "Non"}
+
+
+def test_pas_de_question_inutile():
+    """Chaque question sert au moins à une règle de data/aides.csv (revenus et fratrie retirés)."""
+    cles = [cle for cle, _, _ in QUESTIONS]
+    assert "revenus" not in cles and "fratrie" not in cles
+    conditions = " ".join(charger_aides()["conditions"])
+    assert all(f"{cle}=" in conditions or f"{cle}!=" in conditions for cle in cles)
 
 
 def test_regles_sans_montant_avec_lien_officiel():

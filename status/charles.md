@@ -260,3 +260,7 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
   7. Filtre de distance sur une formation.
   8. « Mes aides financières » avec un profil étudiant puis un profil apprenti.
   9. Affichage en mode sombre et sur mobile.
+### Retouches
+- « Mes aides financières » : les questions sur les revenus des parents et la fratrie sont supprimées, car elles ne changeaient aucun résultat. Il reste 5 questions, et chacune sert au moins à une règle de `data/aides.csv` (test `test_pas_de_question_inutile`).
+- Fiche métier : un salaire avec de l'expérience vide n'affiche rien (aucun « à compléter »). C'était déjà le cas ; un test le vérifie maintenant.
+- pytest : 388 réussis, 7 ignorés.

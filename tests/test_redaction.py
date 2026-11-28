@@ -25,3 +25,5 @@ def test_salaires_debutant_sans_estimation():
     assert salaires("expert_comptable", "30 000 € – 40 000 € brut/an") == [
         ("Début de carrière", "30 000 € – 40 000 € brut/an", False)]
     assert salaires("inconnu", "") == []  # rien d'inventé
+    # salaire avec de l'expérience vide : aucune ligne (pas de « à compléter »)
+    assert [t for t, _, _ in salaires("expert_comptable", "30 000 €")] == ["Début de carrière"]
