@@ -279,3 +279,8 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Détourage sans halo : chaque pixel est vu comme un mélange « couleur du logo + blanc » (indigo, lavande, bleu nuit). La part de blanc devient de la transparence. Aucun pixel semi-transparent quasi blanc ne reste.
 - Version sombre : le bleu nuit (« Cap » et le slogan) devient gris clair.
 - Accueil : balise `<picture>` (version sombre si `prefers-color-scheme: dark`). Barre latérale : `st.logo` avec la version transparente, remplacée par la version sombre en CSS en mode sombre (`stSidebarLogo`). Favicon : version transparente.
+### 3. Âge et situation en liste déroulante : fait
+- `app/main.py` : l'âge et la catégorie de situation sont de nouveau des `st.selectbox` (via `champ` de Pablo), `index=None`, avec « Choisis ton âge » / « Choisis ta situation ». « Suivant » reste grisé tant que rien n'est choisi.
+- Mêmes options, mêmes clés (`profil["age"]`, `profil["categorie"]`), mêmes valeurs. Changer de catégorie efface toujours la situation précise et les spécialités.
+- Les questions de précision (formation, secteur d'emploi) s'affichent toujours sous la situation (tests).
+- Les spécialités et l'objectif restent en cartes. Tests adaptés.

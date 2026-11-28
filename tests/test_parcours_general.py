@@ -169,10 +169,10 @@ def jusqu_au_qcm():
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
     # étapes obligatoires (branche de Charles) : une réponse par étape, plus de « Passer »
-    choisir(at, "17 ans")  # questions à choix : grandes cartes (app/choix_cartes.py)
+    at.selectbox[0].set_value("17 ans").run()  # âge : liste déroulante
     cliquer(at, "Suivant")
-    choisir(at, "Sans activité / en recherche")
-    at.selectbox[0].set_value("Sans activité").run()
+    at.selectbox[0].set_value("Sans activité / en recherche").run()
+    at.selectbox[1].set_value("Sans activité").run()
     cliquer(at, "Suivant")
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")

@@ -161,16 +161,19 @@ def page_pseudo():
 
 
 def page_age():
-    choix_cartes("age", AGES, stockage=st.session_state["profil"], prefixe_boutons="w_profil_")  # cartes (Charles)
+    champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge",
+          label_visibility="collapsed")  # liste déroulante, sans valeur par défaut (Charles)
     return reponse_valide(AGE, st.session_state["profil"])
 
 
 def page_situation():
     profil = st.session_state["profil"]
     par_categorie = situations_par_categorie(ref_situations())
-    # nouvelle catégorie : la situation précise et les spécialités repartent de zéro (cartes : Charles)
-    categorie = choix_cartes("categorie", list(par_categorie), stockage=profil, prefixe_boutons="w_profil_",
-                             quand_change=lambda: oublier("situation", "specialites"))
+    avant = profil.get("categorie")
+    categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
+                      index=None, placeholder="Choisis ta situation", label_visibility="collapsed")
+    if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
+        oublier("situation", "specialites")
     if categorie:
         options = par_categorie[categorie]
         if len(options) == 1:

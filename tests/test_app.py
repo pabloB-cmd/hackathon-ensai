@@ -157,10 +157,10 @@ def test_quiz_de_presentation_sans_passer_parcours_minimal():
     assert at.title[0].value == "Quiz de présentation"
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
-    choisir(at, "17 ans")
+    at.selectbox[0].set_value("17 ans").run()
     cliquer(at, "Suivant")
-    choisir(at, "Sans activité / en recherche")
-    at.selectbox[0].set_value("Sans activité").run()
+    at.selectbox[0].set_value("Sans activité / en recherche").run()
+    at.selectbox[1].set_value("Sans activité").run()
     cliquer(at, "Suivant")
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")
@@ -184,12 +184,13 @@ def test_age_obligatoire():
     at.session_state["etape"] = "age"
     at.run()
     assert any('class="titre-question">Ton âge<' in m.value for m in at.markdown)
-    ages = cartes(at, AGES)
-    assert [b.label for b in ages] == AGES and not any(b.proto.type == "primary" for b in ages)  # rien par défaut
+    age = at.selectbox[0]  # liste déroulante : un seul champ, toutes les options au clic
+    assert age.label == "Ton âge" and age.options == AGES and age.value is None  # rien par défaut
+    assert age.placeholder == "Choisis ton âge"
     assert bouton(at, "Suivant").disabled
     assert not any(b.label == "Passer" for b in at.button)
     assert any("Choisis ton âge pour continuer." in m.value for m in at.info)
-    choisir(at, "16 ans")
+    age.set_value("16 ans").run()
     assert not bouton(at, "Suivant").disabled
     cliquer(at, "Suivant")
     assert not at.exception and at.session_state["etape"] == "situation"
@@ -224,11 +225,11 @@ def test_quiz_de_presentation_rempli_avec_specialites():
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
     # 2. âge
-    choisir(at, "17 ans")
+    at.selectbox[0].set_value("17 ans").run()
     cliquer(at, "Suivant")
     # 3. situation à 2 niveaux
-    choisir(at, "Lycée général")
-    at.selectbox[0].set_value("Terminale générale").run()
+    at.selectbox[0].set_value("Lycée général").run()
+    at.selectbox[1].set_value("Terminale générale").run()
     cliquer(at, "Suivant")
     # 4. spécialités (seulement en 1re / Tle générale)
     assert any("Tes spécialités (2 au maximum)" in m.value for m in at.markdown)
@@ -399,8 +400,8 @@ def liste(at, label):
 
 def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
     at = presentation_a_l_etape("situation")
-    choisir(at, "Études supérieures")
-    at.selectbox[0].set_value("BTS").run()
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("BTS").run()
     bts = liste(at, "Ta spécialité de BTS")
     assert "Comptabilité et gestion" in bts.options and bts.options[-1] == "Autre"
     bts.set_value("Comptabilité et gestion").run()
@@ -412,7 +413,7 @@ def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
     cliquer(at, "← Précédent")
     assert liste(at, "Ta spécialité de BTS").value == "Comptabilité et gestion"
     # autre situation : la précision repart de zéro ; « Autre » ouvre un champ libre
-    at.selectbox[0].set_value("École d'ingénieurs").run()
+    at.selectbox[1].set_value("École d'ingénieurs").run()
     inge = liste(at, "Ta spécialité d'école d'ingénieurs")
     assert inge.value is None and "Informatique et numérique" in inge.options
     assert len(at.text_input) == 0
@@ -425,9 +426,9 @@ def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
 
 def test_situation_deja_precise_sans_2e_liste():
     at = presentation_a_l_etape("situation")
-    choisir(at, "Lycée technologique")
-    at.selectbox[0].set_value("Terminale technologique — STMG").run()
-    assert len(at.selectbox) == 1 and len(at.text_input) == 0  # catégorie en cartes + « Précise »
+    at.selectbox[0].set_value("Lycée technologique").run()
+    at.selectbox[1].set_value("Terminale technologique — STMG").run()
+    assert len(at.selectbox) == 2 and len(at.text_input) == 0  # catégorie + « Précise » (listes déroulantes)
     assert at.session_state["diplome_detail"]["en_cours"] == {}
 
 
@@ -457,8 +458,8 @@ def test_precisions_des_diplomes_obtenus_puis_lancement():
 
 def test_recommencer_efface_les_precisions():
     at = presentation_a_l_etape("situation")
-    choisir(at, "Études supérieures")
-    at.selectbox[0].set_value("BUT").run()
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("BUT").run()
     liste(at, "Ta spécialité de BUT").set_value("Informatique").run()
     at.session_state["ecran"] = "resultat"
     at.run()
@@ -486,7 +487,7 @@ def test_metiers_dans_la_continuite_du_but_informatique():
 
 def test_en_emploi_secteur_puis_autre():
     at = presentation_a_l_etape("situation")
-    choisir(at, "En emploi")  # une seule situation dans cette catégorie
+    at.selectbox[0].set_value("En emploi").run()  # une seule situation dans cette catégorie
     secteur = liste(at, "Dans quel secteur travailles-tu ?")
     assert secteur.value is None
     assert {"Commerce / vente", "Santé / social", "Fonction publique"} <= set(secteur.options)
@@ -535,9 +536,9 @@ def test_etape_pseudo_obligatoire():
 
 def test_etape_age_obligatoire():
     at = presentation_a_l_etape("age")
-    assert not any(b.proto.type == "primary" for b in cartes(at, AGES))
+    assert at.selectbox[0].value is None
     assert bloque(at, "Choisis ton âge pour continuer.")
-    choisir(at, "18 ans")
+    at.selectbox[0].set_value("18 ans").run()
     assert debloque(at)
     cliquer(at, "Suivant")
     assert at.session_state["etape"] == "situation"
@@ -545,10 +546,11 @@ def test_etape_age_obligatoire():
 
 def test_etape_situation_obligatoire_avec_precision_et_autre():
     at = presentation_a_l_etape("situation")
-    assert at.session_state["profil"].get("categorie") is None and bloque(at)
-    choisir(at, "Études supérieures")
-    assert at.selectbox[0].value is None and bloque(at)  # catégorie seule : pas assez
-    at.selectbox[0].set_value("BTS").run()
+    assert at.selectbox[0].value is None and bloque(at)  # liste déroulante vide au départ
+    assert at.selectbox[0].placeholder == "Choisis ta situation"
+    at.selectbox[0].set_value("Études supérieures").run()
+    assert at.selectbox[1].value is None and bloque(at)  # catégorie seule : pas assez
+    at.selectbox[1].set_value("BTS").run()
     assert bloque(at)  # la précision est obligatoire dès qu'elle s'affiche
     liste(at, "Ta spécialité de BTS").set_value("Autre").run()
     assert bloque(at)  # « Autre » sans texte
@@ -609,9 +611,9 @@ def test_etape_objectif_obligatoire():
 
 def test_en_emploi_le_secteur_apparait_et_est_obligatoire():
     at = presentation_a_l_etape("situation")
-    choisir(at, "En emploi")
-    secteur = liste(at, "Dans quel secteur travailles-tu ?")  # juste sous la situation (catégorie en cartes)
-    assert [s.label for s in at.selectbox] == ["Dans quel secteur travailles-tu ?"]
+    at.selectbox[0].set_value("En emploi").run()
+    secteur = liste(at, "Dans quel secteur travailles-tu ?")  # juste sous la situation
+    assert [s.label for s in at.selectbox] == ["Ta situation actuelle", "Dans quel secteur travailles-tu ?"]
     assert secteur.options == ["Commerce / vente", "Industrie", "BTP", "Santé / social", "Informatique / numérique",
                                "Banque / finance / assurance", "Éducation / formation", "Hôtellerie / restauration",
                                "Transport / logistique", "Fonction publique", "Agriculture / environnement",
