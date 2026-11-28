@@ -126,10 +126,13 @@ perso_social,Timide,colonne_metier,contact_public,égal à oui,0,[vigilance] Ce 
 perso_organisation,Très organisé·e,colonne_metier,riasec_rome,contient C,1,Métier qui demande de l'organisation,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 geo_mobilite,À l'étranger,colonne_metier,international,égal à oui,1,Métier avec une dimension internationale,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 famille_travailler,Oui,colonne_metier,alternance_possible,égal à oui,1,Métier accessible en alternance,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
-ambition_inquietude,Ne pas savoir quoi faire,colonne_metier,metier_qui_recrute,égal à oui,0,[info] Ce métier recrute beaucoup en France (BMO 2026),"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
+ambition_inquietude,Ne pas savoir quoi faire,colonne_metier,metier_qui_recrute,égal à oui,0,[info] Marché décrit comme porteur (fichier métiers : HYPOTHÈSE),"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 ambition_duree,2 ans,colonne_metier,ambition_duree,"durée du métier ≤ « 2 ans » (0, 0 (bac), 0 (CAP) = 0 an)",0,[filtre] Durée d'études compatible,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 ambition_duree,3 ans,colonne_metier,ambition_duree,"durée du métier ≤ « 3 ans » (0, 0 (bac), 0 (CAP) = 0 an)",0,[filtre] Durée d'études compatible,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 ambition_duree,5 ans,colonne_metier,ambition_duree,"durée du métier ≤ « 5 ans » (0, 0 (bac), 0 (CAP) = 0 an)",0,[filtre] Durée d'études compatible,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 ambition_duree,Plus,colonne_metier,ambition_duree,"durée du métier ≤ « Plus » (0, 0 (bac), 0 (CAP) = 0 an)",0,[filtre] Durée d'études compatible,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 ambition_metiers,(texte libre),colonne_metier,metier,contient un mot du texte (sans accents ni majuscules),4,Tu as cité ce métier,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
 interets_sujets,(texte libre),colonne_metier,metier ou description,contient un mot du texte,1,Lié à un sujet qui t'intéresse,"lien : HYPOTHÈSE (équipe) ; données métiers : officielles (Onisep, ROME)"
+interets_progres,(texte libre),colonne_metier,metier ou description,contient un mot du texte,1,Lié à ce que tu veux faire progresser,lien : HYPOTHÈSE (équipe)
+ambition_court_terme,(texte libre),colonne_metier,metier ou description,contient un mot du texte,1,Lié à ton projet à 1 an,lien : HYPOTHÈSE (équipe)
+ambition_long_terme,(texte libre),colonne_metier,metier ou description,contient un mot du texte,1,Lié à ton projet à 10 ans,lien : HYPOTHÈSE (équipe)
