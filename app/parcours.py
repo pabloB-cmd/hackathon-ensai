@@ -1,7 +1,9 @@
 """Écrans Métiers du domaine → Fiche métier → Formation — propriétaire : Pablo (refonte visuelle : Charles).
 
 Classement : engine/metiers.py (fonctions de Charles + ajouts). Mise en forme : engine/parcours.py.
-Les réponses aux 5 questionnaires facultatifs ne font que réordonner (HYPOTHÈSE, pas un verdict).
+Les réponses au QCM général et au bloc « Lieu » ne font que réordonner (HYPOTHÈSE, pas un verdict).
+Fiche métier : 10 formations au plus (une ligne par intitulé, avec son nombre d'établissements).
+Établissements : seulement si le département est indiqué dans le bloc « Lieu ».
 """
 
 import html
@@ -9,6 +11,7 @@ import html
 import streamlit as st
 
 from app.navigation import aller_a
+from app.qcm import MESSAGE_LIEU, bloc_lieu
 from app.style import carte as carte_style, emoji_domaine, etiquettes
 from engine.colonnes import A_COMPLETER
 from engine.metiers import (
@@ -24,17 +27,18 @@ from engine.parcours import (
 from engine.precisions import CLE_DETAIL, formations_suivies
 from engine.profil import OUI, calculer_scores, charger_cartes, charger_domaines
 from engine.questionnaires import reponses_depuis
+from engine.questionnaires.lieu import filtrer_etablissements, formations_equivalentes, lieu_rempli
 from engine.types_formations import ETIQUETTE_LIEN
 
-PAR_PAGE = 12
 PAR_PAGE_METIERS = 10  # Top 10, puis « Voir plus »
+MAX_FORMATIONS = 10  # formations affichées par métier (sans « Voir plus »)
 NB_COLONNES = 3
-MESSAGE_ORDRE_METIERS = ("Classés selon ton quiz et tes questionnaires (méthode de l'équipe, HYPOTHÈSE) : "
+MESSAGE_ORDRE_METIERS = ("Classés selon ton swipe et tes réponses (méthode de l'équipe, HYPOTHÈSE) : "
                          "des pistes, pas un verdict.")
-MESSAGE_ORDRE = ("Ordre selon tes réponses aux questionnaires facultatifs (méthode de l'équipe, HYPOTHÈSE) : "
+MESSAGE_ORDRE = ("Ordre selon tes réponses (méthode de l'équipe, HYPOTHÈSE) : "
                  "des pistes, pas un verdict.")
-MESSAGE_SANS_QCM = ("Ordre alphabétique. Remplis les questionnaires du menu à gauche pour voir d'abord "
-                    "ce qui te ressemble.")
+MESSAGE_SANS_QCM = ("Ordre alphabétique. Réponds aux questions sur toi (après le quiz de présentation) "
+                    "pour voir d'abord ce qui te ressemble.")
 SOURCE_FORMATIONS = "RÉEL · Parcoursup 2025 (MESR)."
 
 
@@ -68,17 +72,6 @@ def _pourquoi(raisons, notes, maxi=3):
         st.caption("💡 Pourquoi on te propose ça : " + " · ".join(raisons[:maxi]))
     for note in notes:
         st.caption(f"⚠️ {note}")
-
-
-def _voir_plus(cle):
-    """Nombre d'éléments affichés (augmenté par le bouton « Voir plus »)."""
-    return st.session_state.setdefault(cle, PAR_PAGE)
-
-
-def _bouton_voir_plus(cle, nb, total):
-    if nb < total and st.button(f"Voir plus ({total - nb} autres)", key=f"plus_{cle}"):
-        st.session_state[cle] = nb + PAR_PAGE
-        st.rerun()
 
 
 def _grille(elements, afficher, cle):
@@ -215,13 +208,18 @@ def ecran_fiche_metier():
         st.info("Formations Parcoursup précises (établissements) : information non disponible "
                 "(ex. CAP et bac pro, qui ne passent pas par Parcoursup).")
         return
+    lieu_ok = bloc_lieu()
     st.caption(ETIQUETTE_LIEN + ". Formations : " + SOURCE_FORMATIONS)
     joue = any(f["raisons"] for f in formations)
-    st.caption(f"{len(formations)} formations. " + (MESSAGE_ORDRE if joue else MESSAGE_SANS_QCM.replace(
-        "Ordre alphabétique", "Ordre alphabétique des formations")))
-
-    cle = f"nb_formations_{metier['id_metier']}"
-    nb = _voir_plus(cle)
+    total = len(formations)
+    formations = formations[:MAX_FORMATIONS]
+    debut = (f"Les {len(formations)} premières formations sur {total}. " if total > len(formations)
+             else f"{total} formation{'s' if total > 1 else ''}. ")
+    st.caption(debut + "Une ligne par formation, même si plusieurs établissements la proposent. "
+               + (MESSAGE_ORDRE if joue else MESSAGE_SANS_QCM.replace(
+                   "Ordre alphabétique", "Ordre alphabétique des formations")))
+    if not lieu_ok:
+        st.info(MESSAGE_LIEU + " (bloc « Où veux-tu étudier ? » ci-dessus).")
 
     def carte(f):
         _titre_carte(f["formation"])
@@ -229,12 +227,12 @@ def ecran_fiche_metier():
         if f["proximite"]:
             st.caption(f"📍 La plus proche : {f['proximite']}")
         _pourquoi(f["raisons"], f["notes"])
-        if st.button("Voir la formation →", key=f"formation_{f['cod_aff_form']}", use_container_width=True):
+        if lieu_ok and st.button("Voir les établissements →", key=f"formation_{f['cod_aff_form']}",
+                                 use_container_width=True):
             st.session_state["formation_choisie"] = f["formation"]
             aller_a("etablissements")
 
-    _grille(formations[:nb], carte, lambda f: f"formation_{f['cod_aff_form']}")
-    _bouton_voir_plus(cle, nb, len(formations))
+    _grille(formations, carte, lambda f: f"formation_{f['cod_aff_form']}")
     st.caption(SOURCE_FORMATIONS)
 
 
@@ -244,7 +242,15 @@ def ecran_formation():
     libelle = st.session_state.get("formation_choisie")
     if st.button("← Fiche métier"):
         aller_a("fiche_metier")
-    lignes = etablissements(libelle, _reponses()) if libelle else []
+    if not lieu_rempli(st.session_state):
+        st.title(libelle or "Formation")
+        st.info(MESSAGE_LIEU + ".")
+        bloc_lieu()
+        if lieu_rempli(st.session_state):
+            st.rerun()
+        return
+    reponses = _reponses()
+    lignes = etablissements(libelle, reponses) if libelle else []
     if not lignes:
         st.title("Formation")
         st.info(f"Choisis d'abord une formation dans une fiche métier. Établissements : {A_COMPLETER}.")
@@ -261,9 +267,14 @@ def ecran_formation():
             st.metric(titre, valeur)
             st.caption(source)
 
+    lignes, masques = filtrer_etablissements(lignes, reponses)
     st.subheader(f"Où la suivre ({len(lignes)} établissement{'s' if len(lignes) > 1 else ''})")
     joue = any(l["raisons"] for l in lignes)
-    st.caption(MESSAGE_ORDRE if joue else "Ordre alphabétique.")
+    st.caption(MESSAGE_ORDRE if joue else "Les plus proches d'abord (département, région), puis ordre alphabétique.")
+    if masques:
+        st.caption(f"📍 {masques} établissement{'s' if masques > 1 else ''} plus loin masqué"
+                   f"{'s' if masques > 1 else ''} (trajet ou région que tu as indiqués). "
+                   "Change tes réponses dans « Où veux-tu étudier ? » pour les voir.")
     tableau = [{
         "Établissement": ou_a_completer(l["etablissement"]),
         "Ville": ou_a_completer(l["ville"]),
@@ -278,3 +289,25 @@ def ecran_formation():
     })
     st.caption("Distance en km : information non disponible (on ne connaît que ton département, "
                "jamais ton adresse). " + SOURCE_FORMATIONS)
+    _formations_equivalentes(libelle, reponses)
+    bloc_lieu()
+
+
+def _formations_equivalentes(libelle, reponses):
+    """Formation absente du département + « Oui » à geo_equivalent_ailleurs → formations équivalentes."""
+    equivalentes = formations_equivalentes(libelle, reponses)
+    if not equivalentes:
+        return
+    st.subheader("Formations équivalentes, les plus proches d'abord")
+    st.caption("Cette formation n'existe pas dans ton département : voici des formations du même type et "
+               "de la même filière (Parcoursup 2025, RÉEL ; équivalence : HYPOTHÈSE de l'équipe).")
+    st.dataframe([{
+        "Formation": ou_a_completer(e["formation"]),
+        "Établissement": ou_a_completer(e["etablissement"]),
+        "Ville": ou_a_completer(e["ville"]),
+        "Département": ou_a_completer(e["departement"]),
+        "Proximité": e["proximite"] or A_COMPLETER,
+        "Fiche Parcoursup": e["lien_parcoursup"] or None,
+    } for e in equivalentes], hide_index=True, use_container_width=True, column_config={
+        "Fiche Parcoursup": st.column_config.LinkColumn("Fiche Parcoursup", display_text="Ouvrir"),
+    })

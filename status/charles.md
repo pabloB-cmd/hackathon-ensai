@@ -79,3 +79,13 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 4. Le dossier principal `hackathon-ensai` est sur `main` (pas sur ta branche) : `git checkout feature/charles-donnees`
    là-bas, ou supprime le worktree (`git worktree remove ../hackathon-ensai-swipe`) une fois le travail récupéré.
 5. Signaler à Pablo : `data/raw/fr-esr-parcoursup.csv` a été commité dans `main` (commit « messs »).
+
+## 28/11 matin — fusion de origin/main
+- Fait : dossier principal remis sur `feature/charles-donnees`, worktree `../hackathon-ensai-swipe` supprimé (tout était commité et poussé).
+- Fusion de `origin/main` (QCM général de Pablo, `app/qcm.py`, `engine/questionnaires/general.py` et `lieu.py`, retrait des `.pyc`).
+- Conflit `tests/test_app.py` : les tests des deux côtés sont gardés. Le parcours mène désormais présentation → `qcm` → swipe, et le bouton s'appelle « Continuer → ».
+  - Mes tests ont été adaptés à ce nouveau label et à l'écran `qcm`.
+  - Les tests de Pablo cliquaient « Passer », qui n'existe plus depuis que les étapes sont obligatoires. Ils remplissent maintenant chaque étape, sans assertion supprimée. Cela touche aussi le helper `jusqu_au_qcm` de `tests/test_parcours_general.py`.
+- pytest : 343 réussis, 7 ignorés.
+- Pas vérifié : l'enchaînement QCM → swipe dans un vrai navigateur (couvert seulement par AppTest).
+- Attendu de Pablo : relire l'adaptation de `jusqu_au_qcm` ; `data/raw/fr-esr-parcoursup.csv` est suivi dans main alors que data/raw/ est censé être ignoré.
