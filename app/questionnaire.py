@@ -7,6 +7,7 @@ puis un résumé « Ce qu'on retient de toi ». Chaque réponse va dans st.sessi
 import streamlit as st
 
 from app.navigation import aller_a, changer_ecran, libelle_retour, revenir
+from app.style import carte
 from engine.affiner import A_FAIRE, COMMENCE, TERMINE, statut_section
 from engine.questionnaires import QUESTIONNAIRES, reponses_depuis, toutes_les_cles
 from engine.questionnaires.commun import CHOIX, DUREE, LISTE, MULTI, TEXTE, TEXTE_OU_RIEN
@@ -107,7 +108,7 @@ def _aller(id_q, index):
 
 def _afficher_resume(module):
     resume = module.resume(reponses_depuis(st.session_state))
-    with st.container(border=True):
+    with carte(f"resume_{module.ID}"):
         st.markdown("### ✅ Ce qu'on retient de toi")
         for ligne in resume["retient"]:
             st.markdown(f"- {ligne}")
@@ -145,7 +146,7 @@ def ecran_questionnaire():
 
     st.progress(index / n, text=f"Question {index + 1} / {n}")
     q = questions[index]
-    with st.container(border=True):
+    with carte("question"):
         _widget(q)
         st.caption(f"💡 **Pourquoi on te demande ça ?** {q['pourquoi']}")
 

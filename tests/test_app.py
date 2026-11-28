@@ -143,8 +143,11 @@ def test_accueil_sans_image_puis_commencer():
     assert len(at.sidebar.button) == 0  # pas de barre latérale sur l'accueil
     textes = " ".join(m.value for m in at.markdown)
     assert "Chemins" in textes and "même si tu ne sais pas encore quoi faire" in textes
-    assert "banniere-degrade" in textes  # aucune image dans app/assets → dégradé
-    assert textes.count('class="carte-accueil"') == 14  # tous les domaines de domaines.csv
+    assert "Trouve ta voie, même si tu ne sais pas encore quoi faire" in textes  # bandeau
+    assert len(at.get("imgs")) == 0  # aucune image dans app/assets → pas de bannière d'images
+    assert textes.count('class="carte-accueil') == 14  # Bento Grid : tous les domaines de domaines.csv
+    assert "Comment ça marche" in textes and "14 252 formations" in textes  # RÉEL : formations.csv
+    assert "HYPOTHÈSE" in textes  # « 5 min » est une estimation de l'équipe
     cliquer(at, "Commencer")
     assert at.session_state["ecran"] == "presentation"
     assert len(at.sidebar.button) == 7  # barre latérale visible dès la présentation

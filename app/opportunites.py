@@ -7,6 +7,7 @@ Jamais « tu as droit à » : chaque piste est « À vérifier ».
 import streamlit as st
 
 from app.navigation import libelle_retour, revenir
+from app.style import carte
 from engine.affiner import TERMINE
 from engine.opportunites import A_COMPLETER, charger_dispositifs, pistes_par_bloc
 from engine.questionnaires import reponses_depuis
@@ -25,7 +26,7 @@ def un_questionnaire_termine() -> bool:
 
 
 def _afficher_piste(piste):
-    with st.container(border=True):
+    with carte(f"piste_{piste['nom']}"):
         st.markdown(f"**{piste['nom']}** "
                     f'<span class="badge-hypothese">À VÉRIFIER</span>', unsafe_allow_html=True)
         st.write(piste["description_courte"])

@@ -1,21 +1,32 @@
-"""Page d'accueil — propriétaire : Pablo.
+"""Page d'accueil — propriétaire : Pablo (refonte visuelle : Charles).
 
-Titre, accroche, bannière d'images locales (app/assets/, sinon un dégradé), les domaines de domaines.csv, « Commencer ».
-Aucune image chargée depuis internet.
+Bandeau (accroche, « Commencer », repères), « Comment ça marche » en 3 étapes,
+les domaines de domaines.csv en Bento Grid, bannière d'images locales facultative (app/assets/).
+Aucune image ni police chargée depuis internet.
 """
 
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from app.navigation import aller_a
-from app.style import emoji_domaine
+from app.style import echapper, emoji_domaine
 from engine.profil import charger_domaines
 
 DOSSIER_ASSETS = Path(__file__).resolve().parent / "assets"
+FICHIER_FORMATIONS = Path(__file__).resolve().parent.parent / "data" / "formations.csv"
 EXTENSIONS_IMAGES = {".jpg", ".jpeg", ".png", ".webp"}
 NB_IMAGES_MAX = 4
-ACCROCHE = "Trouve ce qui te correspond, même si tu ne sais pas encore quoi faire"
+ACCROCHE = "Trouve ta voie, même si tu ne sais pas encore quoi faire"
+PHRASE = ("Swipe des situations du quotidien, découvre 3 domaines qui te ressemblent, "
+          "puis les métiers et les formations qui vont avec.")
+DUREE_QUIZ = "5 min"  # HYPOTHÈSE : estimation de l'équipe (présentation + quelques dizaines de cartes)
+ETAPES_ACCUEIL = [
+    ("Quiz", "Tu swipes des situations : ça te parle, pas pour toi, ou tu ne sais pas."),
+    ("Profil", "On te propose 3 domaines, avec les raisons. Des pistes, pas un verdict."),
+    ("Métiers et formations", "Tu explores les métiers puis les formations Parcoursup qui y mènent."),
+]
 
 
 def images_banniere(dossier=DOSSIER_ASSETS):
@@ -31,39 +42,84 @@ def _domaines():
     return charger_domaines()
 
 
+@st.cache_data
+def nb_formations(fichier=FICHIER_FORMATIONS):
+    """Nombre de formations de data/formations.csv (RÉEL, Parcoursup 2025) ; None si fichier absent."""
+    try:
+        return len(pd.read_csv(fichier, usecols=[0]))
+    except (OSError, ValueError):
+        return None
+
+
+def _nombre(n):
+    return f"{n:,}".replace(",", " ")
+
+
+def _bandeau():
+    with st.container(key="hero"):
+        st.markdown(
+            '<div class="marque">🧭 Chemins</div>'
+            f'<h1 class="titre-hero">{echapper(ACCROCHE)}</h1>'
+            f'<p class="phrase-hero">{echapper(PHRASE)}</p>',
+            unsafe_allow_html=True,
+        )
+        if st.button("Commencer →", key="commencer", type="primary"):
+            aller_a("presentation")
+        n = nb_formations()
+        reperes = [f"⏱ {DUREE_QUIZ}", "🔓 Gratuit, sans compte"]
+        notes = [f"{DUREE_QUIZ} : estimation de l'équipe (HYPOTHÈSE)"]
+        if n:
+            reperes.append(f"🎓 {_nombre(n)} formations")
+            notes.append(f"{_nombre(n)} formations : RÉEL, Parcoursup 2025 (MESR)")
+        st.markdown(
+            '<div class="reperes">' + "".join(f'<span class="repere">{echapper(r)}</span>' for r in reperes)
+            + f'</div><div class="note-hero">{echapper(" · ".join(notes))}. '
+            "Des pistes à explorer, pas un test ni un verdict.</div>",
+            unsafe_allow_html=True,
+        )
+
+
 def _banniere():
+    """Images locales facultatives (app/assets/) ; rien si le dossier est vide."""
     images = images_banniere()
-    if not images:
-        st.markdown('<div class="banniere-degrade"></div>', unsafe_allow_html=True)
-        return
-    for colonne, image in zip(st.columns(len(images)), images):
-        colonne.image(str(image))
+    if images:
+        for colonne, image in zip(st.columns(len(images)), images):
+            colonne.image(str(image))
+
+
+def _comment_ca_marche():
+    etapes = "".join(
+        f'<div class="etape"><div class="numero-etape">{i}</div>'
+        f'<div class="titre-etape">{echapper(titre)}</div><p class="texte-etape">{echapper(texte)}</p></div>'
+        for i, (titre, texte) in enumerate(ETAPES_ACCUEIL, start=1)
+    )
+    st.markdown(f'<div class="titre-section">Comment ça marche</div><div class="etapes">{etapes}</div>',
+                unsafe_allow_html=True)
 
 
 def _grille_domaines():
     df = _domaines()
-    for debut in range(0, len(df), 4):
-        ligne = df.iloc[debut:debut + 4]
-        for colonne, (_, domaine) in zip(st.columns(4), ligne.iterrows()):
-            with colonne.container(border=True):
-                emoji = emoji_domaine(domaine)
-                st.markdown(
-                    f'<div class="carte-accueil"><div class="emoji-carte">{emoji}</div>'
-                    f'<div class="nom-carte">{domaine["nom"]}</div>'
-                    f'<div class="desc-carte">{domaine["description"]}</div></div>',
-                    unsafe_allow_html=True,
-                )
+    # Bento : quelques blocs doubles pour remplir des lignes complètes de 4 (présentation seulement).
+    larges = {0, 7, 12}
+    larges = set(sorted(larges)[:(-len(df)) % 4])
+    cartes = "".join(
+        f'<div class="carte-accueil{" large" if i in larges else ""}">'
+        f'<div class="emoji-carte">{emoji_domaine(d)}</div>'
+        f'<div class="nom-carte">{echapper(d["nom"])}</div>'
+        f'<div class="desc-carte">{echapper(d["description"])}</div></div>'
+        for i, (_, d) in enumerate(df.iterrows())
+    )
+    st.markdown(f'<div class="titre-section">Les {len(df)} grands domaines à explorer</div>'
+                f'<div class="bento">{cartes}</div>', unsafe_allow_html=True)
 
 
 def ecran_accueil():
-    st.markdown('<div class="titre-accueil">🧭 Chemins</div>'
-                f'<div class="accroche-accueil">{ACCROCHE}</div>', unsafe_allow_html=True)
+    _bandeau()
     _banniere()
-    st.markdown(f"### Les {len(_domaines())} grands domaines à explorer")
+    _comment_ca_marche()
     _grille_domaines()
     st.write("")
-    _, milieu, _ = st.columns([1, 2, 1])
-    if milieu.button("Commencer →", key="commencer", type="primary", use_container_width=True):
+    if st.button("Commencer le quiz →", key="commencer_bas", type="primary"):
         aller_a("presentation")
     st.caption("Ce sont des pistes à explorer, pas un test ni un verdict. Aucun compte : tout reste "
                "sur ton appareil.")

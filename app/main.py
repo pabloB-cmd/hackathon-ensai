@@ -20,7 +20,7 @@ from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
 from app.parcours import ecran_fiche_metier, ecran_formation, ecran_metiers  # noqa: E402
 from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
-from app.style import appliquer_style, emoji_domaine  # noqa: E402
+from app.style import appliquer_style, carte, echapper, emoji_domaine  # noqa: E402
 from engine.colonnes import A_COMPLETER  # noqa: E402
 from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
@@ -229,7 +229,8 @@ def ecran_presentation():
     st.title("🧭 Quiz de présentation")
     st.progress(numero / total, text=f"Question {numero} / {total} — {TITRES_ETAPES[etape]}")
 
-    peut_continuer = PAGES[etape]()
+    with carte("etape"):
+        peut_continuer = PAGES[etape]()
     situation = profil.get("situation")  # a pu changer sur cette page
 
     st.divider()
@@ -276,10 +277,10 @@ def ecran_quiz():
     texte = df.loc[df["id"] == id_carte, "texte"].iloc[0]
     total = len(ordre)
     nb = total - len(restantes)
-    st.progress(nb / total, text=f"{nb} / {total}")
-    st.subheader("Cette situation, ça te parle ?")
-    with st.container(border=True):
-        st.markdown(f"### {texte}")
+    st.progress(nb / total, text=f"{nb} / {total} cartes")
+    st.markdown('<div class="sur-titre">Cette situation, ça te parle ?</div>', unsafe_allow_html=True)
+    with carte("quiz"):
+        st.markdown(f'<p class="texte-carte-quiz">{echapper(texte)}</p>', unsafe_allow_html=True)
     col1, col2, col3 = st.columns(3)
     choix = None
     if col1.button("👍 Ça m'intéresse", use_container_width=True):
@@ -309,7 +310,7 @@ def liste_csv(valeur):
 
 def afficher_domaine(rang, domaine, reponses, ajustement=None):
     ajustement = ajustement or {}
-    with st.container(border=True):
+    with carte(f"domaine_{domaine['id']}"):
         gauche, droite = st.columns([1, 2], gap="large")
         with gauche:
             emoji = emoji_domaine(domaine)
@@ -411,7 +412,7 @@ def ecran_resultat():
                 st.progress(scores[t])
             else:
                 st.write(f"**{nom}** — information non disponible (aucune carte de ce type)")
-    with st.container(border=True):
+    with carte("affiner"):
         st.markdown("**Affiner mes pistes** (facultatif)")
         st.caption("5 questionnaires courts dans le menu à gauche : intérêts, lieu de vie, ressources, "
                    "façon d'apprendre, ambitions. Ils précisent tes pistes et débloquent « Mes opportunités ». "
