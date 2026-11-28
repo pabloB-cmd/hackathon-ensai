@@ -207,7 +207,7 @@ def repondre_a_tout_le_qcm(at):
 def du_swipe_a_la_fiche(at, avec_lieu):
     for _ in range(12):
         cliquer(at, "👍")
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert at.session_state["ecran"] == "resultat"
     cliquer(at, "Voir les métiers")
     assert at.session_state["ecran"] == "metiers"

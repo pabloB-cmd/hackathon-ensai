@@ -73,7 +73,7 @@ def test_chaque_question_est_obligatoire(index):
     at = qcm_a_la_question(index)
     assert not at.exception
     # même questionnaire que la présentation : même titre, numérotation continue
-    assert at.title[0].value == "🧭 Quiz de présentation"
+    assert at.title[0].value == "Quiz de présentation"
     assert f"Question {DEJA + index + 1} / {DEJA + N}" in at.get("progress")[0].proto.text
     assert any(f'class="titre-question">{q["texte"]}<' in m.value for m in at.markdown)
     # seulement le titre et les réponses : aucune phrase d'aide
@@ -202,7 +202,7 @@ def test_recommencer_efface_le_texte_autre():
     assert at.session_state["w_q_autre_interets_matieres_aimees"] == "Latin"
     at.session_state["ecran"] = "resultat"
     at.run()
-    next(b for b in at.button if b.label == "↺ Recommencer").click().run()
+    next(b for b in at.button if b.label == "Recommencer").click().run()
     assert "w_q_autre_interets_matieres_aimees" not in at.session_state
     assert "interets_matieres_aimees" not in at.session_state
 

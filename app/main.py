@@ -47,7 +47,9 @@ from engine.profil import (  # noqa: E402
     meilleurs_domaines, ordre_cartes, rang_texte,
 )
 
-st.set_page_config(page_title="Chemins", page_icon="🧭", layout="wide")
+LOGO = str(Path(__file__).resolve().parent / "static" / "logo.png")  # logo CapOrient (Charles)
+st.set_page_config(page_title="CapOrient", page_icon=LOGO, layout="wide")
+st.logo(LOGO, size="large")  # en haut de la barre latérale
 appliquer_style()
 
 NON_DISPONIBLE = "information non disponible"
@@ -292,12 +294,12 @@ def ecran_quiz():
             choix = NON
         if col_oui.button("👍 Ça m'intéresse", key="swipe_oui", use_container_width=True):
             choix = OUI
-        if st.button("⏭ Je ne sais pas", key="swipe_passe", type="tertiary"):
+        if st.button("Je ne sais pas", key="swipe_passe", type="tertiary"):
             choix = PASSE
     if choix and enregistrer_reponse(reponses, id_carte, choix):
         st.rerun()
     st.divider()
-    if st.button("📊 Voir mes résultats", type="primary", use_container_width=True):
+    if st.button("Voir mes résultats", type="primary", use_container_width=True):
         aller_a("resultat")
     if cartes_comptees(reponses) < SEUIL_FIABLE:
         st.caption(f"⚠️ {MESSAGE_PEU_FIABLE}.")
@@ -386,7 +388,7 @@ def ecran_resultat():
         st.info(f"Encore {reste} carte{'s' if reste > 1 else ''} pour voir tes domaines")
         if st.button(f"← Continuer à swiper ({nb} / {total})", type="primary"):
             aller_a("quiz")
-        if st.button("↺ Recommencer"):
+        if st.button("Recommencer"):
             recommencer()
         return
     st.info(MESSAGE_LIMITE)
@@ -446,12 +448,12 @@ def ecran_resultat():
             else:
                 st.write(f"**{nom}** — information non disponible (aucune carte de ce type)")
     if not general.a_repondu(st.session_state):  # QCM passé : on peut y revenir
-        if st.button("📝 Répondre aux questions sur toi (facultatif)"):
+        if st.button("Répondre aux questions sur toi (facultatif)"):
             st.session_state["qcm_index"] = 0
             aller_a("qcm")
         st.caption("Matières, façon d'apprendre, objectifs : elles classent les métiers et les formations.")
 
-    if st.button("↺ Recommencer"):
+    if st.button("Recommencer"):
         recommencer()
 
 

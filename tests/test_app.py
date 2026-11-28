@@ -48,7 +48,7 @@ def test_zero_carte_voir_mes_resultats():
     at = quiz_apres_presentation()
     assert not at.exception
     assert "0 / 100" in at.get("progress")[0].proto.text
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert at.session_state["ecran"] == "resultat"
     # avant 10 cartes : écran bloqué (plus de résultats « peu fiables »)
@@ -62,7 +62,7 @@ def test_une_carte_puis_resultats_puis_retour_au_swipe():
     cliquer(at, "👍")
     assert "1 / 100" in at.get("progress")[0].proto.text
     assert "Résultats peu fiables" in textes(at)
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert any("Encore 9 cartes pour voir tes domaines" in i.value for i in at.info)  # écran bloqué
     avant = " ".join(m.value for m in at.markdown)
@@ -72,7 +72,7 @@ def test_une_carte_puis_resultats_puis_retour_au_swipe():
     assert "1 / 100" in at.get("progress")[0].proto.text
     for _ in range(12):
         cliquer(at, "👍")
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert not any("Résultats peu fiables" in w.value for w in at.warning)
     assert " ".join(m.value for m in at.markdown) != avant
@@ -94,8 +94,8 @@ def test_100_cartes_puis_resultats():
 
 def test_barre_laterale_sans_questionnaires_ni_verrou():
     at = quiz_apres_presentation()
-    assert [b.label for b in at.sidebar.button] == ["🧭 Mes pistes", "✨ Mes opportunités",
-                                                    "📍 Trouver les écoles près de chez moi"]
+    assert [b.label for b in at.sidebar.button] == ["Mes pistes", "Mes opportunités",
+                                                    "Trouver une école près de chez moi"]
     assert all(not b.disabled for b in at.sidebar.button)  # plus de verrouillage à 10 cartes
     assert not any("🔒" in c.value for c in at.sidebar.caption)
 
@@ -105,17 +105,17 @@ def test_je_ne_sais_pas_vaut_une_demi_carte_pour_la_fiabilite():
     for _ in range(8):
         cliquer(at, "👍")
     for _ in range(3):
-        cliquer(at, "⏭")
+        cliquer(at, "Je ne sais pas")
     assert "Résultats peu fiables" in textes(at)  # 8 + 3 × 0,5 = 9,5
-    cliquer(at, "⏭")  # 8 + 4 × 0,5 = 10
+    cliquer(at, "Je ne sais pas")  # 8 + 4 × 0,5 = 10
     assert "Résultats peu fiables" not in textes(at)
 
 
 def test_que_des_je_ne_sais_pas_aucune_piste():
     at = quiz_apres_presentation()
     for _ in range(20):
-        cliquer(at, "⏭")
-    cliquer(at, "📊 Voir mes résultats")
+        cliquer(at, "Je ne sais pas")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert any("aucun 👍" in w.value for w in at.warning)
 
@@ -133,16 +133,16 @@ def test_accueil_sans_image_puis_commencer():
     assert at.session_state["ecran"] == "accueil"
     assert len(at.sidebar.button) == 0  # pas de barre latérale sur l'accueil
     textes = " ".join(m.value for m in at.markdown)
-    assert "Chemins" in textes and "même si tu ne sais pas encore quoi faire" in textes
+    assert "Swipe, trouve ton cap." in textes and "même si tu ne sais pas encore quoi faire" in textes
     assert "Trouve ta voie, même si tu ne sais pas encore quoi faire" in textes  # bandeau
-    assert len(at.get("imgs")) == 0  # aucune image dans app/assets → pas de bannière d'images
+    assert len(at.get("imgs")) <= 1  # au plus le logo : aucune image dans app/assets → pas de bannière
     assert textes.count('class="carte-accueil') == 14  # Bento Grid : tous les domaines de domaines.csv
     assert "Comment ça marche" in textes and "14 252 formations" in textes  # RÉEL : formations.csv
     assert "HYPOTHÈSE" in textes  # « 5 min » est une estimation de l'équipe
     cliquer(at, "Commencer")
     assert at.session_state["ecran"] == "presentation"
     assert len(at.sidebar.button) == 3  # barre latérale visible dès la présentation
-    assert bouton(at, "🧭 Mes pistes").disabled
+    assert bouton(at, "Mes pistes").disabled
     assert not at.exception
 
 
@@ -151,7 +151,7 @@ def test_quiz_de_presentation_sans_passer_parcours_minimal():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "presentation"
     at.run()
-    assert at.title[0].value == "🧭 Quiz de présentation"
+    assert at.title[0].value == "Quiz de présentation"
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
     choisir(at, "17 ans")
@@ -167,7 +167,7 @@ def test_quiz_de_presentation_sans_passer_parcours_minimal():
     assert not at.exception
     assert at.session_state["ecran"] == "qcm"  # puis le QCM général, avant le swipe
     # même questionnaire : même titre, numérotation continue (5 questions de présentation + 9 du QCM)
-    assert at.title[0].value == "🧭 Quiz de présentation"
+    assert at.title[0].value == "Quiz de présentation"
     assert "Question 6 / 14" in at.get("progress")[0].proto.text
     assert not any("Quelques questions sur toi" in t.value for t in at.title)
     profil = at.session_state["profil"]
@@ -302,7 +302,7 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     assert not at.exception
     assert at.metric[0].label == "Type" and len(at.dataframe) == 1
     # Mes opportunités ouvert depuis ici revient ici
-    cliquer(at, "✨ Mes opportunités")
+    cliquer(at, "Mes opportunités")
     cliquer(at, "← Revenir")
     assert at.session_state["ecran"] == "etablissements"
     assert not at.exception
@@ -343,10 +343,10 @@ def test_resultats_puis_opportunites_avec_l_alternance():
     textes = " ".join(m.value for m in at.markdown)
     assert "Pourquoi ce domaine te correspond" in textes
     assert "HYPOTHÈSE" in textes
-    assert bouton(at, "📝 Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
+    assert bouton(at, "Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
 
     # Sans réponse : aucune piste
-    cliquer(at, "✨ Mes opportunités")
+    cliquer(at, "Mes opportunités")
     assert at.session_state["ecran"] == "opportunites"
     assert any("aucune piste particulière" in s.value for s in at.success)
     # « Gagner ta vie rapidement : en alternance » → piste alternance (famille_travailler déduite)
@@ -451,7 +451,7 @@ def test_recommencer_efface_les_precisions():
     liste(at, "Ta spécialité de BUT").set_value("Informatique").run()
     at.session_state["ecran"] = "resultat"
     at.run()
-    cliquer(at, "↺ Recommencer")
+    cliquer(at, "Recommencer")
     assert "diplome_detail" not in at.session_state
 
 
@@ -665,7 +665,7 @@ def test_quiz_trois_boutons_enregistrent_oui_non_passe():
     deuxieme = carte_courante(at)
     cliquer(at, "👎 Pas pour moi")
     troisieme = carte_courante(at)
-    cliquer(at, "⏭ Je ne sais pas")
+    cliquer(at, "Je ne sais pas")
     assert at.session_state["reponses"] == {premiere: "oui", deuxieme: "non", troisieme: "passe"}
     assert [premiere, deuxieme, troisieme] == ordre[:3]  # même ordre qu'avant
     assert list(at.session_state["ordre_cartes"]) == ordre
@@ -676,7 +676,7 @@ def test_quiz_trois_boutons_enregistrent_oui_non_passe():
 def test_quiz_boutons_sous_la_carte_et_carte_de_secours():
     at = quiz_apres_presentation()
     labels = [b.label for b in at.button]
-    assert labels.index("👎 Pas pour moi") < labels.index("👍 Ça m'intéresse") < labels.index("⏭ Je ne sais pas")
+    assert labels.index("👎 Pas pour moi") < labels.index("👍 Ça m'intéresse") < labels.index("Je ne sais pas")
     # Carte texte de secours toujours présente dans la page (masquée par la CSS si le swipe est chargé).
     assert any('class="texte-carte-quiz"' in m.value for m in at.markdown)
-    assert bouton(at, "📊 Voir mes résultats")
+    assert bouton(at, "Voir mes résultats")

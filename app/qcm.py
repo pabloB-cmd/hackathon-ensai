@@ -126,7 +126,7 @@ MESSAGE_LIEU = "Indique ta localisation pour voir les écoles près de chez toi"
 def bloc_lieu():
     """Formulaire repliable « Où veux-tu étudier ? » ; ouvert tant que le département est vide."""
     rempli = lieu.lieu_rempli(st.session_state)
-    with st.expander(f"📍 {lieu.TITRE} (facultatif)", expanded=not rempli):
+    with st.expander(f"{lieu.TITRE} (facultatif)", expanded=not rempli):
         st.caption(lieu.OBJECTIF)
         for q in lieu.QUESTIONS:
             widget_question(q, titre=False)

@@ -1,4 +1,4 @@
-"""Bloc « 📍 Trouver les écoles près de chez moi » — propriétaire : Charles.
+"""Bloc « Trouver une école près de chez moi » — propriétaire : Charles.
 
 Sur la page d'une formation (sous les infos) et via le bouton de la barre latérale.
 Questions de engine/questionnaires/lieu.py (mêmes clés session_state : geo_departement, geo_rester_parents,
@@ -15,7 +15,7 @@ from app.qcm import PREFIXE_WIDGET, widget_question
 from engine.questionnaires import lieu
 from engine.questionnaires.commun import LISTE
 
-TITRE_BLOC = "📍 Trouver les écoles près de chez moi"
+TITRE_BLOC = "Trouver une école près de chez moi"
 MESSAGE_INCOMPLET = "Réponds à toutes les questions pour voir les écoles près de chez toi."
 CLE_OUVRIR = "ouvrir_lieu"
 
@@ -53,7 +53,7 @@ def ecran_lieu():
     if bloc_trouver_ecoles(ouvert=True):
         st.success("C'est noté. Choisis une formation (Mes pistes → un métier → une formation) "
                    "pour voir les écoles les plus proches.")
-        if st.button("🧭 Mes pistes", type="primary"):
+        if st.button("Mes pistes", type="primary"):
             aller_a("resultat")
 
 

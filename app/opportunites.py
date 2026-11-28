@@ -33,7 +33,7 @@ def _afficher_piste(piste):
 
 
 def ecran_opportunites():
-    st.title("✨ Mes opportunités")
+    st.title("Mes opportunités")
     st.info("Des pistes à explorer selon tes réponses, pas une promesse : vérifie toujours sur le site "
             "officiel. L'appli ne fait aucune recherche sur internet, elle n'utilise que des fichiers sourcés.")
     df = dispositifs()

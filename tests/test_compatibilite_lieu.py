@@ -64,7 +64,7 @@ def test_page_formation_bloc_lieu_et_dix_etablissements():
     at.session_state["formation_choisie"] = FORMATION
     at.session_state["ecran"] = "etablissements"
     at.run()
-    assert any(e.label == "📍 Trouver les écoles près de chez moi" for e in at.expander)
+    assert any(e.label == "Trouver une école près de chez moi" for e in at.expander)
     assert len(at.dataframe) == 0
     at.selectbox(key="w_q_geo_departement").set_value(LIEU["geo_departement"]).run()  # comme l'élève
     assert len(at.dataframe) == 0  # commencé mais incomplet : toutes les questions sont obligatoires

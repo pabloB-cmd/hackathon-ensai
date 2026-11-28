@@ -21,6 +21,8 @@ NB_IMAGES_MAX = 4
 ACCROCHE = "Trouve ta voie, même si tu ne sais pas encore quoi faire"
 PHRASE = ("Swipe des situations du quotidien, découvre 3 domaines qui te ressemblent, "
           "puis les métiers et les formations qui vont avec.")
+LOGO = str(Path(__file__).resolve().parent / "static" / "logo.png")
+SLOGAN = "Swipe, trouve ton cap."
 DUREE_QUIZ = "5 min"  # HYPOTHÈSE : estimation de l'équipe (présentation + quelques dizaines de cartes)
 ETAPES_ACCUEIL = [
     ("Quiz", "Tu swipes des situations : ça te parle, pas pour toi, ou tu ne sais pas."),
@@ -57,19 +59,20 @@ def _nombre(n):
 
 def _bandeau():
     with st.container(key="hero"):
+        st.image(LOGO, width=260)  # logo CapOrient + slogan (Charles)
         st.markdown(
-            '<div class="marque">🧭 Chemins</div>'
+            f'<p class="slogan">{echapper(SLOGAN)}</p>'
             f'<h1 class="titre-hero">{echapper(ACCROCHE)}</h1>'
             f'<p class="phrase-hero">{echapper(PHRASE)}</p>',
             unsafe_allow_html=True,
         )
-        if st.button("Commencer →", key="commencer", type="primary"):
+        if st.button("Commencer", key="commencer", type="primary"):
             aller_a("presentation")
         n = nb_formations()
-        reperes = [f"⏱ {DUREE_QUIZ}", "🔓 Gratuit, sans compte"]
+        reperes = [DUREE_QUIZ, "Gratuit, sans compte"]
         notes = [f"{DUREE_QUIZ} : estimation de l'équipe (HYPOTHÈSE)"]
         if n:
-            reperes.append(f"🎓 {_nombre(n)} formations")
+            reperes.append(f"{_nombre(n)} formations")
             notes.append(f"{_nombre(n)} formations : RÉEL, Parcoursup 2025 (MESR)")
         st.markdown(
             '<div class="reperes">' + "".join(f'<span class="repere">{echapper(r)}</span>' for r in reperes)
@@ -119,7 +122,7 @@ def ecran_accueil():
     _comment_ca_marche()
     _grille_domaines()
     st.write("")
-    if st.button("Commencer le quiz →", key="commencer_bas", type="primary"):
+    if st.button("Commencer le quiz", key="commencer_bas", type="primary"):
         aller_a("presentation")
     st.caption("Ce sont des pistes à explorer, pas un test ni un verdict. Aucun compte : tout reste "
                "sur ton appareil.")

@@ -190,3 +190,10 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Code postal → commune : la base officielle La Poste n'a pas de coordonnées GPS, donc on demande le département (décision de Charles).
 ### Attendu des autres
 - Pablo : relire `app/main.py`, `app/parcours.py` et `app/barre_laterale.py`.
+
+## 28/11 (avant 12h05) — série « CapOrient » (autonomie, décisions notées ici)
+### Partie 1 — Logo et emojis : fait
+- `app/static/logo.png` : `st.logo` (haut de la barre latérale), `page_icon` (favicon), `page_title="CapOrient"`. Sur l'accueil : le logo remplace l'étiquette « 🧭 Chemins », avec le slogan « Swipe, trouve ton cap. » dessous.
+- Emojis retirés des titres, boutons et menus : Mes pistes, Mes opportunités, Trouver une école près de chez moi, Je ne sais pas, Voir mes résultats, Recommencer, Quiz de présentation, titre « Métiers : … », repères de l'accueil. Gardés : 👍 / 👎 du swipe.
+- Décision : l'emoji de chaque domaine reste dans sa carte de résultat (c'est un contenu, pas un titre ni un bouton).
+- Fichiers de Pablo touchés : `app/main.py`, `app/accueil.py`, `app/barre_laterale.py`, `app/opportunites.py`, `app/qcm.py`, `app/parcours.py` (libellés seulement). Les tests sont adaptés aux nouveaux libellés.

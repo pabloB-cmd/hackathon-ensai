@@ -130,7 +130,7 @@ def ecran_metiers():
         st.info("Choisis d'abord un domaine dans « Mes 3 domaines ».")
         return
     domaine = ligne.iloc[0]
-    st.title(f"{emoji_domaine(domaine)} Métiers : {domaine['nom']}")
+    st.title(f"Métiers : {domaine['nom']}")
 
     if message_metiers():
         st.warning(f"Liste des métiers : {message_metiers()}.")

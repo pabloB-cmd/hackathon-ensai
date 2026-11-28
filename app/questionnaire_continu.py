@@ -11,7 +11,7 @@ from app.style import echapper
 from engine.demarrage import DIPLOMES, MESSAGE_REPONSE, SPECIALITES_ETAPE, TITRES_ETAPES, etapes, nb_specialites_max
 from engine.questionnaires import general
 
-TITRE = "🧭 Quiz de présentation"
+TITRE = "Quiz de présentation"
 # Titre affiché pour chaque étape de la présentation (sinon TITRES_ETAPES).
 TITRES_QUESTIONS = {DIPLOMES: "Les diplômes que tu as déjà obtenus"}
 
