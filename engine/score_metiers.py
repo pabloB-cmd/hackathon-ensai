@@ -9,7 +9,9 @@ et une raison ; la raison qui pèse le plus devient la ligne « Pourquoi » de l
 - alternance (famille_travailler, famille_cout) : formations en apprentissage ;
 - département (geo_departement) : formations dans le département ;
 - façon d'apprendre (perso_pratique_theorie) : filières concrètes ou théoriques ;
-- métier cité (ambition_metiers).
+- métier cité (ambition_metiers) ;
+- liens de data/liens_questionnaire_metiers.csv (qualités, façon de travailler, centres d'intérêt…),
+  appliqués aux colonnes déduites par scripts/enrichir_metiers.py (HYPOTHÈSE).
 Salaire et marché : texte du fichier métiers de l'équipe (HYPOTHÈSE). Formations, apprentissage,
 départements : Parcoursup 2025 (RÉEL), reliées au métier par data/types_formations.csv (HYPOTHÈSE).
 """
@@ -38,6 +40,7 @@ POIDS_ALTERNANCE = 0.75
 POIDS_PROXIMITE = 0.5
 POIDS_PRATIQUE = 0.5
 POIDS_CITE = 3.0
+POIDS_LIENS = 0.5  # par point des liens de liens_questionnaire_metiers.csv
 
 MOTEURS_RIASEC = {"Aider les autres": "S", "Être utile à la société": "S", "Créer": "A",
                   "Entreprendre": "E", "Comprendre le monde": "I"}
@@ -176,6 +179,12 @@ def criteres_metier(metier: dict, infos: dict, reponses: dict, scores_swipe: dic
         if style == choix and trouvees:
             criteres.append((POIDS_PRATIQUE, f"Accessible par des formations {mot} ({', '.join(trouvees)})"))
 
+    # Liens de data/liens_questionnaire_metiers.csv (score calculé par metiers_du_domaine) :
+    # qualités, façon de travailler, centres d'intérêt, mobilité, textes libres…
+    if metier.get("score", 0) > 0 and metier.get("raisons"):
+        for raison in metier["raisons"]:
+            criteres.append((POIDS_LIENS * metier["score"] / len(metier["raisons"]), raison))
+
     # Métier cité
     cites = [m for m in mots_du_texte(reponses.get("ambition_metiers"), 4)
              if mot_present(m, set(re.findall(r"[a-z0-9]+", normaliser_choix(metier.get("metier", "")))))]
@@ -196,7 +205,7 @@ def classer(metiers: list[dict], reponses: dict, scores_swipe: dict, codes_domai
             rangs: dict, infos_par_metier: dict | None = None, table_bonus: pd.DataFrame | None = None) -> list:
     """Ajoute score, pourquoi (1 ligne) et notes aux métiers (dicts de metiers_du_domaine) et les trie.
 
-    Tri : score décroissant, puis domaine principal avant secondaire, puis nom.
+    Tri : domaine principal avant secondaire, puis score décroissant, puis nom.
     Sans aucun critère rempli : ordre alphabétique (métiers du domaine principal d'abord).
     """
     table_bonus = q_interets.charger_bonus() if table_bonus is None else table_bonus
@@ -217,5 +226,6 @@ def classer(metiers: list[dict], reponses: dict, scores_swipe: dict, codes_domai
             "raisons": [t for _, t in positifs],
             "notes": list(m.get("notes", [])) + [t for p, t in criteres if p < 0],
         })
-    resultat.sort(key=lambda r: (-round(r["score"], 9), bool(r.get("secondaire")), normaliser_choix(r["metier"])))
+    # Métiers du domaine secondaire toujours sous ceux du domaine principal (HYPOTHÈSE de l'équipe).
+    resultat.sort(key=lambda r: (bool(r.get("secondaire")), -round(r["score"], 9), normaliser_choix(r["metier"])))
     return resultat
