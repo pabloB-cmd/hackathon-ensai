@@ -664,3 +664,36 @@ def test_ancien_objectif_supprime_n_est_plus_accepte():
     at.run()
     assert bloque(at)
     assert not any(b.proto.type == "primary" for b in boutons_objectif(at))
+
+
+# --- Quiz de cartes : swipe + boutons (app/swipe.py) ----------------------------------------------
+
+def carte_courante(at):
+    ordre = at.session_state["ordre_cartes"]
+    return next(i for i in ordre if i not in at.session_state["reponses"])
+
+
+def test_quiz_trois_boutons_enregistrent_oui_non_passe():
+    at = quiz_apres_presentation()
+    assert not at.exception
+    ordre = list(at.session_state["ordre_cartes"])
+    premiere = carte_courante(at)
+    cliquer(at, "👍 Ça m'intéresse")
+    deuxieme = carte_courante(at)
+    cliquer(at, "👎 Pas pour moi")
+    troisieme = carte_courante(at)
+    cliquer(at, "⏭ Je ne sais pas")
+    assert at.session_state["reponses"] == {premiere: "oui", deuxieme: "non", troisieme: "passe"}
+    assert [premiere, deuxieme, troisieme] == ordre[:3]  # même ordre qu'avant
+    assert list(at.session_state["ordre_cartes"]) == ordre
+    assert "3 / 100" in at.get("progress")[0].proto.text
+    assert not at.exception
+
+
+def test_quiz_boutons_sous_la_carte_et_carte_de_secours():
+    at = quiz_apres_presentation()
+    labels = [b.label for b in at.button]
+    assert labels.index("👎 Pas pour moi") < labels.index("👍 Ça m'intéresse") < labels.index("⏭ Je ne sais pas")
+    # Carte texte de secours toujours présente dans la page (masquée par la CSS si le swipe est chargé).
+    assert any('class="texte-carte-quiz"' in m.value for m in at.markdown)
+    assert bouton(at, "📊 Voir mes résultats")

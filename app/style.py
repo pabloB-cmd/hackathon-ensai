@@ -200,6 +200,22 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
     box-shadow: 0 0 0 3px rgba(91, 91, 240, 0.18);
 }
 
+/* --- Quiz de cartes : swipe (app/swipe.py) --- */
+/* La carte texte de secours disparaît dès que le composant swipe a confirmé son chargement. */
+body[data-swipe-pret="oui"] .st-key-carte_quiz { display: none !important; }
+.st-key-boutons_swipe [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 16px; }
+.st-key-boutons_swipe [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
+.st-key-swipe_non button, .st-key-swipe_oui button {
+    min-height: 64px; border-radius: 16px; border-width: 2px; background: var(--surface);
+}
+.st-key-swipe_non button p, .st-key-swipe_oui button p { font-size: 1.2rem !important; font-weight: 700; }
+.st-key-swipe_non button { border-color: #E5484D; }
+.st-key-swipe_oui button { border-color: #2F9E5F; }
+.st-key-swipe_non button:hover { background: #FDECEA; color: #B42318; }
+.st-key-swipe_oui button:hover { background: #E3F7EC; color: #17693F; }
+.st-key-swipe_passe { display: flex; justify-content: center; }
+.st-key-swipe_passe button p { font-size: 0.95rem !important; color: var(--texte-doux); }
+
 /* --- Accueil : bandeau --- */
 .st-key-hero {
     position: relative; overflow: hidden; background: var(--degrade-hero);

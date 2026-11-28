@@ -25,6 +25,7 @@ from app.precisions import (  # noqa: E402
 )
 from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
 from app.style import appliquer_style, carte, echapper, emoji_domaine  # noqa: E402
+from app.swipe import carte_swipe, enregistrer_reponse  # noqa: E402
 from engine.colonnes import A_COMPLETER  # noqa: E402
 from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
@@ -302,18 +303,21 @@ def ecran_quiz():
     nb = total - len(restantes)
     st.progress(nb / total, text=f"{nb} / {total} cartes")
     st.markdown('<div class="sur-titre">Cette situation, ça te parle ?</div>', unsafe_allow_html=True)
+    # Carte à swiper (composant maison, app/swipe.py) : → oui, ← non, flèches du clavier.
+    choix = carte_swipe(id_carte, texte)
+    # Carte de secours (texte seul) : masquée par la CSS dès que le composant swipe est chargé.
     with carte("quiz"):
         st.markdown(f'<p class="texte-carte-quiz">{echapper(texte)}</p>', unsafe_allow_html=True)
-    col1, col2, col3 = st.columns(3)
-    choix = None
-    if col1.button("👍 Ça m'intéresse", use_container_width=True):
-        choix = OUI
-    if col2.button("👎 Pas pour moi", use_container_width=True):
-        choix = NON
-    if col3.button("⏭ Je ne sais pas", use_container_width=True):
-        choix = PASSE
-    if choix:
-        reponses[id_carte] = choix
+    # Boutons : toujours utilisables, même si le composant ne se charge pas.
+    with st.container(key="boutons_swipe"):
+        col_non, col_oui = st.columns(2)
+        if col_non.button("👎 Pas pour moi", key="swipe_non", use_container_width=True):
+            choix = NON
+        if col_oui.button("👍 Ça m'intéresse", key="swipe_oui", use_container_width=True):
+            choix = OUI
+        if st.button("⏭ Je ne sais pas", key="swipe_passe", type="tertiary"):
+            choix = PASSE
+    if choix and enregistrer_reponse(reponses, id_carte, choix):
         st.rerun()
     st.divider()
     if st.button("📊 Voir mes résultats", type="primary", use_container_width=True):
