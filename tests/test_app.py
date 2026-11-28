@@ -96,7 +96,10 @@ def test_barre_laterale_sans_questionnaires_ni_verrou():
     at = quiz_apres_presentation()
     assert [b.label for b in at.sidebar.button] == ["Mes pistes", "Mes opportunités",
                                                     "Trouver une école près de chez moi"]
-    assert all(not b.disabled for b in at.sidebar.button)  # plus de verrouillage à 10 cartes
+    assert all(not b.disabled for b in at.sidebar.button[:2])  # plus de verrouillage à 10 cartes
+    # « Trouver une école » : grisé tant que le quiz n'est pas fini avec au moins 10 cartes swipées
+    assert at.sidebar.button[2].disabled
+    assert any("Termine le quiz et swipe au moins 10 cartes" in c.value for c in at.sidebar.caption)
     assert not any("🔒" in c.value for c in at.sidebar.caption)
 
 
@@ -299,7 +302,7 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     assert bouton(at, "Trouver une école près de chez moi")  # bouton vers le questionnaire de localisation
     assert any(e.value == "La formation en bref" for e in at.subheader)  # rubriques par type de formation
     # Questionnaire de localisation rempli (réponses enregistrées) → 10 établissements au plus, les plus proches
-    for cle, valeur in [("geo_departement", "Ille-et-Vilaine"), ("geo_rester_parents", "Oui"),
+    for cle, valeur in [("geo_departement", "Ille-et-Vilaine"), ("geo_rester_parents", "Oui"), ("geo_ville", "Rennes"), ("geo_domicile", "Rester chez mes parents"), ("geo_bu", "Peu importe"), 
                         ("geo_autre_region", "Oui"), ("geo_temps_trajet_max", "Plus d'1 h"),
                         ("geo_equivalent_ailleurs", "Non")]:
         at.session_state[cle] = valeur

@@ -24,8 +24,12 @@ def afficher_barre_laterale():
                      help=None if pistes else "Disponible après le quiz de présentation."):
             aller_a("opportunites")
         # Bloc « Trouver les écoles près de chez moi » (app/lieu.py, Charles).
+        from app.lieu import MESSAGE_BLOQUE, accessible, ouvrir_depuis_le_menu
+        ouvert = accessible(st.session_state)  # quiz fini et au moins 10 cartes (Charles)
         if st.button("Trouver une école près de chez moi", key="menu_lieu", use_container_width=True,
-                     type="primary" if ecran == "lieu" else "secondary"):
-            from app.lieu import ouvrir_depuis_le_menu
+                     disabled=not ouvert, type="primary" if ecran == "lieu" else "secondary",
+                     help=None if ouvert else MESSAGE_BLOQUE):
             ouvrir_depuis_le_menu()
+        if not ouvert:
+            st.caption(MESSAGE_BLOQUE)
         st.caption("Tout reste sur ton appareil.")

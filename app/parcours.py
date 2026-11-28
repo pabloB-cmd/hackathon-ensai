@@ -19,7 +19,7 @@ from engine.fiches_formations import RUBRIQUES, fiche_type
 from app.qcm import MESSAGE_LIEU
 from engine.compatibilite import pourcentages
 from engine.redaction import pourquoi_ca_plairait, presentation_courte, salaires
-from engine.localisation import etablissements_proches, nb_etablissements_par_formation
+from engine.localisation import DISTANCES, distance_preremplie, etablissements_proches, nb_etablissements_par_formation
 from app.style import carte as carte_style, emoji_domaine, etiquettes
 from engine.colonnes import A_COMPLETER
 from engine.metiers import (
@@ -291,12 +291,19 @@ def ecran_formation():
         if st.button(TITRE_BLOC, key="aller_lieu", type="primary"):
             aller_a("lieu")
         return
+    # Filtre de distance, prérempli selon le domicile, le logement et le trajet (HYPOTHÈSE, Charles).
+    if st.session_state.get("geo_distance_max") not in DISTANCES:
+        st.session_state["geo_distance_max"] = distance_preremplie(st.session_state)
+    if st.session_state.get("w_geo_distance") not in DISTANCES:
+        st.session_state["w_geo_distance"] = st.session_state["geo_distance_max"]
+    st.session_state["geo_distance_max"] = st.radio("Distance maximum depuis chez toi", list(DISTANCES),
+                                                    key="w_geo_distance", horizontal=True)
     total = len(lignes)
     lignes, masques = etablissements_proches(lignes, st.session_state)
     st.subheader(f"Les {len(lignes)} établissements les plus proches (sur {total})")
-    st.caption("Distance à vol d'oiseau depuis le centre de ton département (moyenne des coordonnées GPS de "
-               "ses formations : HYPOTHÈSE de l'équipe) jusqu'à la formation (GPS : RÉEL, Parcoursup 2025). "
-               "Trajet maximum : moins de 30 min = 25 km, jusqu'à 1 h = 60 km (HYPOTHÈSE).")
+    st.caption("Distance à vol d'oiseau depuis le centre de ta ville, sinon de ton département (moyenne des "
+               "coordonnées GPS de leurs formations : HYPOTHÈSE de l'équipe) jusqu'à la formation (GPS : RÉEL, "
+               "Parcoursup 2025). Bibliothèque universitaire : formations universitaires (HYPOTHÈSE).")
     if masques:
         st.caption(f"📍 {masques} établissement{'s' if masques > 1 else ''} plus loin ou hors de ta région "
                    f"écarté{'s' if masques > 1 else ''} (tes réponses ci-dessus).")

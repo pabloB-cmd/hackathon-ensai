@@ -216,3 +216,21 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Encadrés gardés : Type, Durée. Le taux d'accès passe dans « Sélectivité ».
 - Établissements : le tableau existant (taux d'accès, lien Parcoursup, distance) s'affiche seulement si le questionnaire de localisation est rempli, et il est filtré selon les réponses. Sinon : « Remplis « Trouver une école près de chez moi » pour voir les établissements », avec un bouton vers l'écran `lieu`.
 - Le bloc n'est plus sur la page formation. L'écran `lieu` renvoie vers la formation choisie une fois rempli. Le bouton de la barre latérale mène toujours à l'écran `lieu`.
+### Partie 5 — « Trouver une école près de chez moi » : fait
+- Accessible seulement quand le quiz de présentation est fini ET qu'au moins 10 cartes ont été swipées (⏭ = demi-carte). Sinon, le bouton de la barre latérale est grisé avec « Termine le quiz et swipe au moins 10 cartes ».
+- Écran `lieu` (`app/lieu.py`) : une question par écran, même mise en forme que le quiz, toutes obligatoires (« Suivant » grisé, message).
+  1. Département : liste avec recherche.
+  2. Ville : communes du département présentes dans Parcoursup, avec recherche. Pour Paris, la question est sautée. Décision : Lyon et Marseille sont regroupées sans arrondissement, pour qu'on n'ait pas à le choisir.
+  3. Rester chez ses parents ou quitter le domicile.
+  4. Logement (louer ou CROUS) : seulement si l'élève part.
+  5. Temps de transport.
+  6. Bibliothèque universitaire.
+  7. Formations équivalentes ailleurs.
+- Clés de Pablo gardées : `geo_departement`, `geo_rester_parents` (déduite : « Oui » / « Non »), `geo_temps_trajet_max`, `geo_equivalent_ailleurs`. Nouvelles clés : `geo_ville`, `geo_domicile`, `geo_logement`, `geo_bu`, `geo_distance_max`. La question « autre région » n'est plus posée (pas dans la liste demandée) : le filtre de région reste dans le code, sans être utilisé.
+- Distance : depuis le centre de la ville (moyenne GPS de ses formations), sinon depuis le centre du département (HYPOTHÈSE).
+- Bibliothèque universitaire (HYPOTHÈSE) : les données ne le disent pas, donc les formations universitaires (licence, L.AS, PASS, BUT) comptent comme « avec BU ». Si l'élève en veut une, seules ces formations sont gardées (s'il n'y en a aucune, on garde tout).
+- Résultats : filtre « Distance maximum » 5 / 25 / 50 / 100 / 200 km / Sans limite. Prérempli (HYPOTHÈSE) :
+  - chez les parents : selon le trajet (< 30 min → 25 km, 1 h → 50 km, plus → 100 km) ;
+  - si l'élève part : louer → sans limite, CROUS → 200 km.
+- Les questions de Pablo (`engine/questionnaires/lieu.py`) ne sont pas modifiées. Les logements CROUS ne sont pas dans les données : la réponse sert seulement au filtre prérempli.
+- Nouveau fichier `tests/test_lieu_questionnaire.py`, tests existants adaptés. pytest : 383 réussis, 7 ignorés.

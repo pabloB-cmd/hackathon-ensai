@@ -13,7 +13,8 @@ from engine.questionnaires import lieu
 
 MAIN = str(Path(__file__).resolve().parent.parent / "app" / "main.py")
 FORMATION = "BTS - Services - Comptabilité et gestion"
-LIEU = {"geo_departement": "Ille-et-Vilaine", "geo_rester_parents": "Oui", "geo_autre_region": "Oui",
+LIEU = {"geo_departement": "Ille-et-Vilaine", "geo_ville": "Rennes", "geo_domicile": "Rester chez mes parents",
+        "geo_bu": "Peu importe", "geo_rester_parents": "Oui", "geo_autre_region": "Oui",
         "geo_temps_trajet_max": "Plus d'1 h", "geo_equivalent_ailleurs": "Non"}
 
 
@@ -78,6 +79,10 @@ def test_page_formation_bloc_lieu_et_dix_etablissements():
 def test_bouton_de_la_barre_laterale():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "resultat"
+    at.run()
+    assert at.sidebar.button(key="menu_lieu").disabled  # quiz pas fait : grisé
+    at.session_state["presentation_finie"] = True
+    at.session_state["reponses"] = {str(i): "oui" for i in range(1, 11)}
     at.run()
     at.sidebar.button(key="menu_lieu").click().run()
     assert at.session_state["ecran"] == "lieu" and not at.exception  # aucune formation choisie : bloc seul

@@ -217,7 +217,7 @@ def du_swipe_a_la_fiche(at, avec_lieu):
     at.session_state["ecran"] = "fiche_metier"
     if avec_lieu:  # bloc « Trouver les écoles près de chez moi » entièrement rempli
         at.session_state["geo_departement"] = DEP
-        for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"),
+        for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"), ("geo_ville", "Rennes"), ("geo_domicile", "Rester chez mes parents"), ("geo_bu", "Peu importe"), 
                             ("geo_temps_trajet_max", "Plus d'1 h"), ("geo_equivalent_ailleurs", "Non")]:
             at.session_state[cle] = valeur
     at.run()
