@@ -1,20 +1,20 @@
 """Navigation entre les écrans — propriétaire : Pablo.
 
 L'écran affiché est st.session_state["ecran"]. Le parcours principal suit PARCOURS ;
-les écrans du menu (questionnaires, opportunités) se referment sur l'écran où l'on était.
+l'écran du menu (opportunités) se referme sur l'écran où l'on était.
 """
 
 import streamlit as st
 
 PARCOURS = [
-    "accueil", "presentation", "quiz", "resultat", "metiers", "fiche_metier", "etablissements",
+    "accueil", "presentation", "qcm", "quiz", "resultat", "metiers", "fiche_metier", "etablissements",
 ]
 TITRES = {
-    "accueil": "Accueil", "presentation": "Quiz de présentation", "quiz": "Quiz",
+    "accueil": "Accueil", "presentation": "Quiz de présentation", "qcm": "Questions sur toi", "quiz": "Quiz",
     "resultat": "Mes 3 domaines", "metiers": "Métiers d'un domaine", "fiche_metier": "Fiche métier",
     "etablissements": "Formation",
 }
-ECRANS_MENU = {"questionnaire", "opportunites"}
+ECRANS_MENU = {"opportunites"}
 ANCIENS_NOMS = {"demarrage": "presentation"}
 
 

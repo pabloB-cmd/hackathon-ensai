@@ -1,8 +1,9 @@
 """Point d'entrée Streamlit — propriétaire : Pablo.
 
 Écrans pilotés par st.session_state["ecran"] (voir app/navigation.py) :
-accueil → presentation → quiz → resultat → metiers → fiche_metier → etablissements,
-plus, depuis la barre latérale (visible après l'accueil) : questionnaire et opportunites.
+accueil → presentation → qcm (QCM général) → quiz (swipe) → resultat (top 3 domaines) → metiers (top 10)
+→ fiche_metier (10 formations max + bloc « Lieu ») → etablissements (seulement si le département est indiqué),
+plus, depuis la barre latérale (visible après l'accueil) : opportunites.
 Aucune donnée personnelle conservée hors de la session du navigateur.
 """
 
@@ -15,7 +16,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.accueil import ecran_accueil  # noqa: E402
-from app.barre_laterale import afficher_barre_laterale, menu_verrouille  # noqa: E402
+from app.barre_laterale import afficher_barre_laterale  # noqa: E402
 from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
 from app.parcours import ecran_fiche_metier, ecran_formation, ecran_metiers  # noqa: E402
@@ -23,10 +24,10 @@ from app.precisions import (  # noqa: E402
     afficher_precision_situation, afficher_precisions_diplomes, effacer_precisions, finaliser_precisions,
     oublier_precisions,
 )
-from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
+from app.qcm import ecran_qcm, effacer_reponses_questionnaires  # noqa: E402
 from app.style import appliquer_style, carte, echapper, emoji_domaine  # noqa: E402
 from engine.colonnes import A_COMPLETER  # noqa: E402
-from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
+from engine.questionnaires import general, interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, ETAPES_OBLIGATOIRES, OBJECTIF, OBJECTIFS, PSEUDO, PSEUDO_MAX,
     SITUATION, SPECIALITES, SPECIALITES_ETAPE, TITRES_ETAPES, charger_diplomes, charger_situations,
@@ -103,7 +104,7 @@ def recommencer():
                 "index_carte", "affiner", "ordre_cartes", "presentation_finie",
                 "metier_choisi", "formation_choisie"]:
         st.session_state.pop(cle, None)
-    for cle in [c for c in st.session_state if c.startswith(("nb_metiers_", "nb_formations_"))]:
+    for cle in [c for c in st.session_state if c.startswith("nb_metiers_")]:
         del st.session_state[cle]
     effacer_reponses_questionnaires()
     effacer_precisions()
@@ -218,7 +219,7 @@ def lancer_quiz():
     st.session_state["profil"] = nettoyer_profil(st.session_state["profil"], ref_situations(), ref_diplomes())
     finaliser_precisions(st.session_state["profil"])
     st.session_state["presentation_finie"] = True
-    aller_a("quiz")
+    aller_a("qcm")
 
 
 def aller_etape(etape):
@@ -256,7 +257,7 @@ def ecran_presentation():
         if suivante is None:
             lancer_quiz()
         aller_etape(suivante)
-    libelle = "Suivant →" if suivante else "Lancer le quiz →"
+    libelle = "Suivant →" if suivante else "Continuer →"
     if col_suivant.button(libelle, type="primary", use_container_width=True, disabled=not peut_continuer):
         if suivante is None:
             lancer_quiz()
@@ -349,7 +350,7 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
                 mots = ", ".join(f"*{m}*" for m in ajustement["negatifs"])
                 st.markdown(f"- ✍️ Tu as écrit ne pas vouloir : {mots} — on a baissé cette piste.")
             for texte in ajustement.get("raisons_profil", []):
-                st.markdown(f"- 📝 {texte} (questionnaire « Intérêts et passions »)")
+                st.markdown(f"- 📝 {texte} (matières que tu aimes)")
             if not raisons and not ajustement.get("positifs") and not ajustement.get("raisons_profil"):
                 st.markdown(f"- {NON_DISPONIBLE}")
             source = domaine.get("source_url") or A_COMPLETER
@@ -380,8 +381,7 @@ def ecran_resultat():
     scores_classement = scores if OUI in reponses.values() else {}
     questionnaires = reponses_depuis(st.session_state)
     ajustements = ajustements_texte(
-        [profil.get("texte_aime", ""), profil.get("texte_attire", ""),
-         questionnaires.get("interets_sujets") or "", questionnaires.get("interets_progres") or ""],
+        [profil.get("texte_aime", ""), profil.get("texte_attire", "")],
         profil.get("texte_refuse", ""),
         mots_cles(),
     )
@@ -411,9 +411,9 @@ def ecran_resultat():
             "de son code, le 1er type compte double, plus un petit bonus (au plus "
             f"+{BONUS_CARTES:g}) selon la part de 👍 sur les cartes rattachées à ce domaine. Si tu as répondu aux questions libres, un domaine "
             f"dont un mot-clé apparaît gagne +{BONUS_TEXTE:g} (ce que tu aimes ou ce qui t'attire) ou perd "
-            f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Le questionnaire « Intérêts et passions » ajoute "
-            f"un petit bonus par domaine (au plus +{q_interets.BONUS_MAX:g}) : une matière aimée et réussie "
-            "compte double. Méthode de l'équipe (HYPOTHÈSE), pas un test validé."
+            f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Les matières que tu aimes (questions sur toi) "
+            f"ajoutent un petit bonus par domaine (au plus +{q_interets.BONUS_MAX:g}). "
+            "Méthode de l'équipe (HYPOTHÈSE), pas un test validé."
         )
         for t, nom in NOMS_TYPES.items():
             if t in scores:
@@ -421,11 +421,11 @@ def ecran_resultat():
                 st.progress(scores[t])
             else:
                 st.write(f"**{nom}** — information non disponible (aucune carte de ce type)")
-    with carte("affiner"):
-        st.markdown("**Affiner mes pistes** (facultatif)")
-        st.caption("5 questionnaires courts dans le menu à gauche : intérêts, lieu de vie, ressources, "
-                   "façon d'apprendre, ambitions. Ils précisent tes pistes et débloquent « Mes opportunités ». "
-                   "Tout reste sur ton appareil.")
+    if not general.a_repondu(st.session_state):  # QCM passé : on peut y revenir
+        if st.button("📝 Répondre aux questions sur toi (facultatif)"):
+            st.session_state["qcm_index"] = 0
+            aller_a("qcm")
+        st.caption("Matières, façon d'apprendre, objectifs : elles classent les métiers et les formations.")
 
     if st.button("↺ Recommencer"):
         recommencer()
@@ -433,16 +433,14 @@ def ecran_resultat():
 
 ECRANS = {
     "accueil": ecran_accueil, "presentation": ecran_presentation, "quiz": ecran_quiz,
+    "qcm": ecran_qcm,
     "resultat": ecran_resultat, "metiers": ecran_metiers, "fiche_metier": ecran_fiche_metier,
-    "etablissements": ecran_formation,
-    "questionnaire": ecran_questionnaire, "opportunites": ecran_opportunites,
+    "etablissements": ecran_formation, "opportunites": ecran_opportunites,
 }
 
 initialiser()
 ecran = ANCIENS_NOMS.get(st.session_state["ecran"], st.session_state["ecran"])
-if ecran not in ECRANS:  # ancien écran (ex. « affiner ») → résultats
-    ecran = "resultat"
-if ecran in ("questionnaire", "opportunites") and menu_verrouille():  # menu 🔒 → retour aux pistes
+if ecran not in ECRANS:  # ancien écran (ex. « affiner », « questionnaire ») → résultats
     ecran = "resultat"
 st.session_state["ecran"] = ecran
 if ecran != "accueil":

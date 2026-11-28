@@ -11,6 +11,7 @@ import pandas as pd
 
 from engine.profil import RACINE
 from engine.questionnaires.commun import liste
+from engine.questionnaires.general import COURT_ALTERNANCE, NE_SAIS_PAS
 
 CHEMIN_DISPOSITIFS = RACINE / "data" / "dispositifs.csv"
 COLONNES = ["nom", "type", "pour_qui", "description_courte", "lien_officiel", "date_verification",
@@ -64,6 +65,11 @@ REGLES = [
     ("ambition_inquietude", {"Manquer de confiance"}, [MENTORAT], "tu manques parfois de confiance"),
     ("famille_equipement", {"Difficilement"}, [EQUIPEMENT],
      "accéder à un ordinateur et à internet est difficile"),
+    # QCM général et bloc « Lieu » (famille_travailler est aussi déduite de remuneration_rapide).
+    ("ambition_court_terme", {COURT_ALTERNANCE}, [ALTERNANCE], "tu aimerais être en alternance dans 1 an"),
+    ("ambition_court_terme", {NE_SAIS_PAS}, [IMMERSIONS, PORTES_OUVERTES],
+     "tu ne sais pas encore ce que tu feras dans 1 an"),
+    ("geo_rester_parents", {"Non"}, [LOGEMENT, MOBILITE], "tu ne veux pas forcément rester chez tes parents"),
 ]
 
 

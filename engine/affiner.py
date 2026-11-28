@@ -1,7 +1,8 @@
-"""« Affiner mon profil » : rubriques, statuts et critères de filtrage — propriétaire : Pablo.
+"""Critères de filtrage pour un explorateur des formations — propriétaire : Pablo.
 
-Logique pure (sans Streamlit). Les questions sont dans engine/questionnaires/ ; l'ancien écran
-« Affiner selon ta situation » est retiré (QUESTIONS gardé pour compatibilité).
+Logique pure (sans Streamlit). Les questions sont dans engine/questionnaires/ (QCM général, bloc Lieu) ;
+l'ancien écran « Affiner selon ta situation » et la barre « Affiner mon profil » sont retirés
+(QUESTIONS gardé pour compatibilité).
 Aucune adresse ni aucun revenu demandé.
 """
 
@@ -28,29 +29,11 @@ QUESTIONS = {
 }
 
 
-# Rubriques facultatives de la barre latérale « Affiner mon profil ».
-SECTIONS_PROFIL = {
-    "interets": "Intérêts et passions",
-    "geographie": "Environnement géographique",
-    "ressources": "Ressources et contraintes",
-    "personnalite": "Personnalité et façon d'apprendre",
-    "ambitions": "Ambitions et objectifs",
-}
-A_FAIRE, COMMENCE, TERMINE = "à faire", "commencé", "terminé"
-STATUTS = [A_FAIRE, COMMENCE, TERMINE]
-
-
-def statut_section(etat: dict, id_section: str) -> str:
-    """Statut d'une rubrique ; « à faire » si absente ou inconnue."""
-    statut = (etat or {}).get(id_section)
-    return statut if statut in STATUTS else A_FAIRE
-
-
 def criteres_filtrage(reponses: dict, questionnaires=None) -> dict:
     """Traduit les réponses en critères pour l'explorateur des formations (HYPOTHÈSE de l'équipe).
 
     reponses : ancien questionnaire (st.session_state["affiner"], écran retiré, gardé par compatibilité).
-    questionnaires : facultatif, dict ou st.session_state avec les clés des 5 questionnaires
+    questionnaires : facultatif, dict ou st.session_state avec les clés des réponses
     (geo_departement, famille_travailler…). Pas de réponse → aucun filtre.
 
     - region : région à mettre en avant, ou None ;

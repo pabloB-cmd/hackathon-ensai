@@ -3,18 +3,20 @@
 Méthode de l'équipe (HYPOTHÈSE, pas un verdict) : chaque critère ci-dessous ajoute des points
 et une raison ; la raison qui pèse le plus devient la ligne « Pourquoi » de la carte.
 - profil swipe (RIASEC) comparé aux codes du domaine principal (et, à moitié, du secondaire) ;
-- questionnaire « Intérêts » : bonus de domaine (data/bonus_profil.csv) ;
-- motivations (ambition_moteur) : lettres RIASEC, salaire (« Bien gagner ma vie »), marché (« La stabilité ») ;
-- durée envisagée (ambition_duree) comparée aux formations reliées au métier ;
-- alternance (famille_travailler, famille_cout) : formations en apprentissage ;
-- département (geo_departement) : formations dans le département ;
+- matières aimées (interets_matieres_aimees) : bonus de domaine (data/bonus_profil.csv) ;
+- motivations : ambition_long_terme « Bien gagner ma vie » (salaire) et « Avoir un emploi stable »
+  (marché) ; ambition_moteur (plus demandée) : lettres RIASEC, salaire, marché ;
+- durée envisagée (ambition_duree, déduite de remuneration_rapide) comparée aux formations du métier ;
+- alternance (famille_travailler, déduite de remuneration_rapide ; famille_cout) : formations en apprentissage ;
+- département (geo_departement, bloc Lieu) : formations dans le département ;
 - façon d'apprendre (perso_pratique_theorie) : filières concrètes ou théoriques ;
 - métier cité (ambition_metiers) ;
 - continuité (ajout Charles) : formation en cours ou diplôme obtenu précisé au démarrage
   (engine/precisions.py) parmi les formations reliées au métier — pas pour la formation en cours
   si l'objectif est « Me réorienter » ;
-- liens de data/liens_questionnaire_metiers.csv (qualités, façon de travailler, centres d'intérêt…),
-  appliqués aux colonnes déduites par scripts/enrichir_metiers.py (HYPOTHÈSE).
+- liens de data/liens_questionnaire_metiers.csv (matières aimées ou difficiles, seul/en groupe,
+  qualité de vie, objectifs à 1 an et 10 ans…), appliqués aux colonnes déduites par
+  scripts/enrichir_metiers.py (HYPOTHÈSE). Un score négatif (matières difficiles) fait descendre le métier.
 Salaire et marché : texte du fichier métiers de l'équipe (HYPOTHÈSE). Formations, apprentissage,
 départements : Parcoursup 2025 (RÉEL), reliées au métier par data/types_formations.csv (HYPOTHÈSE).
 """
@@ -29,6 +31,7 @@ from engine.parcours import charger_durees
 from engine.profil import NOMS_TYPES, score_domaine
 from engine.questionnaires import ambitions as q_ambitions, interets as q_interets
 from engine.questionnaires.commun import liste, valeur
+from engine.questionnaires.general import LONG_SALAIRE, LONG_STABILITE
 from engine.questionnaires.personnalite import PRATIQUE, THEORIE
 from engine.types_formations import CHEMIN_FORMATIONS, formations_des_types
 
@@ -49,6 +52,7 @@ POIDS_CONTINUITE = 0.5  # formation suivie parmi celles qui mènent au métier
 MOTEURS_RIASEC = {"Aider les autres": "S", "Être utile à la société": "S", "Créer": "A",
                   "Entreprendre": "E", "Comprendre le monde": "I"}
 MOTEUR_SALAIRE, MOTEUR_STABILITE = "Bien gagner ma vie", "La stabilité"
+LONG_TERME_VERS_MOTEUR = {LONG_SALAIRE: MOTEUR_SALAIRE, LONG_STABILITE: MOTEUR_STABILITE}
 MOTS_STABILITE = ["pénurie", "forte demande", "demande soutenue", "très recherché"]
 ALTERNANCE_TRAVAILLER = {"Oui", "Peut-être"}
 ALTERNANCE_COUT = "Un vrai frein"
@@ -138,7 +142,8 @@ def criteres_metier(metier: dict, infos: dict, reponses: dict, scores_swipe: dic
     if bonus:
         criteres.append((POIDS_INTERETS * bonus["bonus"], bonus["raisons"][0]))
 
-    moteurs = set(liste(reponses, "ambition_moteur"))
+    moteurs = set(liste(reponses, "ambition_moteur")) | {
+        LONG_TERME_VERS_MOTEUR[x] for x in liste(reponses, "ambition_long_terme") if x in LONG_TERME_VERS_MOTEUR}
     codes_metier = _codes(principal, codes_domaines) + "".join(_codes(d, codes_domaines) for d in secondaires)
     for moteur in sorted(moteurs):
         lettre = MOTEURS_RIASEC.get(moteur)
@@ -190,6 +195,8 @@ def criteres_metier(metier: dict, infos: dict, reponses: dict, scores_swipe: dic
     if metier.get("score", 0) > 0 and metier.get("raisons"):
         for raison in metier["raisons"]:
             criteres.append((POIDS_LIENS * metier["score"] / len(metier["raisons"]), raison))
+    elif metier.get("score", 0) < 0:  # malus (matières difficiles) : sa note est déjà dans metier["notes"]
+        criteres.append((POIDS_LIENS * metier["score"], ""))
 
     # Métier cité
     cites = [m for m in mots_du_texte(reponses.get("ambition_metiers"), 4)
@@ -239,7 +246,7 @@ def classer(metiers: list[dict], reponses: dict, scores_swipe: dict, codes_domai
             "score": sum(p for p, _ in criteres),
             "pourquoi": (propres or positifs)[0][1] if positifs else "",
             "raisons": [t for _, t in positifs],
-            "notes": list(m.get("notes", [])) + [t for p, t in criteres if p < 0],
+            "notes": list(m.get("notes", [])) + [t for p, t in criteres if p < 0 and t],
         })
     # Métiers du domaine secondaire toujours sous ceux du domaine principal (HYPOTHÈSE de l'équipe).
     resultat.sort(key=lambda r: (bool(r.get("secondaire")), -round(r["score"], 9), normaliser_choix(r["metier"])))

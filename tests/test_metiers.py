@@ -123,12 +123,12 @@ SANS_LIEN = {"Autre", "Aucune"}  # choix volontairement non reliés
 
 
 def test_chaque_choix_code_a_un_lien():
-    from engine.questionnaires import ambitions, interets, personnalite
-    opts = {q["cle"]: q["options"] for mod in (interets, personnalite, ambitions) for q in mod.QUESTIONS}
+    """Matières du QCM général (aimées et difficiles) : chaque matière est reliée à des métiers."""
+    from engine.questionnaires import general
+    opts = {q["cle"]: q["options"] for q in general.QUESTIONS}
     liens = charger_donnees()["liens"]
     couverts = set(zip(liens.cle_question, liens.reponse_norm))
-    cles = ["interets_matieres_aimees", "interets_matieres_reussies", "interets_loisirs",
-            "interets_activites", "ambition_moteur", "perso_qualites"]
+    cles = ["interets_matieres_aimees", "matieres_difficiles"]
     manquants = [(c, o) for c in cles for o in opts[c]
                  if o not in SANS_LIEN and (c, normaliser_choix(o)) not in couverts]
     assert manquants == []
