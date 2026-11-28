@@ -94,7 +94,7 @@ def test_100_cartes_puis_resultats():
 
 def test_barre_laterale_sans_questionnaires_ni_verrou():
     at = quiz_apres_presentation()
-    assert [b.label for b in at.sidebar.button] == ["Mes pistes", "Mes opportunités",
+    assert [b.label for b in at.sidebar.button] == ["Mes pistes", "Mes aides financières",
                                                     "Trouver une école près de chez moi"]
     assert all(not b.disabled for b in at.sidebar.button[:2])  # plus de verrouillage à 10 cartes
     # « Trouver une école » : grisé tant que le quiz n'est pas fini avec au moins 10 cartes swipées
@@ -309,8 +309,8 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at.run()
     assert not at.exception
     assert at.metric[0].label == "Type" and len(at.dataframe) == 1
-    # Mes opportunités ouvert depuis ici revient ici
-    cliquer(at, "Mes opportunités")
+    # Mes aides financières ouvert depuis ici revient ici
+    cliquer(at, "Mes aides financières")
     cliquer(at, "← Revenir")
     assert at.session_state["ecran"] == "etablissements"
     assert not at.exception
@@ -355,7 +355,9 @@ def test_resultats_puis_opportunites_avec_l_alternance():
     assert bouton(at, "Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
 
     # Sans réponse : aucune piste
-    cliquer(at, "Mes opportunités")
+    # « Mes opportunités » (écran de Pablo) n'est plus dans le menu : ouvert directement
+    at.session_state["ecran"] = "opportunites"
+    at.run()
     assert at.session_state["ecran"] == "opportunites"
     assert any("aucune piste particulière" in s.value for s in at.success)
     # « Gagner ta vie rapidement : en alternance » → piste alternance (famille_travailler déduite)

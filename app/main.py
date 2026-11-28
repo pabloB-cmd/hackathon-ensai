@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.accueil import ecran_accueil  # noqa: E402
 from app.choix_cartes import choix_cartes  # noqa: E402
 from app.lieu import ecran_lieu  # noqa: E402
+from app.aides import ecran_aides  # noqa: E402
 from engine.compatibilite import SEUIL_AFFICHAGE, domaines_a_afficher, scores_domaines  # noqa: E402
 from app.questionnaire_continu import entete, pied, titre_etape, titre_question, total_questions  # noqa: E402
 from app.barre_laterale import afficher_barre_laterale  # noqa: E402
@@ -462,7 +463,8 @@ ECRANS = {
     "qcm": ecran_qcm,
     "resultat": ecran_resultat, "metiers": ecran_metiers, "fiche_metier": ecran_fiche_metier,
     "etablissements": ecran_formation, "opportunites": ecran_opportunites,
-    "lieu": ecran_lieu,  # bloc « Trouver les écoles près de chez moi » seul (Charles)
+    "lieu": ecran_lieu,  # « Trouver une école près de chez moi » (Charles)
+    "aides": ecran_aides,  # « Mes aides financières » (Charles)
 }
 
 initialiser()

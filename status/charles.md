@@ -234,3 +234,29 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
   - si l'élève part : louer → sans limite, CROUS → 200 km.
 - Les questions de Pablo (`engine/questionnaires/lieu.py`) ne sont pas modifiées. Les logements CROUS ne sont pas dans les données : la réponse sert seulement au filtre prérempli.
 - Nouveau fichier `tests/test_lieu_questionnaire.py`, tests existants adaptés. pytest : 383 réussis, 7 ignorés.
+### Partie 6 — « Mes aides financières » : fait
+- Le bouton de la barre latérale (même clé `menu_opportunites`) s'appelle « Mes aides financières » et ouvre le nouvel écran `aides` (`app/aides.py`, ajouté à `ECRANS_MENU` dans `app/navigation.py`, avec « ← Revenir »).
+- Décision : l'écran « Mes opportunités » de Pablo n'est plus dans le menu, mais il n'est pas supprimé (toujours enregistré dans `ECRANS`, tests gardés).
+- 7 questions obligatoires en cartes : âge, statut, logement, revenus des parents (ordre de grandeur, sans montant demandé), frères et sœurs à charge, distance du domicile, alternance. Les aides s'affichent seulement quand tout est rempli.
+- Les aides PROBABLES viennent de `data/aides.csv` (« HYPOTHÈSE de l'équipe, à vérifier par Axel », conditions simplifiées, AUCUN montant ni barème) : bourse CROUS, APL / ALS de la CAF, aide à la mobilité Parcoursup, Visale, aide au permis pour les apprentis, et le simulateur 1jeune1solution.
+- Chaque aide a une phrase d'explication, « Éligibilité probable, à confirmer » et le lien du simulateur officiel.
+- Les réponses « revenus » et « frères et sœurs » ne filtrent rien (pas de barème inventé) : seul le simulateur officiel calcule.
+- Nouveau fichier `tests/test_aides.py`. pytest : 387 réussis, 7 ignorés. Lancement rapide : page, logo et police servis (HTTP 200).
+
+### Bilan avant 12h05
+- **Fait** : les 6 parties, chacune commitée et poussée séparément sur `feature/charles-donnees`, sans merge.
+- **Pas fait / limites**
+  - Salaire avec de l'expérience : absent des données, donc `data/salaires_a_verifier.csv` est vide, à remplir par Axel.
+  - Logements CROUS et bibliothèques universitaires : absents des données (règles HYPOTHÈSE).
+  - Liens et règles des aides : à vérifier par Axel.
+  - Pas de parcours complet dans le navigateur ni de capture (consigne).
+- **À tester par Charles**
+  1. Logo dans la barre latérale, sur l'accueil et dans l'onglet (favicon).
+  2. Plus aucun emoji dans les titres, boutons et menus, sauf 👍 / 👎.
+  3. Métiers d'un domaine : cartes pleine largeur, « + », « Voir les autres métiers ».
+  4. Fiche métier : 4 sections dans l'ordre, une seule note de sources en bas.
+  5. Fiche formation : rubriques, puis bouton vers « Trouver une école ».
+  6. Questionnaire de localisation : avec Paris, Lyon et un départ du domicile (question logement).
+  7. Filtre de distance sur une formation.
+  8. « Mes aides financières » avec un profil étudiant puis un profil apprenti.
+  9. Affichage en mode sombre et sur mobile.

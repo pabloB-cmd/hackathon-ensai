@@ -19,10 +19,11 @@ def afficher_barre_laterale():
                      disabled=not pistes, type="primary" if ecran == "resultat" else "secondary",
                      help=None if pistes else "Disponible après le quiz de présentation."):
             aller_a("resultat")
-        if st.button("Mes opportunités", key="menu_opportunites", use_container_width=True,
-                     disabled=not pistes, type="primary" if ecran == "opportunites" else "secondary",
+        # « Mes opportunités » renommé « Mes aides financières » : écran aides (app/aides.py, Charles).
+        if st.button("Mes aides financières", key="menu_opportunites", use_container_width=True,
+                     disabled=not pistes, type="primary" if ecran == "aides" else "secondary",
                      help=None if pistes else "Disponible après le quiz de présentation."):
-            aller_a("opportunites")
+            aller_a("aides")
         # Bloc « Trouver les écoles près de chez moi » (app/lieu.py, Charles).
         from app.lieu import MESSAGE_BLOQUE, accessible, ouvrir_depuis_le_menu
         ouvert = accessible(st.session_state)  # quiz fini et au moins 10 cartes (Charles)
