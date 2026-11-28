@@ -17,6 +17,7 @@ from app.navigation import aller_a
 from app.lieu import CLE_OUVRIR, bloc_trouver_ecoles
 from app.qcm import MESSAGE_LIEU
 from engine.compatibilite import pourcentages
+from engine.redaction import pourquoi_ca_plairait, presentation_courte, salaires
 from engine.localisation import etablissements_proches, nb_etablissements_par_formation
 from app.style import carte as carte_style, emoji_domaine, etiquettes
 from engine.colonnes import A_COMPLETER
@@ -185,35 +186,42 @@ def ecran_fiche_metier():
         st.info("Choisis d'abord un métier dans la liste.")
         return
     st.title(metier["metier"])
-    _pourquoi(metier["raisons"], metier["notes"])
+    # Fiche réorganisée (Charles) : présentation, pourquoi ça pourrait te plaire, salaire, formations ;
+    # une seule note de sources en bas. Recrutements, marché du travail et types de formation retirés.
+    st.subheader("Présentation du métier")
+    st.write(presentation_courte(metier.get("description")) or A_COMPLETER)
 
-    for col, chiffre in zip(st.columns(3), chiffres_metier(metier)):
-        with col, carte_style(f"chiffre_{chiffre['titre']}"):
-            st.metric(chiffre["titre"], chiffre["valeur"])
-            st.caption(chiffre["source"])
+    st.subheader("Pourquoi ça pourrait te plaire")
+    domaines = _domaines()
+    suivies = formations_suivies(st.session_state.get(CLE_DETAIL),
+                                 st.session_state.get("profil", {}).get("objectif"))
+    classe = classer([metier], reponses, _scores_swipe(), dict(zip(domaines["id"], domaines["codes_riasec"])),
+                     _rangs_salaires(), suivies=suivies)
+    texte = pourquoi_ca_plairait(classe[0]["raisons"] if classe else metier["raisons"])
+    st.write(texte or "Tes réponses ne disent encore rien de précis sur ce métier : regarde sa présentation "
+                      "et ses formations pour te faire une idée.")
 
-    st.subheader("Ce que tu fais")
-    for puce in ce_que_tu_fais(metier):
-        st.markdown(f"- {puce}")
-    lien = metier["lien_onisep"]
-    st.caption(SOURCE_METIERS + (f" · [Lire la fiche complète]({lien})" if lien else ""))
-
-    st.subheader("Le marché du travail")
-    for titre, texte in marche_metier(metier):
-        st.markdown(f"**{titre} :** {texte}")
-    st.caption(SOURCE_METIERS)
+    st.subheader("Salaire")
+    lignes_salaire = salaires(metier["id_metier"], metier.get("salaire"))
+    if lignes_salaire:
+        for col, (titre, valeur, estimation) in zip(st.columns(len(lignes_salaire)), lignes_salaire):
+            with col, carte_style(f"chiffre_{titre}"):
+                st.metric(titre + (" (estimation)" if estimation else ""), valeur)
+    else:
+        st.write(A_COMPLETER)
 
     st.subheader("Les formations pour y arriver")
-    types = metier.get("types_formations") or []
-    if types:
-        st.markdown("**Types de formation :** " + ", ".join(nom_type_formation(t) for t in types))
-        st.caption(SOURCE_METIERS)
+    lien = metier["lien_onisep"]
+    note = (f"Sources : présentation, salaire et métiers : fichier de l'équipe (HYPOTHÈSE"
+            f"{', estimations à vérifier par Axel' if any(e for _, _, e in lignes_salaire) else ''})"
+            f"{f' · [fiche complète]({lien})' if lien else ''} · « Pourquoi » : méthode de l'équipe (HYPOTHÈSE) · "
+            f"{ETIQUETTE_LIEN} · formations : {SOURCE_FORMATIONS}")
     formations = formations_du_metier(metier["id_metier"], reponses)
     if not formations:
         st.info("Formations Parcoursup précises (établissements) : information non disponible "
                 "(ex. CAP et bac pro, qui ne passent pas par Parcoursup).")
+        st.caption(note)
         return
-    st.caption(ETIQUETTE_LIEN + ". Formations : " + SOURCE_FORMATIONS)
     # Les 10 formations les plus courantes : celles qui ont le plus d'établissements en France (Charles).
     nb_etab = nb_etablissements_par_formation()
     total = len(formations)
@@ -226,15 +234,12 @@ def ecran_fiche_metier():
     def carte(f):
         _titre_carte(f["formation"])
         st.markdown(_etiquettes_formation(f), unsafe_allow_html=True)
-        if f["proximite"]:
-            st.caption(f"📍 La plus proche : {f['proximite']}")
-        _pourquoi(f["raisons"], f["notes"])
         if st.button("Voir la formation →", key=f"formation_{f['cod_aff_form']}", use_container_width=True):
             st.session_state["formation_choisie"] = f["formation"]
             aller_a("etablissements")
 
     _grille(formations, carte, lambda f: f"formation_{f['cod_aff_form']}")
-    st.caption(SOURCE_FORMATIONS)
+    st.caption(note)  # une seule petite note de sources en bas de la fiche
 
 
 # --- Formation : liste des établissements -------------------------------------------------------

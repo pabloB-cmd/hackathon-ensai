@@ -277,12 +277,16 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at.session_state["metier_choisi"] = "expert_comptable"
     at.run()
     assert not at.exception
-    assert [m.label for m in at.metric] == ["Salaire débutant", "Recrutements prévus en 2026",
-                                           "Recrutements jugés difficiles"]
+    # fiche réorganisée : présentation, pourquoi, salaire, formations ; plus de recrutements ni de marché
+    assert [m.label for m in at.metric] == ["Début de carrière"]
+    assert [h.value for h in at.subheader] == ["Présentation du métier", "Pourquoi ça pourrait te plaire",
+                                               "Salaire", "Les formations pour y arriver"]
     textes = " ".join(m.value for m in at.markdown)
-    assert "Types de formation" in textes and "Marché actuel" in textes
+    assert "Types de formation" not in textes and "Marché actuel" not in textes
+    assert "→" not in textes  # « Pourquoi » rédigé en phrases
     assert "BTS - Services - Comptabilité et gestion" in textes
-    assert any("HYPOTHÈSE (filière + mots-clés" in c.value for c in at.caption)
+    notes = [c.value for c in at.caption if "Sources" in c.value]
+    assert len(notes) == 1 and "HYPOTHÈSE (filière + mots-clés" in notes[0]  # une seule note en bas
     # Fiche métier : plus de bloc Lieu, bouton vers la page de chaque formation
     assert not any(b.label.startswith("Voir les établissements") for b in at.button)
     assert bouton(at, "Voir la formation")

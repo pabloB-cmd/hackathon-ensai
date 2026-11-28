@@ -201,3 +201,12 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Une grande carte horizontale pleine largeur par métier : nom, « Compatibilité X % », une phrase (la 1re de la description Onisep, en entier), bouton « + » à droite vers la fiche. Le badge du domaine, la durée et la ligne « Pourquoi » sont retirés.
 - Les 10 meilleurs métiers, puis « Voir les autres métiers (+N) », qui affiche tout le reste (clé `nb_metiers_<domaine>` de Pablo).
 - Test adapté : la continuité (BUT suivi) se vérifie maintenant par l'ordre des métiers, puisque la ligne « Pourquoi » n'est plus affichée.
+### Partie 3 — Fiche métier : fait
+- Ordre : « Présentation du métier » (2 à 3 phrases entières, environ 5 lignes), « Pourquoi ça pourrait te plaire », « Salaire », « Les formations pour y arriver » (grille des 10 formations et bouton « Voir la formation → »).
+- « Pourquoi » : les raisons du moteur de Pablo (`classer`, swipe et QCM) réécrites en phrases par `engine/redaction.py`. Rien n'est inventé.
+- Salaire : « Début de carrière » = colonne `salaire` de metiers.csv (renseignée pour les 370 métiers, fichier de l'équipe).
+  - Le salaire avec de l'expérience n'existe dans aucun fichier.
+  - Décision : `data/salaires_a_verifier.csv` est créé **vide** (en-têtes seulement), à remplir par Axel. Ses lignes seront affichées « (estimation) ». Je n'ai inventé aucun chiffre.
+- Retirés : les encadrés Recrutements 2026 et Recrutements difficiles, « Le marché du travail », « Types de formation », la ligne « Pourquoi » et le 📍 des cartes formation.
+- Une seule note de sources en bas de la fiche.
+- Nouveau fichier : `tests/test_redaction.py`.
