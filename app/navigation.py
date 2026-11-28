@@ -7,15 +7,16 @@ l'écran du menu (opportunités) se referme sur l'écran où l'on était.
 import streamlit as st
 
 PARCOURS = [
-    "accueil", "presentation", "qcm", "quiz", "resultat", "metiers", "fiche_metier", "etablissements",
+    "accueil", "presentation", "quiz", "resultat", "metiers", "fiche_metier", "etablissements",
 ]
 TITRES = {
-    "accueil": "Accueil", "presentation": "Quiz de présentation", "qcm": "Questions sur toi", "quiz": "Quiz",
-    "resultat": "Mes 3 domaines", "metiers": "Métiers d'un domaine", "fiche_metier": "Fiche métier",
+    "accueil": "Accueil", "presentation": "Quiz de départ", "quiz": "Quiz",
+    "resultat": "Mes domaines", "metiers": "Métiers d'un domaine", "fiche_metier": "Fiche métier",
     "etablissements": "Formation",
 }
 ECRANS_MENU = {"opportunites"}
-ANCIENS_NOMS = {"demarrage": "presentation"}
+# Anciens écrans : « demarrage » et « qcm » (QCM général séparé, supprimé) → quiz de départ.
+ANCIENS_NOMS = {"demarrage": "presentation", "qcm": "presentation"}
 
 
 def changer_ecran(ecran):

@@ -1,6 +1,6 @@
 """Critères de filtrage pour un explorateur des formations — propriétaire : Pablo.
 
-Logique pure (sans Streamlit). Les questions sont dans engine/questionnaires/ (QCM général, bloc Lieu) ;
+Logique pure (sans Streamlit). Les questions sont dans engine/questionnaires/ (quiz de départ, bloc Lieu) ;
 l'ancien écran « Affiner selon ta situation » et la barre « Affiner mon profil » sont retirés
 (QUESTIONS gardé pour compatibilité).
 Aucune adresse ni aucun revenu demandé.

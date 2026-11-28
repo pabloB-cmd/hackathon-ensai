@@ -1,4 +1,4 @@
-"""Outils communs au QCM général et au bloc « Lieu » — propriétaire : Pablo.
+"""Outils communs au quiz de départ (questions 6 à 15) et au bloc « Lieu » — propriétaire : Pablo.
 
 Logique pure (sans Streamlit). Toutes les questions sont facultatives : une réponse
 absente (None, "" ou []) ne doit jamais faire planter ni filtrer quoi que ce soit.

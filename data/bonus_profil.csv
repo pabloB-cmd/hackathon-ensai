@@ -54,3 +54,16 @@ Job,transport_logistique,0.1,HYPOTHÈSE
 Langues,accueil_tourisme,0.2,HYPOTHÈSE
 Histoire-géo,accueil_tourisme,0.1,HYPOTHÈSE
 Sport,accueil_tourisme,0.1,HYPOTHÈSE
+Droit,droit_politique,0.25,HYPOTHÈSE
+Gestion,commerce_gestion,0.25,HYPOTHÈSE
+Gestion,commerce_services,0.1,HYPOTHÈSE
+Sciences de l'ingénieur,ingenierie_industrie,0.25,HYPOTHÈSE
+Sciences de l'ingénieur,batiment_industrie,0.15,HYPOTHÈSE
+Sciences politiques,droit_politique,0.25,HYPOTHÈSE
+Sciences politiques,social_education,0.1,HYPOTHÈSE
+Psychologie,social_education,0.25,HYPOTHÈSE
+Psychologie,sante,0.1,HYPOTHÈSE
+Audiovisuel,arts_design_communication,0.25,HYPOTHÈSE
+Santé,sante,0.25,HYPOTHÈSE
+Environnement,nature_ressources,0.25,HYPOTHÈSE
+Environnement,ingenierie_industrie,0.1,HYPOTHÈSE

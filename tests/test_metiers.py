@@ -123,7 +123,7 @@ SANS_LIEN = {"Autre", "Aucune"}  # choix volontairement non reliés
 
 
 def test_chaque_choix_code_a_un_lien():
-    """Matières du QCM général (aimées et difficiles) : chaque matière est reliée à des métiers."""
+    """Matières du quiz de départ (aimées et difficiles) : chaque matière est reliée à des métiers."""
     from engine.questionnaires import general
     opts = {q["cle"]: q["options"] for q in general.QUESTIONS}
     liens = charger_donnees()["liens"]

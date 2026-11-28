@@ -1,4 +1,4 @@
-"""Chaque clé du QCM général et du bloc Lieu a un effet branché (engine/effets_qcm.py).
+"""Chaque clé du quiz de départ (questions 6 à 15) et du bloc Lieu a un effet branché (engine/effets_qcm.py).
 
 L'effet réel sur l'ordre (vraies données) est vérifié dans tests/test_parcours_general.py.
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from engine import opportunites
-from engine.effets_qcm import DEDUITES, EFFETS, EQUIVALENTES, FORMATIONS, METIERS, OPPORTUNITES
+from engine.effets_qcm import DEDUITES, EFFETS, EQUIVALENTES, FORMATIONS, LOCALISATION, METIERS, OPPORTUNITES
 from engine.metiers import (
     CLES_TEXTE, _scores_metiers, charger_donnees, charger_formations_metier, condition_formation, normaliser_choix,
 )
@@ -45,6 +45,8 @@ def test_effet_documente_branche(cle):
         assert any(c in {r[0] for r in opportunites.REGLES} for c in cles)
     if EQUIVALENTES in effets:
         assert cle == "geo_equivalent_ailleurs"
+    if LOCALISATION in effets:  # code postal + commune → geo_departement et distance (engine/distance.py)
+        assert cle in (lieu.CLE_CODE_POSTAL, lieu.CLE_COMMUNE)
 
 
 def test_chaque_lien_metier_touche_au_moins_un_metier():
@@ -60,7 +62,7 @@ def test_chaque_lien_metier_touche_au_moins_un_metier():
     assert not morts, morts
 
 
-@pytest.mark.parametrize("q", [q for q in general.QUESTIONS + lieu.QUESTIONS if q["cle"] != "geo_departement"],
+@pytest.mark.parametrize("q", [q for q in general.QUESTIONS + general.COMPLEMENTS + lieu.QUESTIONS[2:]],
                          ids=lambda q: q["cle"])
 def test_les_reponses_des_liens_existent_dans_le_qcm(q):
     """Une faute de frappe dans un CSV ferait une règle jamais déclenchée."""

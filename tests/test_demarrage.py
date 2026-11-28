@@ -1,10 +1,11 @@
 import pytest
 
 from engine.demarrage import (
-    AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, ETAPES, OBJECTIF, OBJECTIFS, PSEUDO,
+    AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, ETAPES, ETAPES_OBLIGATOIRES, OBJECTIF, OBJECTIFS, PSEUDO,
     SITUATION, SPECIALITES, SPECIALITES_ETAPE, TITRES_ETAPES, categorie_de, charger_diplomes,
     charger_situations, demande_specialites, diplomes_coherents, etape_precedente, etape_suivante,
-    etapes, nb_specialites_max, nettoyer_profil, numero_etape, situations_par_categorie, valider_pseudo,
+    etapes, message_etape, nb_specialites_max, nettoyer_profil, numero_etape, reponse_valide,
+    situations_par_categorie, valider_pseudo,
 )
 
 SERIES = ["STMG", "STI2D", "STL", "ST2S", "STD2A", "STHR", "S2TMD", "STAV"]
@@ -84,17 +85,47 @@ def test_specialites_seulement_en_premiere_ou_terminale_generale():
     assert etapes("Terminale générale") == ETAPES
 
 
+def test_quinze_questions_dans_l_ordre():
+    assert ETAPES == [PSEUDO, SITUATION, DIPLOMES, SPECIALITES_ETAPE, OBJECTIF,
+                      "interets_matieres_aimees", "matieres_difficiles", "perso_pratique_theorie",
+                      "perso_encadrement", "perso_seul_groupe", "qualite_vie", "ambition_court_terme",
+                      "ambition_long_terme", "remuneration_rapide", "famille_cout"]
+    assert set(TITRES_ETAPES) == set(ETAPES)
+    assert set(CHAMPS_ETAPES) == ETAPES_OBLIGATOIRES == {PSEUDO, SITUATION, DIPLOMES, SPECIALITES_ETAPE, OBJECTIF}
+
+
 def test_navigation():
-    assert set(TITRES_ETAPES) == set(CHAMPS_ETAPES) == set(ETAPES)
-    assert etapes(None) == [PSEUDO, AGE, SITUATION, DIPLOMES, OBJECTIF]
+    assert etapes(None) == [e for e in ETAPES if e != SPECIALITES_ETAPE]
     assert etape_suivante(SITUATION, None) == DIPLOMES
-    assert etape_suivante(SITUATION, "Première générale") == SPECIALITES_ETAPE
-    assert etape_precedente(DIPLOMES, "Première générale") == SPECIALITES_ETAPE
+    assert etape_suivante(DIPLOMES, None) == OBJECTIF
+    assert etape_suivante(DIPLOMES, "Première générale") == SPECIALITES_ETAPE
+    assert etape_precedente(OBJECTIF, "Première générale") == SPECIALITES_ETAPE
     assert etape_precedente(DIPLOMES, None) == SITUATION
     assert etape_precedente(PSEUDO, None) is None
-    assert etape_suivante(OBJECTIF, None) is None
-    assert numero_etape(OBJECTIF, None) == (5, 5)
-    assert numero_etape(OBJECTIF, "Terminale générale") == (6, 6)
+    assert etape_suivante(OBJECTIF, None) == "interets_matieres_aimees"
+    assert etape_suivante("famille_cout", None) is None
+    assert numero_etape(DIPLOMES, "Terminale générale") == (3, 15)
+    assert numero_etape("famille_cout", None) == (14, 14)
+    assert numero_etape("famille_cout", "Terminale générale") == (15, 15)
+
+
+@pytest.mark.parametrize("profil, etape, ok", [
+    ({"pseudo": "Etoile42"}, PSEUDO, False),  # âge manquant
+    ({"pseudo": "Etoile42", "age": "17 ans"}, PSEUDO, True),
+    ({"pseudo": "Jean Dupont", "age": "17 ans"}, PSEUDO, False),
+    ({"situation": "Terminale générale", "specialites": SPECIALITES[:2]}, SPECIALITES_ETAPE, True),
+    ({"situation": "Terminale générale", "specialites": SPECIALITES[:3]}, SPECIALITES_ETAPE, False),
+    ({"diplomes": []}, DIPLOMES, False),
+    ({}, "matieres_difficiles", True),  # questions 6 à 15 : facultatives
+])
+def test_reponse_valide(profil, etape, ok):
+    assert reponse_valide(etape, profil) == ok
+
+
+def test_messages():
+    assert message_etape(PSEUDO, {}) == "Choisis un pseudo pour continuer."
+    assert message_etape(PSEUDO, {"pseudo": "Etoile42"}) == "Choisis ton âge pour continuer."
+    assert message_etape(PSEUDO, {"pseudo": "x y"}) == "Corrige ton pseudo pour continuer."
 
 
 def test_nettoyer_profil_ne_garde_que_les_listes_officielles(situations, diplomes):

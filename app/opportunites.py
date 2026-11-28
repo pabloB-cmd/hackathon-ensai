@@ -1,6 +1,6 @@
 """Écran « Mes opportunités » — propriétaire : Pablo.
 
-Pistes tirées uniquement de data/dispositifs.csv, déclenchées par les réponses au QCM général
+Pistes tirées uniquement de data/dispositifs.csv, déclenchées par les réponses au quiz de départ
 et au bloc « Lieu » (engine/opportunites.py). Jamais « tu as droit à » : chaque piste est « À vérifier ».
 """
 

@@ -45,6 +45,7 @@ NOMS_TYPES = {
 # Pour une question à choix multiples, il suffit qu'une des valeurs soit cochée.
 REGLES = [
     ("famille_cout", {"Un vrai frein"}, [BOURSES], "le coût des études est un vrai frein"),
+    ("famille_cout", {"À surveiller"}, [BOURSES], "le coût des études est à surveiller"),
     ("famille_boursier", {"Oui"}, [BOURSES], "tu es boursier·e"),
     ("famille_boursier", {"Je ne sais pas"}, [BOURSES], "tu ne sais pas si tu es boursier·e"),
     ("ambition_inquietude", {"Le coût"}, [BOURSES], "le coût t'inquiète"),
@@ -65,7 +66,7 @@ REGLES = [
     ("ambition_inquietude", {"Manquer de confiance"}, [MENTORAT], "tu manques parfois de confiance"),
     ("famille_equipement", {"Difficilement"}, [EQUIPEMENT],
      "accéder à un ordinateur et à internet est difficile"),
-    # QCM général et bloc « Lieu » (famille_travailler est aussi déduite de remuneration_rapide).
+    # Quiz de départ (questions 6 à 15) et bloc « Lieu » (famille_travailler est aussi déduite de remuneration_rapide).
     ("ambition_court_terme", {COURT_ALTERNANCE}, [ALTERNANCE], "tu aimerais être en alternance dans 1 an"),
     ("ambition_court_terme", {NE_SAIS_PAS}, [IMMERSIONS, PORTES_OUVERTES],
      "tu ne sais pas encore ce que tu feras dans 1 an"),

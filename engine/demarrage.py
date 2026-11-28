@@ -1,7 +1,9 @@
-"""« Quiz de présentation » (écran de démarrage) — propriétaire : Pablo.
+"""Quiz de départ (15 questions, avant le swipe) — propriétaire : Pablo.
 
-Logique pure (sans Streamlit) pour pouvoir la tester. Une question par écran, toutes obligatoires
-(« Suivant » grisé tant que la réponse n'est pas valide : voir reponse_valide).
+Logique pure (sans Streamlit) pour pouvoir la tester. Une question par écran.
+Questions 1 à 5 (pseudo et âge, situation, diplômes, spécialités, ce que tu cherches) : obligatoires
+(« Continuer » grisé tant que la réponse n'est pas valide : voir reponse_valide).
+Questions 6 à 15 : engine/questionnaires/general.py, facultatives (« Passer »).
 Listes fermées lues dans data/referentiel_situations.csv et data/referentiel_diplomes.csv
 (RÉEL, nomenclatures officielles du ministère, à vérifier par Axel) : aucun texte libre sauf le pseudo.
 Jamais de nom, prénom, adresse ni revenus demandés.
@@ -10,6 +12,8 @@ Jamais de nom, prénom, adresse ni revenus demandés.
 from pathlib import Path
 
 import pandas as pd
+
+from engine.questionnaires import general as _general
 
 DOSSIER_DATA = Path(__file__).resolve().parent.parent / "data"
 CHEMIN_SITUATIONS = DOSSIER_DATA / "referentiel_situations.csv"
@@ -107,31 +111,33 @@ def diplomes_coherents(diplomes: list | None) -> list:
     return diplomes
 
 
-# --- Parcours ---------------------------------------------------------------------------------
+# --- Parcours : le quiz de départ (15 questions, une par écran) ------------------------------
+# 1 à 5 : ici, réponses dans st.session_state["profil"], obligatoires (pas de « Passer »).
+# 6 à 15 : engine/questionnaires/general.py, réponses dans st.session_state[<clé>], facultatives.
 
-PSEUDO, AGE, SITUATION, SPECIALITES_ETAPE, DIPLOMES, OBJECTIF = (
-    "pseudo", "age", "situation", "specialites", "diplomes", "objectif",
+PSEUDO, SITUATION, DIPLOMES, SPECIALITES_ETAPE, OBJECTIF = (
+    "pseudo", "situation", "diplomes", "specialites", "objectif",
 )
-ETAPES = [PSEUDO, AGE, SITUATION, SPECIALITES_ETAPE, DIPLOMES, OBJECTIF]
+ETAPES_PROFIL = [PSEUDO, SITUATION, DIPLOMES, SPECIALITES_ETAPE, OBJECTIF]
+ETAPES_QUESTIONS = [q["cle"] for q in _general.QUESTIONS]
+ETAPES = ETAPES_PROFIL + ETAPES_QUESTIONS
 TITRES_ETAPES = {
-    PSEUDO: "Ton pseudo",
-    AGE: "Ton âge",
+    PSEUDO: "Ton pseudo et ton âge",
     SITUATION: "Ta situation actuelle",
-    SPECIALITES_ETAPE: "Tes spécialités",
     DIPLOMES: "Tes diplômes",
+    SPECIALITES_ETAPE: "Tes spécialités",
     OBJECTIF: "Ce que tu cherches",
-}
-# Étapes sans bouton « Passer » : il faut y répondre pour continuer (toutes).
-ETAPES_OBLIGATOIRES = set(ETAPES)
+} | {q["cle"]: q["texte"] for q in _general.QUESTIONS}
+# Étapes sans bouton « Passer » : il faut y répondre pour continuer (règle de Charles).
+ETAPES_OBLIGATOIRES = set(ETAPES_PROFIL)
 MESSAGE_REPONSE = "Réponds à cette question pour continuer."
-MESSAGES_ETAPES = {PSEUDO: "Choisis un pseudo pour continuer.", AGE: "Choisis ton âge pour continuer."}
-# Champs du profil remplis par chaque étape (pour « Passer »).
+MESSAGES_ETAPES = {PSEUDO: "Choisis un pseudo pour continuer."}
+# Champs du profil remplis par chaque étape 1 à 5.
 CHAMPS_ETAPES = {
-    PSEUDO: ["pseudo"],
-    AGE: ["age"],
+    PSEUDO: ["pseudo", "age"],
     SITUATION: ["categorie", "situation", "specialites"],
-    SPECIALITES_ETAPE: ["specialites"],
     DIPLOMES: ["diplomes"],
+    SPECIALITES_ETAPE: ["specialites"],
     OBJECTIF: ["objectif"],
 }
 
@@ -139,19 +145,19 @@ CHAMPS_ETAPES = {
 def reponse_valide(etape, profil: dict | None) -> bool:
     """Réponse de base de l'étape valide ? (la précision de formation est vérifiée à part).
 
-    Texte : non vide après strip (et pseudo valide) ; liste : une option choisie ;
-    choix multiple : au moins une option cochée.
+    Pseudo + âge : pseudo valide et âge choisi ; situation : catégorie et situation ;
+    diplômes : au moins un ; spécialités : entre 1 et le maximum ; objectif : une option.
+    Étapes 6 à 15 : toujours True (facultatives).
     """
     profil = profil or {}
     if etape == PSEUDO:
         pseudo = (profil.get("pseudo") or "").strip()
-        return bool(pseudo) and valider_pseudo(pseudo) is None
-    if etape == AGE:
-        return profil.get("age") in AGES
+        return bool(pseudo) and valider_pseudo(pseudo) is None and profil.get("age") in AGES
     if etape == SITUATION:
         return bool(profil.get("categorie")) and bool(profil.get("situation"))
     if etape == SPECIALITES_ETAPE:
-        return len(profil.get("specialites") or []) >= 1
+        n = len(profil.get("specialites") or [])
+        return 1 <= n <= max(nb_specialites_max(profil.get("situation")), 1)
     if etape == DIPLOMES:
         return len(profil.get("diplomes") or []) >= 1
     if etape == OBJECTIF:
@@ -160,11 +166,19 @@ def reponse_valide(etape, profil: dict | None) -> bool:
 
 
 def message_etape(etape, profil: dict | None) -> str:
-    """Message affiché sous « Suivant » grisé."""
-    if etape == PSEUDO and (profil or {}).get("pseudo", "").strip():
-        return "Corrige ton pseudo pour continuer."
+    """Message affiché sous « Continuer » grisé."""
+    profil = profil or {}
+    if etape == PSEUDO:
+        pseudo = (profil.get("pseudo") or "").strip()
+        if not pseudo:
+            return "Choisis un pseudo pour continuer."
+        if valider_pseudo(pseudo):
+            return "Corrige ton pseudo pour continuer."
+        return "Choisis ton âge pour continuer."
+    if etape == SPECIALITES_ETAPE and len(profil.get("specialites") or []) > nb_specialites_max(
+            profil.get("situation")):
+        return f"{nb_specialites_max(profil.get('situation'))} spécialités au maximum."
     return MESSAGES_ETAPES.get(etape, MESSAGE_REPONSE)
-
 
 def etapes(situation: str | None) -> list:
     """Étapes affichées : « Tes spécialités » seulement en 1re ou Tle générale."""

@@ -185,20 +185,56 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
 [data-testid="stMarkdownContainer"] p.texte-carte-quiz { font-family: 'Bricolage Grotesque', Inter, sans-serif;
     font-size: 1.75rem !important; font-weight: 700; line-height: 1.25; margin: 0; color: var(--texte); letter-spacing: -0.015em; }
 
-/* --- Quiz de présentation : « Ce que tu cherches » en 2 colonnes de grandes propositions --- */
-.question-objectif { font-weight: 600; margin: 0 0 8px 0; }
-.st-key-choix_objectif [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 18px; }
-.st-key-choix_objectif .stButton > button {
-    min-height: 88px; padding: 20px 22px; justify-content: flex-start; text-align: left;
-    border-radius: 14px; border: 2px solid var(--bord); background: var(--surface); color: var(--texte);
-    box-shadow: none;
+/* --- Quiz de départ : une question par écran, style appli mobile (design de Charles généralisé) --- */
+[class*="st-key-carte_etape_"] {
+    max-width: 760px; margin: 0 auto; padding: 32px 28px !important; border-radius: 28px !important;
+    animation: glissement 0.35s ease-out both;
 }
-.st-key-choix_objectif .stButton > button p { font-size: 1.2rem !important; font-weight: 600; text-align: left; }
-.st-key-choix_objectif .stButton > button:hover { border-color: var(--primaire); }
-.st-key-choix_objectif .stButton > button[kind="primary"] {
+.question-emoji { font-size: 2.6rem; line-height: 1; margin-bottom: 10px; }
+.question-titre { font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 1.7rem; font-weight: 800;
+    line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 6px 0; color: var(--texte); }
+.question-aide { color: var(--texte-doux); font-size: 0.98rem; margin: 0 0 18px 0; }
+.question-sous-titre { font-weight: 700; font-size: 1.05rem; margin: 18px 0 8px 0; color: var(--texte); }
+/* Grandes cartes à choix unique (conteneurs choix_*) */
+[class*="st-key-choix_"] [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 14px; }
+[class*="st-key-choix_"] .stButton > button {
+    min-height: 76px; padding: 18px 20px; justify-content: flex-start; text-align: left; gap: 12px;
+    border-radius: 18px; border: 2px solid var(--bord); background: var(--surface); color: var(--texte);
+    box-shadow: var(--ombre);
+}
+[class*="st-key-choix_"] .stButton > button p { font-size: 1.1rem !important; font-weight: 650; text-align: left; }
+[class*="st-key-choix_"] .stButton > button [data-testid="stIconEmoji"] { font-size: 1.6rem; }
+[class*="st-key-choix_"] .stButton > button:hover { border-color: var(--primaire); transform: translateY(-2px); }
+[class*="st-key-choix_"] .stButton > button[kind="primary"] {
     border-color: var(--primaire); background: var(--primaire-doux); color: var(--primaire-texte);
-    box-shadow: 0 0 0 3px rgba(91, 91, 240, 0.18);
+    box-shadow: 0 0 0 4px rgba(91, 91, 240, 0.18);
 }
+[class*="st-key-choix_"] .stButton > button[kind="primary"]::after {
+    content: "✓"; margin-left: auto; font-weight: 800; font-size: 1.2rem; color: var(--primaire-texte);
+}
+/* Chips cliquables (st.pills, conteneurs chips_*) */
+[class*="st-key-chips_"] [data-testid="stButtonGroup"] > div { gap: 10px; flex-wrap: wrap; }
+[class*="st-key-chips_"] [data-testid^="stBaseButton-pills"] {
+    min-height: 46px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--bord);
+    background: var(--surface); font-size: 1rem; transition: transform 0.12s ease, border-color 0.12s ease;
+}
+[class*="st-key-chips_"] [data-testid^="stBaseButton-pills"]:hover { border-color: var(--primaire); transform: translateY(-1px); }
+[class*="st-key-chips_"] [data-testid="stBaseButton-pillsActive"] {
+    border-color: var(--primaire); background: var(--primaire-doux); color: var(--primaire-texte);
+    box-shadow: 0 0 0 3px rgba(91, 91, 240, 0.18); font-weight: 700;
+}
+.st-key-continuer button { min-height: 52px; }
+@keyframes glissement { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+/* --- Compatibilité (domaines, métiers) --- */
+.pourcentage-domaine { font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 2.4rem; font-weight: 800;
+    color: var(--primaire-texte); line-height: 1; margin-top: 8px; }
+.pourcentage-legende { font-size: 0.8rem; color: var(--texte-doux); }
+.badge-pourcentage { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--primaire-doux); color: var(--primaire-texte); border-radius: 16px; padding: 10px 6px; }
+.badge-pourcentage span { font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.badge-pourcentage small { font-size: 0.72rem; font-weight: 600; }
+[class*="st-key-cartelien_metier_"] { margin-bottom: 4px; }
 
 /* --- Accueil : bandeau --- */
 .st-key-hero {

@@ -89,3 +89,51 @@
 - `data/types_formations.csv` + `engine/types_formations.py` : 95 types → formations (Fili + filière exacte + mots-clés, HYPOTHÈSE) ; 77 reliés, 18 sans équivalent Parcoursup (CAP, bac pro…). `formations_du_metier` (engine/metiers.py, Charles) s'en sert si `formations_parcoursup` est vide.
 - `engine/score_metiers.py` : score = profil swipe + intérêts + motivations (salaire, stabilité) + durée + alternance + département + pratique/théorie + métier cité. Écran « Métiers du domaine » : Top 10, 1 ligne « Pourquoi », « Voir plus ».
 - 200 tests OK, 7 ignorés ; appli lancée sans erreur.
+
+**28/11 (nuit) — branche `pablo-v-2` : fusion Charles + quiz de départ unique (15 questions)** — rien de poussé
+Décisions prises seul (Pablo dormait, consigne : ne rien demander).
+
+*1. Fusion*
+- Constat : `pablo-v-2` n'était pas une copie de Charles mais de `main` (qui contient déjà `pablo-app`) → `git merge pablo-app` = « Already up to date ». Fait à la place : `git merge feature/charles-donnees` (5 commits de Charles), commit de fusion **local** `8b1e5be`.
+- Seul conflit : `tests/test_app.py`. Résolu en prenant la version de Charles, puis **réécrit** dans ce travail : ses tests (questions 1 à 5 obligatoires, précision de formation, secteur « En emploi », « Ce que tu cherches » en 2 colonnes, objectif supprimé refusé) + les miens (barre latérale à 2 boutons, Mes opportunités, swipe), adaptés au nouveau quiz. Ses tests de l'ancienne barre latérale verrouillée (6 boutons 🔒) sont retirés : c'est ma logique qui est gardée.
+- Fusion automatique gardée telle quelle : `app/precisions.py`, `engine/precisions.py`, `data/precisions_formations.csv`, `app/style.py` (design de Charles), `engine/demarrage.py` (`reponse_valide`, `message_etape`, 4 objectifs). Clés de session inchangées.
+
+*2. Quiz de départ unique* (`app/quiz_depart.py`, logique `engine/demarrage.py` + `engine/questionnaires/general.py`)
+- L'écran séparé « QCM général » est supprimé (`app/qcm.py` retiré ; l'ancien écran `qcm` renvoie au quiz). Barre « 3 / 15 », ← Précédent · Passer · Continuer →. Le total vaut 14 quand la question 4 (spécialités) ne s'affiche pas.
+- **Q1 à Q5 obligatoires** (règle de Charles : pas de « Passer », « Continuer » grisé + message) ; **Q6 à Q15 facultatives** (« Passer » efface la réponse).
+- Design : une grande carte arrondie par question, emoji, choix unique en grandes cartes (style « Ce que tu cherches » de Charles, généralisé, ✓ et contour sur la carte choisie), listes en chips cliquables (`st.pills`), apparition en glissé (coupée si « réduire les animations »).
+- Les 15 questions (valeur enregistrée inchangée, libellé affiché court avec emoji) :
+  1. Pseudo + âge : texte (lettres et chiffres) + chips des âges → `profil.pseudo`, `profil.age`
+  2. Situation : 8 catégories en cartes (🏫 Collège, 📚 Lycée général, 🔬 Lycée techno, 🛠️ Lycée pro, 🎓 Études sup, 💼 Apprentissage, 👔 En emploi, 🔎 Sans activité) puis chips « Précise » + précision de Charles
+  3. Diplômes : chips du référentiel officiel (multi) + précisions de Charles
+  4. Spécialités (1re/Tle générale) : 13 chips, 3 ou 2 au maximum
+  5. Ce que tu cherches : 🧭 Première orientation · 🔄 Me réorienter · 📚 Reprendre des études · 🤷 Je ne sais pas encore
+  6. Matières aimées : 20 chips (📐 Maths, 📖 Français, 🌍 Histoire-géo, 📈 SES / Économie, 🧬 SVT, ⚗️ Physique-chimie, 🤔 Philo, 🗣️ Langues, 💻 Informatique / NSI, 🎨 Arts, 🎵 Musique, ⚽ EPS, ⚖️ Droit, 💼 Gestion, 🛠️ Sciences de l'ingénieur, 🏛️ Sciences politiques, 🧠 Psychologie, 🎬 Audiovisuel, 🩺 Santé, 🌱 Environnement)
+  7. Matières difficiles : mêmes chips → baissent le score des métiers liés (note « À vérifier »)
+  8. Tu apprends mieux : 🔧 En pratiquant · 📖 En comprenant la théorie · ⚖️ Un mélange des deux
+  9. Pour étudier : 🧑‍🏫 Être suivi·e de près · 🚀 Être autonome · 🤷 Ça dépend
+  10. Tu travailles mieux : 🙋 Seul·e · 👥 En groupe · 🔁 Les deux
+  11. Vie de travail (2 max) : ⚖️ Équilibre travail / vie perso · 🔥 Rythme soutenu · 🕘 Horaires fixes · ✈️ Voyager
+  12. Dans 1 an (1 choix) : 🎓 En études · 💼 En alternance · 💶 Au travail · 📝 En prépa ou en concours · 🤷 Je ne sais pas encore
+  13. Dans 10 ans (2 max) : 👑 Diriger (une équipe, une entreprise) · 🔬 Expert·e · 🤝 Utile aux autres, à la planète · 💰 Bien gagner ma vie · 🛡️ Un emploi stable
+  14. Payé vite ou études longues : ⚡ Études courtes · 💼 Alternance · 🎓 Études longues · 🤷 Je ne sais pas encore (→ `ambition_duree` / `famille_travailler`)
+  15. Coût des études : 🟢 Pas un problème · 🟠 À surveiller · 🔴 Un vrai frein · 🤷 Je ne sais pas (`famille_cout`) + sur le même écran « Es-tu (ou seras-tu) boursier·e ? » Oui · Non · Je ne sais pas (`famille_boursier`)
+- Choix : Q12 passe en choix unique et perd « césure » ; Q13 passe de 10 à 5 réponses (les règles « entreprise », « service public », « environnement » sont rattachées à Diriger / Utile aux autres, poids 0,5 ; « international » reste couvert par Q11 « Voyager »). Ajout d'une règle opportunités : coût « À surveiller » → bourses.
+- Données (HYPOTHÈSE, **Axel : à vérifier**) : `liens_questionnaire_metiers.csv` (+ règles des 8 nouvelles matières vers les centres d'intérêt Onisep, − règles des réponses retirées) et `bonus_profil.csv` (+ 13 lignes pour les nouvelles matières).
+
+*3. Bloc Lieu* (`app/bloc_lieu.py`, `engine/questionnaires/lieu.py`, `engine/distance.py`)
+- Facultatif, sur l'écran formations ; une fois commencé, tout est obligatoire. Tant qu'il est incomplet, **aucune** réponse de lieu n'est utilisée (message « Termine le bloc… »).
+- Code postal (5 chiffres ; Corse 2A/2B ; outre-mer 97x) → département (numéro tiré des codes UAI de `formations.csv`, RÉEL). Commune : liste des communes avec au moins une formation Parcoursup + « Ma commune n'est pas dans la liste ». Paris, Lyon et Marseille : l'arrondissement est présélectionné d'après le code postal. Jamais d'adresse.
+- Centre de la commune = moyenne GPS de ses formations (HYPOTHÈSE), sinon du département. Distance à vol d'oiseau (haversine). Trajet → rayon : 30 min ≈ 25 km, 1 h ≈ 50 km (HYPOTHÈSE), appliqué **seulement si tu restes chez tes parents**. « Autre région : Non » → seulement ta région. Si rien n'est assez proche, rien n'est masqué.
+
+*4 à 6. Domaines, métiers, formations*
+- Domaine : % = score ÷ (nombre de lettres RIASEC + 1), borné à 100 (HYPOTHÈSE, `engine/compatibilite.py`). Tous les domaines ≥ 70 %, du plus haut au plus bas ; sinon les 3 meilleurs + « Compatibilité moyenne : réponds à plus de cartes ». Avec beaucoup de 👍 partout, presque tous les domaines dépassent 70 % (c'est l'effet du seuil fixe).
+- Métiers : 10 au maximum (plus de « Voir plus »), liste verticale de blocs (nom, une phrase, badge %, « Voir la fiche → »). % métier = % du domaine × (0,75 + 0,25 × score / meilleur score du domaine), HYPOTHÈSE.
+- Fiche : « Présentation » (description du fichier métiers, recopiée) puis « Les détails » (salaire, recrutements, marché, évolution).
+- Formations : 10 au maximum, une par intitulé. Établissements : 10 au maximum, les plus proches d'abord (colonne Distance), seulement si le bloc Lieu est complet ; sinon « Indique ta localisation pour voir les écoles près de chez toi ». Formations équivalentes triées par distance.
+
+*7. Nettoyage* : références à l'ancien QCM retirées (`app/qcm.py`, bouton « Répondre aux questions sur toi », `qcm_index`, textes, `docs/DONNEES.md`).
+- Vérifié : `pytest -q` → **371 passés, 7 ignorés** ; `streamlit run app/main.py` démarre (health « ok »). Parcours complet des 15 questions testé avec AppTest.
+- Fichiers des autres touchés : `app/style.py` (CSS de Charles généralisé, ajouts), `docs/DONNEES.md` (3 libellés), `bonus_profil.csv` et `liens_questionnaire_metiers.csv` (Axel à prévenir). Pas touché à `engine/metiers.py` ni `app/precisions.py`.
+- ⚠️ Remarqué, pas corrigé : `data/raw/fr-esr-parcoursup.csv` (14 000 lignes) est suivi par git alors que `data/raw/` est ignoré. À retirer avec `git rm --cached data/raw/fr-esr-parcoursup.csv` si l'équipe est d'accord.
+- Rien n'est commité à part la fusion ; rien n'est poussé.

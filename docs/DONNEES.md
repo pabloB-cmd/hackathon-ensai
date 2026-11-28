@@ -39,7 +39,7 @@ Page métier : types de formation (`formationIds`) + formations Parcoursup reli�
 - **Maintenu par** : Axel.
 
 ## liens_questionnaire_metiers.csv
-- **Rôle** : une réponse au QCM général → un critère métier, avec un poids (`engine/metiers.py`). Poids négatif (`matieres_difficiles`) : le métier descend et une note « À vérifier » s'affiche.
+- **Rôle** : une réponse au quiz de départ (questions 6 à 15) → un critère métier, avec un poids (`engine/metiers.py`). Poids négatif (`matieres_difficiles`) : le métier descend et une note « À vérifier » s'affiche.
 - **Colonnes** : `cle_question`, `reponse`, `type_lien`, `cible`, `condition`, `poids`, `explication_affichee`, `statut`.
 - **Source** : équipe (méthode de Charles, docs/PROMPT_5_QCM.md ; lignes `matieres_difficiles`, `qualite_vie`, `ambition_court_terme`, `ambition_long_terme` ajoutées par Pablo le 28/11/2026).
 - **Étiquette** : HYPOTHÈSE.
@@ -94,7 +94,7 @@ Page métier : types de formation (`formationIds`) + formations Parcoursup reli�
 - **Maintenu par** : Information à compléter.
 
 ## bonus_profil.csv
-- **Rôle** : petit bonus aux domaines selon les matières aimées (QCM général). Les lignes loisirs / activités ne sont plus déclenchées.
+- **Rôle** : petit bonus aux domaines selon les matières aimées (quiz de départ). Les lignes loisirs / activités ne sont plus déclenchées.
 - **Colonnes** : `reponse`, `domaine`, `bonus`, `etiquette`.
 - **Source** : équipe.
 - **Étiquette** : HYPOTHÈSE.
@@ -125,7 +125,7 @@ Page métier : types de formation (`formationIds`) + formations Parcoursup reli�
 
 ## Manque / à refaire
 - **Source de `metiers.csv`** (Axel) : sans elle, tout le fichier reste HYPOTHÈSE.
-- **Questions posées** (QCM général, bloc Lieu) et leurs effets : `engine/effets_qcm.py`.
+- **Questions posées** (quiz de départ, bloc Lieu) et leurs effets : `engine/effets_qcm.py`.
 - `reponses_vers_centres.csv` et `regles_questionnaires.csv` : absents ; facultatifs, les étapes correspondantes sont sautées.
 - 2 935 formations sans domaine.
 - Cartes réécrites / réaffectées et mots-clés des 7 nouveaux domaines : à relire par Axel.

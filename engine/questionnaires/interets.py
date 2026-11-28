@@ -13,8 +13,25 @@ import pandas as pd
 from engine.profil import RACINE
 from engine.questionnaires.commun import en_minuscule, joindre, liste
 
+# 20 matières du lycée et du supérieur. Les 12 premiers libellés sont ceux des règles existantes
+# (ne pas les renommer) ; les 8 suivants ont été ajoutés avec leurs règles (HYPOTHÈSE de l'équipe).
 MATIERES = ["Maths", "Français", "Histoire-géo", "SES", "SVT", "Physique-chimie", "Philo",
-            "Langues", "Informatique / NSI", "Arts", "Musique", "EPS", "Autre"]
+            "Langues", "Informatique / NSI", "Arts", "Musique", "EPS",
+            "Droit", "Gestion", "Sciences de l'ingénieur", "Sciences politiques", "Psychologie",
+            "Audiovisuel", "Santé", "Environnement"]
+# Affichage seulement (la valeur enregistrée reste le libellé ci-dessus).
+EMOJIS_MATIERES = {
+    "Maths": "📐", "Français": "📖", "Histoire-géo": "🌍", "SES": "📈", "SVT": "🧬", "Physique-chimie": "⚗️",
+    "Philo": "🤔", "Langues": "🗣️", "Informatique / NSI": "💻", "Arts": "🎨", "Musique": "🎵", "EPS": "⚽",
+    "Droit": "⚖️", "Gestion": "💼", "Sciences de l'ingénieur": "🛠️", "Sciences politiques": "🏛️",
+    "Psychologie": "🧠", "Audiovisuel": "🎬", "Santé": "🩺", "Environnement": "🌱",
+}
+NOMS_MATIERES = {"SES": "SES / Économie"}
+
+
+def libelle_matiere(matiere: str) -> str:
+    """« 📈 SES / Économie » (affichage)."""
+    return f"{EMOJIS_MATIERES.get(matiere, '📚')} {NOMS_MATIERES.get(matiere, matiere)}"
 # Options des anciens questionnaires, encore présentes dans data/bonus_profil.csv.
 LOISIRS = ["Sport", "Musique", "Jeux vidéo", "Dessin", "Lecture", "Écriture",
            "Informatique / programmation", "Cuisine", "Photo / vidéo", "Bricolage", "Mode",
