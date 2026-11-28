@@ -41,7 +41,8 @@ DISTANCE_LOGEMENT = {"J'ai les moyens de louer un logement": SANS_LIMITE,
 def _formations() -> pd.DataFrame:
     df = pd.read_csv(CHEMIN_FORMATIONS, dtype=str, keep_default_na=False, encoding="utf-8",
                      usecols=["cod_aff_form", "cod_uai", "LIB_FOR_VOE_INS", "dep_lib", "region_etab_aff",
-                              "latitude", "longitude", "ville_etab", "Fili"])
+                              "latitude", "longitude", "ville_etab", "Fili", "fil_lib_voe_acc", "G_EA_LIB_VX",
+                              "lien_parcoursup", "Taux_acces_ens"])
     df["ville"] = df["ville_etab"].map(ville_sans_arrondissement)
     df["lat"] = pd.to_numeric(df["latitude"], errors="coerce")
     df["lon"] = pd.to_numeric(df["longitude"], errors="coerce")
@@ -112,9 +113,10 @@ def distance_km(a, b) -> float:
 def etablissements_proches(lignes: list[dict], reponses: dict, n: int = NB_ETABLISSEMENTS) -> tuple[list, int]:
     """(au plus n établissements, les plus proches d'abord, avec « distance_km » ; nombre écartés par les filtres).
 
-    Filtres : distance maximum selon le trajet, et même région si « autre région » = Non. Si aucun
-    établissement ne passe les filtres, on ne cache rien : les n plus proches sont gardés (0 écarté).
-    Sans coordonnées GPS : distance inconnue (None), en fin de liste.
+    Filtre de distance STRICT (Charles) : seulement les établissements à une distance ≤ au rayon choisi
+    (distance exacte, avant arrondi) ; aucun dans le rayon → liste vide. Sans coordonnées GPS : écarté dès
+    qu'un rayon est choisi. Même région si « autre région » = Non. Bibliothèque universitaire : appliquée
+    seulement s'il reste au moins un établissement.
     """
     dep = reponses.get("geo_departement") or ""
     depart = centres_villes().get((dep, reponses.get("geo_ville"))) or centres_departements().get(dep)
@@ -123,9 +125,9 @@ def etablissements_proches(lignes: list[dict], reponses: dict, n: int = NB_ETABL
     avec = []
     for l in lignes:
         point = coords.get(l.get("cod_aff_form"))
-        d = round(distance_km(depart, point)) if depart and point else None
-        avec.append({**l, "distance_km": d})
-    avec.sort(key=lambda l: (l["distance_km"] is None, l["distance_km"] or 0, l.get("etablissement", "")))
+        d = distance_km(depart, point) if depart and point else None
+        avec.append({**l, "distance_exacte": d, "distance_km": round(d) if d is not None else None})
+    avec.sort(key=lambda l: (l["distance_exacte"] is None, l["distance_exacte"] or 0, l.get("etablissement", "")))
     choix = reponses.get("geo_distance_max")
     limite = DISTANCES[choix] if choix in DISTANCES else DISTANCE_MAX.get(reponses.get("geo_temps_trajet_max"))
     veut_bu = BU.get(reponses.get("geo_bu"))
@@ -136,15 +138,44 @@ def etablissements_proches(lignes: list[dict], reponses: dict, n: int = NB_ETABL
         region = r.iloc[0] if len(r) else None
 
     def garde(l):
-        if limite is not None and (l["distance_km"] is None or l["distance_km"] > limite):
+        if limite is not None and (l["distance_exacte"] is None or l["distance_exacte"] > limite):
             return False
         if reponses.get("geo_autre_region") == NON and region and l.get("region") != region:
-            return False
-        if veut_bu and filis.get(l.get("cod_aff_form")) not in FILIERES_UNIVERSITAIRES:
             return False
         return True
 
     gardes = [l for l in avec if garde(l)]
-    if not gardes:
-        return avec[:n], 0
+    avec_bu = [l for l in gardes if filis.get(l.get("cod_aff_form")) in FILIERES_UNIVERSITAIRES]
+    if veut_bu and avec_bu:
+        gardes = avec_bu
     return gardes[:n], len(avec) - len(gardes)
+
+
+def rayon_km(reponses: dict):
+    """Rayon choisi en km (None = sans limite)."""
+    choix = reponses.get("geo_distance_max")
+    return DISTANCES[choix] if choix in DISTANCES else DISTANCE_MAX.get(reponses.get("geo_temps_trajet_max"))
+
+
+def equivalentes_proches(libelle: str, reponses: dict, n: int = NB_ETABLISSEMENTS) -> list[dict]:
+    """Formations équivalentes (même type Parcoursup et même filière, autre intitulé) DANS le rayon choisi.
+
+    Une ligne par intitulé (son établissement le plus proche), les plus proches d'abord. Équivalence : HYPOTHÈSE.
+    """
+    df = _formations()
+    meme = df[df["LIB_FOR_VOE_INS"] == libelle]
+    if meme.empty:
+        return []
+    filis, filieres = set(meme["Fili"]), set(meme["fil_lib_voe_acc"]) - {""}
+    candidats = df[df["Fili"].isin(filis) & df["fil_lib_voe_acc"].isin(filieres) & (df["LIB_FOR_VOE_INS"] != libelle)]
+    lignes = [{"cod_aff_form": c, "formation": f, "etablissement": e, "ville": v, "departement": d, "region": r,
+               "taux_acces": t, "lien_parcoursup": lien}
+              for c, f, e, v, d, r, t, lien in zip(candidats["cod_aff_form"], candidats["LIB_FOR_VOE_INS"],
+                                                   candidats["G_EA_LIB_VX"], candidats["ville_etab"],
+                                                   candidats["dep_lib"], candidats["region_etab_aff"],
+                                                   candidats["Taux_acces_ens"], candidats["lien_parcoursup"])]
+    proches, _ = etablissements_proches(lignes, {**reponses, "geo_bu": None}, n=len(lignes) or 1)
+    meilleures = {}
+    for l in proches:
+        meilleures.setdefault(l["formation"], l)
+    return list(meilleures.values())[:n]

@@ -264,3 +264,13 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - « Mes aides financières » : les questions sur les revenus des parents et la fratrie sont supprimées, car elles ne changeaient aucun résultat. Il reste 5 questions, et chacune sert au moins à une règle de `data/aides.csv` (test `test_pas_de_question_inutile`).
 - Fiche métier : un salaire avec de l'expérience vide n'affiche rien (aucun « à compléter »). C'était déjà le cas ; un test le vérifie maintenant.
 - pytest : 388 réussis, 7 ignorés.
+
+## 28/11 (avant 12h00) — 4 corrections
+### 1. Filtre de distance strict : fait
+- Bug corrigé : quand aucun établissement n'était dans le rayon, les 10 plus proches s'affichaient quand même. Le filtre est maintenant STRICT et compare la distance exacte (avant arrondi) : 1 établissement → 1 ligne ; 0 → pas de tableau.
+- Titre fidèle : « N établissements à moins de X km » (« : les 10 plus proches » s'il y en a plus de 10).
+- Rayon vide : « Aucun établissement à moins de X km. », puis les formations équivalentes (même type et même filière, autre intitulé) DANS le même rayon, signalées comme « Ce ne sont PAS la formation choisie ». Sans équivalente : « Rien à moins de X km. Essaie un rayon plus grand. »
+- Décision : si l'élève a répondu « Non » aux formations équivalentes, on n'en propose pas.
+- Décision : `_formations_equivalentes` de Pablo (basée sur le département) n'est plus appelée sur cette page, mais elle n'est pas supprimée.
+- La bibliothèque universitaire filtre seulement s'il reste au moins un établissement dans le rayon.
+- Tests ajoutés dans `tests/test_lieu_questionnaire.py` : à 5 km, aucune ligne au-delà ; 0 résultat → pas de tableau et le bon message.

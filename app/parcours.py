@@ -19,7 +19,10 @@ from engine.fiches_formations import RUBRIQUES, fiche_type
 from app.qcm import MESSAGE_LIEU
 from engine.compatibilite import pourcentages
 from engine.redaction import pourquoi_ca_plairait, presentation_courte, salaires
-from engine.localisation import DISTANCES, distance_preremplie, etablissements_proches, nb_etablissements_par_formation
+from engine.localisation import (
+    DISTANCES, NB_ETABLISSEMENTS, distance_preremplie, equivalentes_proches, etablissements_proches,
+    nb_etablissements_par_formation, rayon_km,
+)
 from app.style import carte as carte_style, emoji_domaine, etiquettes
 from engine.colonnes import A_COMPLETER
 from engine.metiers import (
@@ -298,15 +301,40 @@ def ecran_formation():
         st.session_state["w_geo_distance"] = st.session_state["geo_distance_max"]
     st.session_state["geo_distance_max"] = st.radio("Distance maximum depuis chez toi", list(DISTANCES),
                                                     key="w_geo_distance", horizontal=True)
-    total = len(lignes)
-    lignes, masques = etablissements_proches(lignes, st.session_state)
-    st.subheader(f"Les {len(lignes)} établissements les plus proches (sur {total})")
+    # Filtre STRICT (Charles) : seulement les établissements dans le rayon ; titre = nombre réel.
+    rayon = rayon_km(st.session_state)
+    dans_rayon, _ = etablissements_proches(lignes, st.session_state, n=max(len(lignes), 1))
+    lignes = dans_rayon[:NB_ETABLISSEMENTS]
+    zone = f"à moins de {rayon} km" if rayon is not None else "sans limite de distance"
     st.caption("Distance à vol d'oiseau depuis le centre de ta ville, sinon de ton département (moyenne des "
                "coordonnées GPS de leurs formations : HYPOTHÈSE de l'équipe) jusqu'à la formation (GPS : RÉEL, "
                "Parcoursup 2025). Bibliothèque universitaire : formations universitaires (HYPOTHÈSE).")
-    if masques:
-        st.caption(f"📍 {masques} établissement{'s' if masques > 1 else ''} plus loin ou hors de ta région "
-                   f"écarté{'s' if masques > 1 else ''} (tes réponses ci-dessus).")
+    if not lignes:
+        st.warning(f"Aucun établissement {zone}.")
+        equivalentes = (equivalentes_proches(libelle, st.session_state)
+                        if st.session_state.get("geo_equivalent_ailleurs") != "Non" else [])
+        if not equivalentes:
+            st.info(f"Rien {zone}. Essaie un rayon plus grand.")
+            return
+        st.subheader(f"Formations équivalentes {zone} ({len(equivalentes)})")
+        st.caption("Ce ne sont PAS la formation choisie : formations du même type et de la même filière "
+                   "(Parcoursup 2025, RÉEL ; équivalence : HYPOTHÈSE de l'équipe), dans le même rayon.")
+        st.dataframe([{
+            "Formation": ou_a_completer(e["formation"]),
+            "Établissement": ou_a_completer(e["etablissement"]),
+            "Ville": ou_a_completer(e["ville"]),
+            "Distance (km)": e["distance_km"],
+            "Fiche Parcoursup": e["lien_parcoursup"] or None,
+        } for e in equivalentes], hide_index=True, use_container_width=True, column_config={
+            "Fiche Parcoursup": st.column_config.LinkColumn("Fiche Parcoursup", display_text="Ouvrir"),
+        })
+        st.caption(SOURCE_FORMATIONS)
+        return
+    n = len(dans_rayon)
+    titre = f"{n} établissement{'s' if n > 1 else ''} {zone}"
+    if n > len(lignes):
+        titre += f" : les {len(lignes)} plus proches"
+    st.subheader(titre)
     tableau = [{
         "Établissement": ou_a_completer(l["etablissement"]),
         "Ville": ou_a_completer(l["ville"]),
@@ -320,7 +348,6 @@ def ecran_formation():
         "Fiche Parcoursup": st.column_config.LinkColumn("Fiche Parcoursup", display_text="Ouvrir"),
     })
     st.caption(SOURCE_FORMATIONS)
-    _formations_equivalentes(libelle, reponses)
 
 
 def _formations_equivalentes(libelle, reponses):
