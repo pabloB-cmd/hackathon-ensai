@@ -21,6 +21,7 @@ from engine.parcours import (
     SOURCE_METIERS, ce_que_tu_fais, chiffres_metier, duree_filiere, marche_metier, nom_filiere,
     nom_type_formation, ou_a_completer, phrase, taux_acces,
 )
+from engine.precisions import CLE_DETAIL, formations_suivies
 from engine.profil import OUI, calculer_scores, charger_cartes, charger_domaines
 from engine.questionnaires import reponses_depuis
 from engine.types_formations import ETIQUETTE_LIEN
@@ -140,8 +141,10 @@ def ecran_metiers():
     if not metiers:
         st.info(f"Aucun métier n'est encore relié à ce domaine : {A_COMPLETER}.")
         return
+    suivies = formations_suivies(st.session_state.get(CLE_DETAIL),
+                                 st.session_state.get("profil", {}).get("objectif"))
     metiers = classer(metiers, reponses, _scores_swipe(), dict(zip(domaines["id"], domaines["codes_riasec"])),
-                      _rangs_salaires())
+                      _rangs_salaires(), suivies=suivies)
     joue = any(m["pourquoi"] for m in metiers)
     st.caption(f"{len(metiers)} métiers. " + (MESSAGE_ORDRE_METIERS if joue else MESSAGE_SANS_QCM))
 

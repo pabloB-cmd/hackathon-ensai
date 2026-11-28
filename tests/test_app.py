@@ -372,3 +372,109 @@ def test_chaque_questionnaire_s_ouvre_sans_erreur():
         assert not at.exception
         assert at.title[0].value == titre
         cliquer(at, "Terminer plus tard")
+
+
+# --- Précision de la formation (2e liste) -------------------------------------------------------
+
+def presentation_a_l_etape(etape):
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.session_state["etape"] = etape
+    return at.run()
+
+
+def liste(at, label):
+    return next(s for s in at.selectbox if s.label == label)
+
+
+def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("BTS").run()
+    bts = liste(at, "Ta spécialité de BTS")
+    assert "Comptabilité et gestion" in bts.options and bts.options[-1] == "Autre"
+    bts.set_value("Comptabilité et gestion").run()
+    assert at.session_state["diplome_detail"]["en_cours"]["precision"] == "Comptabilité et gestion"
+    assert any(c.value.startswith("RÉEL · Parcoursup") for c in at.caption)
+    # la réponse est gardée après un aller-retour
+    cliquer(at, "Suivant")
+    cliquer(at, "← Précédent")
+    assert liste(at, "Ta spécialité de BTS").value == "Comptabilité et gestion"
+    # autre situation : la précision repart de zéro ; « Autre » ouvre un champ libre
+    at.selectbox[1].set_value("École d'ingénieurs").run()
+    inge = liste(at, "Ta spécialité d'école d'ingénieurs")
+    assert inge.value is None and "Informatique et numérique" in inge.options
+    assert len(at.text_input) == 0
+    inge.set_value("Autre").run()
+    at.text_input[0].set_value("Robotique").run()
+    assert at.session_state["diplome_detail"]["en_cours"] == {
+        "type": "École d'ingénieurs", "precision": "Autre", "autre": "Robotique"}
+    assert not at.exception
+
+
+def test_situation_deja_precise_sans_2e_liste():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("Lycée technologique").run()
+    at.selectbox[1].set_value("Terminale technologique — STMG").run()
+    assert len(at.selectbox) == 2 and len(at.text_input) == 0
+    assert at.session_state["diplome_detail"]["en_cours"] == {}
+
+
+def test_passer_efface_la_precision():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("CPGE (classe préparatoire aux grandes écoles)").run()
+    liste(at, "Ta filière de prépa").set_value("MPSI").run()
+    assert at.session_state["diplome_detail"]["en_cours"]["precision"] == "MPSI"
+    cliquer(at, "Passer")
+    assert at.session_state["diplome_detail"]["en_cours"] == {}
+    assert at.session_state["profil"].get("situation") is None
+
+
+def test_precisions_des_diplomes_obtenus_puis_lancement():
+    at = presentation_a_l_etape("diplomes")
+    ecole = "Diplôme d'école (ingénieurs, commerce…)"
+    at.multiselect[0].set_value(["Bac général", "BTS", ecole]).run()
+    bac = next(m for m in at.multiselect if m.label.startswith("Tes spécialités de terminale"))
+    bac.set_value(["Mathématiques", "Sciences économiques et sociales (SES)"]).run()
+    liste(at, "Ta spécialité de BTS").set_value("Comptabilité et gestion").run()
+    liste(at, "Ton école").set_value("École de commerce").run()
+    commerce = liste(at, "Ta spécialité (école de commerce)")
+    assert "Finance" in commerce.options and commerce.options[-1] == "Autre"
+    commerce.set_value("Finance").run()
+    # BTS décoché : sa précision disparaît
+    at.multiselect[0].set_value(["Bac général", ecole]).run()
+    assert all(s.label != "Ta spécialité de BTS" for s in at.selectbox)
+    cliquer(at, "Suivant")
+    cliquer(at, "Lancer le quiz")
+    assert not at.exception and at.session_state["ecran"] == "quiz"
+    assert at.session_state["diplome_detail"]["obtenus"] == {
+        "Bac général": {"precision": ["Mathématiques", "Sciences économiques et sociales (SES)"]},
+        ecole: {"precision": "Finance", "autre": "", "ecole": "École de commerce"},
+    }
+
+
+def test_recommencer_efface_les_precisions():
+    at = presentation_a_l_etape("situation")
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("BUT").run()
+    liste(at, "Ta spécialité de BUT").set_value("Informatique").run()
+    at.session_state["ecran"] = "resultat"
+    at.run()
+    cliquer(at, "↺ Recommencer")
+    assert "diplome_detail" not in at.session_state
+
+
+def test_metiers_dans_la_continuite_du_but_informatique():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    debloquer(at)
+    at.session_state["diplome_detail"] = {"en_cours": {"type": "BUT", "precision": "Informatique"}, "obtenus": {}}
+    at.session_state["ecran"] = "metiers"
+    at.session_state["domaine_choisi"] = "donnees_chiffres"
+    at.run()
+    assert not at.exception
+    assert any("Dans la continuité de ta formation actuelle (BUT Informatique)" in c.value for c in at.caption)
+    # « Me réorienter » : plus de bonus de continuité pour la formation en cours
+    at.session_state["profil"] = {"objectif": "Me réorienter"}
+    at.run()
+    assert not any("continuité" in c.value for c in at.caption)
