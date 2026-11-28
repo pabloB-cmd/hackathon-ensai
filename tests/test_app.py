@@ -157,15 +157,35 @@ def test_quiz_de_presentation_entierement_passe():
     at.session_state["ecran"] = "presentation"
     at.run()
     assert at.title[0].value == "🧭 Quiz de présentation"
+    at.text_input[0].set_value("Etoile42").run()  # le pseudo est obligatoire
+    cliquer(at, "Suivant")
     nb = 0
     while at.session_state["ecran"] == "presentation":
         cliquer(at, "Passer")
         assert not at.exception
         nb += 1
-    assert nb == 5  # pas de question « spécialités » sans situation
+    assert nb == 4  # pas de question « spécialités » sans situation
     assert at.session_state["ecran"] == "quiz"
     profil = at.session_state["profil"]
-    assert profil["pseudo"] is None and profil["situation"] is None and profil["diplomes"] == []
+    assert profil["pseudo"] == "Etoile42" and profil["situation"] is None and profil["diplomes"] == []
+
+
+def test_pseudo_obligatoire():
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["ecran"] = "presentation"
+    at.run()
+    assert at.text_input[0].label == "Pseudonyme"
+    for valeur in ["", "   "]:
+        at.text_input[0].set_value(valeur).run()
+        assert bouton(at, "Suivant").disabled
+        assert not any(b.label == "Passer" for b in at.button)
+        assert any("Choisis un pseudo pour continuer." in m.value for m in at.info)
+    at.text_input[0].set_value("Etoile42").run()
+    assert not bouton(at, "Suivant").disabled
+    cliquer(at, "Suivant")
+    assert not at.exception
+    assert at.session_state["etape"] == "age"
+    assert "Question 2 /" in at.get("progress")[0].proto.text
 
 
 def test_quiz_de_presentation_rempli_avec_specialites():

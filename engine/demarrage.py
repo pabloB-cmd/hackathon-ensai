@@ -122,6 +122,8 @@ TITRES_ETAPES = {
     DIPLOMES: "Tes diplômes",
     OBJECTIF: "Ce que tu cherches",
 }
+# Étapes sans bouton « Passer » : il faut y répondre pour continuer.
+ETAPES_OBLIGATOIRES = {PSEUDO}
 # Champs du profil remplis par chaque étape (pour « Passer »).
 CHAMPS_ETAPES = {
     PSEUDO: ["pseudo"],
