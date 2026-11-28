@@ -233,7 +233,6 @@ def ecran_formation():
         "Proximité": l["proximite"] or A_COMPLETER,
         "Taux d'accès (%)": ou_a_completer(l["taux_acces"]),
         "Apprentissage": ou_a_completer(l["apprentissage"]),
-        "Pourquoi on te propose ça": " · ".join(l["raisons"] + l["notes"]),
         "Fiche Parcoursup": l["lien_parcoursup"] or None,
     } for l in lignes]
     st.dataframe(tableau, hide_index=True, use_container_width=True, column_config={
