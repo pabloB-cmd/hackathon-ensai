@@ -26,13 +26,14 @@ from app.precisions import (  # noqa: E402
 )
 from app.qcm import ecran_qcm, effacer_reponses_questionnaires  # noqa: E402
 from app.style import appliquer_style, carte, echapper, emoji_domaine  # noqa: E402
+from app.swipe import carte_swipe, enregistrer_reponse  # noqa: E402
 from engine.colonnes import A_COMPLETER  # noqa: E402
 from engine.questionnaires import general, interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, ETAPES_OBLIGATOIRES, OBJECTIF, OBJECTIFS, PSEUDO, PSEUDO_MAX,
     SITUATION, SPECIALITES, SPECIALITES_ETAPE, TITRES_ETAPES, charger_diplomes, charger_situations,
     etape_precedente, etape_suivante, etapes, nb_specialites_max, nettoyer_profil, numero_etape,
-    situations_par_categorie, valider_pseudo,
+    message_etape, reponse_valide, situations_par_categorie, valider_pseudo,
 )
 from engine.profil import (  # noqa: E402
     BONUS_CARTES, BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, POIDS_PASSE_OUI, POIDS_PASSE_VUES, SEUIL_FIABLE,
@@ -147,18 +148,15 @@ def page_pseudo():
                    max_chars=PSEUDO_MAX, placeholder="ex. Etoile42")
     st.caption(f"Pas ton nom ni ton prénom : {PSEUDO_MAX} caractères au maximum, lettres et chiffres "
                "seulement. Il sert juste à personnaliser l'affichage.")
-    if not (pseudo or "").strip():
-        st.info("Choisis un pseudo pour continuer.")
-        return False
-    erreur = valider_pseudo(pseudo)
+    erreur = valider_pseudo(pseudo) if (pseudo or "").strip() else None
     if erreur:
         st.error(erreur)
-    return erreur is None
+    return reponse_valide(PSEUDO, st.session_state["profil"])
 
 
 def page_age():
-    champ(st.selectbox, "age", "Ton âge", options=AGES, placeholder="Choisis dans la liste…")
-    return True
+    champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge")
+    return reponse_valide(AGE, st.session_state["profil"])
 
 
 def page_situation():
@@ -166,7 +164,7 @@ def page_situation():
     par_categorie = situations_par_categorie(ref_situations())
     avant = profil.get("categorie")
     categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
-                      placeholder="Choisis d'abord une catégorie…")
+                      index=None, placeholder="Choisis d'abord une catégorie…")
     if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
         oublier("situation", "specialites")
     if categorie:
@@ -176,22 +174,22 @@ def page_situation():
         else:
             avant_situation = profil.get("situation")
             situation = champ(st.selectbox, "situation", "Précise", options=options,
-                              cle=f"w_profil_situation_{categorie}",
+                              cle=f"w_profil_situation_{categorie}", index=None,
                               placeholder="Choisis dans la liste…")
             if situation != avant_situation:
                 oublier("specialites")
     st.caption(SOURCE_REFERENTIELS)
-    afficher_precision_situation(profil.get("situation"))
-    return True
+    precision_ok = afficher_precision_situation(profil.get("situation"))
+    return reponse_valide(SITUATION, profil) and precision_ok
 
 
 def page_specialites():
     situation = st.session_state["profil"].get("situation")
     nb = nb_specialites_max(situation)
-    champ(st.multiselect, "specialites", f"Tes spécialités (facultatif, {nb} au maximum)", defaut=[],
+    champ(st.multiselect, "specialites", f"Tes spécialités ({nb} au maximum)", defaut=[],
           options=SPECIALITES, max_selections=nb, placeholder="Choisis dans la liste…")
     st.caption("Liste officielle des 13 spécialités de la voie générale.")
-    return True
+    return reponse_valide(SPECIALITES_ETAPE, st.session_state["profil"])
 
 
 def page_diplomes():
@@ -200,13 +198,28 @@ def page_diplomes():
     if AUCUN_DIPLOME in diplomes and len(diplomes) > 1:
         st.warning(f"« {AUCUN_DIPLOME} » ne va pas avec un autre diplôme : on gardera les autres.")
     st.caption("Plusieurs choix possibles. " + SOURCE_REFERENTIELS)
-    afficher_precisions_diplomes(diplomes)
-    return True
+    precisions_ok = afficher_precisions_diplomes(diplomes)
+    return reponse_valide(DIPLOMES, st.session_state["profil"]) and precisions_ok
 
 
 def page_objectif():
-    champ(st.radio, "objectif", "Ce que tu cherches", options=OBJECTIFS)
-    return True
+    """Choix unique en 2 colonnes (st.radio ne se répartit pas en colonnes) : un bouton par proposition.
+
+    Même clé (profil["objectif"]) et mêmes valeurs qu'avant ; la proposition choisie est en couleur.
+    """
+    profil = st.session_state["profil"]
+    st.markdown('<p class="question-objectif">Ce que tu cherches</p>', unsafe_allow_html=True)
+    moitie = (len(OBJECTIFS) + 1) // 2
+    with st.container(key="choix_objectif"):
+        for colonne, options in zip(st.columns(2, gap="large"), [OBJECTIFS[:moitie], OBJECTIFS[moitie:]]):
+            for option in options:
+                choisi = profil.get("objectif") == option
+                if colonne.button(option, key=f"objectif_{OBJECTIFS.index(option)}", use_container_width=True,
+                                  type="primary" if choisi else "secondary",
+                                  icon=":material/check_circle:" if choisi else None):
+                    profil["objectif"] = option
+                    st.rerun()
+    return reponse_valide(OBJECTIF, profil)
 
 
 PAGES = {
@@ -262,6 +275,8 @@ def ecran_presentation():
         if suivante is None:
             lancer_quiz()
         aller_etape(suivante)
+    if not peut_continuer:
+        st.info(message_etape(etape, profil))
     st.caption(MESSAGE_CONFIDENTIALITE)
 
 
@@ -289,18 +304,21 @@ def ecran_quiz():
     nb = total - len(restantes)
     st.progress(nb / total, text=f"{nb} / {total} cartes")
     st.markdown('<div class="sur-titre">Cette situation, ça te parle ?</div>', unsafe_allow_html=True)
+    # Carte à swiper (composant maison, app/swipe.py) : → oui, ← non, flèches du clavier.
+    choix = carte_swipe(id_carte, texte)
+    # Carte de secours (texte seul) : masquée par la CSS dès que le composant swipe est chargé.
     with carte("quiz"):
         st.markdown(f'<p class="texte-carte-quiz">{echapper(texte)}</p>', unsafe_allow_html=True)
-    col1, col2, col3 = st.columns(3)
-    choix = None
-    if col1.button("👍 Ça m'intéresse", use_container_width=True):
-        choix = OUI
-    if col2.button("👎 Pas pour moi", use_container_width=True):
-        choix = NON
-    if col3.button("⏭ Je ne sais pas", use_container_width=True):
-        choix = PASSE
-    if choix:
-        reponses[id_carte] = choix
+    # Boutons : toujours utilisables, même si le composant ne se charge pas.
+    with st.container(key="boutons_swipe"):
+        col_non, col_oui = st.columns(2)
+        if col_non.button("👎 Pas pour moi", key="swipe_non", use_container_width=True):
+            choix = NON
+        if col_oui.button("👍 Ça m'intéresse", key="swipe_oui", use_container_width=True):
+            choix = OUI
+        if st.button("⏭ Je ne sais pas", key="swipe_passe", type="tertiary"):
+            choix = PASSE
+    if choix and enregistrer_reponse(reponses, id_carte, choix):
         st.rerun()
     st.divider()
     if st.button("📊 Voir mes résultats", type="primary", use_container_width=True):

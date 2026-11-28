@@ -165,8 +165,16 @@ def jusqu_au_qcm():
     cliquer(at, "Commencer")
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
-    while at.session_state["ecran"] == "presentation":
-        cliquer(at, "Passer")
+    # étapes obligatoires (branche de Charles) : une réponse par étape, plus de « Passer »
+    at.selectbox[0].set_value("17 ans").run()
+    cliquer(at, "Suivant")
+    at.selectbox[0].set_value("Sans activité / en recherche").run()
+    at.selectbox[1].set_value("Sans activité").run()
+    cliquer(at, "Suivant")
+    at.multiselect[0].set_value(["Brevet (DNB)"]).run()
+    cliquer(at, "Suivant")
+    cliquer(at, "Je ne sais pas encore")
+    cliquer(at, "Continuer")
     assert at.session_state["ecran"] == "qcm" and not at.exception
     return at
 

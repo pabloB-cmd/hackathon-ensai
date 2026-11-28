@@ -63,7 +63,7 @@ def test_diplomes_coherents():
 def test_ages_et_objectifs():
     assert AGES[0] == "Moins de 15 ans" and AGES[-1] == "Plus de 25 ans"
     assert AGES[1:-1] == [f"{a} ans" for a in range(15, 26)]
-    assert len(OBJECTIFS) == 6 and "Je ne sais pas encore" in OBJECTIFS
+    assert OBJECTIFS == ["Première orientation", "Me réorienter", "Reprendre des études", "Je ne sais pas encore"]
     assert len(SPECIALITES) == len(set(SPECIALITES)) == 13
 
 

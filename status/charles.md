@@ -14,14 +14,78 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Refonte visuelle (sans toucher à engine/ ni data/) : thème clair/sombre (`.streamlit/config.toml`, #5B5BF0 + corail #FF7A59, contraste ≥ 4,5:1), polices Inter et Bricolage Grotesque **en local** (`app/static/fonts/`, OFL), CSS centralisée dans `app/style.py` (injectée par `st.html`), accueil avec bandeau + « Comment ça marche » + Bento Grid des 14 domaines, cartes métiers/formations avec étiquettes, Deploy/menu masqués, zones cliquables ≥ 44 px, animations coupées si prefers-reduced-motion. Vérifié : pytest 201 réussis, 7 ignorés ; captures de chaque page en 1280 px (clair et sombre) et 390 px.
 - Précision de la formation (2e liste) sous « Ta situation actuelle » et sous chaque diplôme coché : `engine/precisions.py` + `app/precisions.py`, clé `st.session_state["diplome_detail"]`. Listes RÉELLES Parcoursup 2025 (BTS 118, BUT 36, licence 86, L.AS 46, CPGE 20, D.E 11, autres formations 28, grands domaines 5) ; listes de l'équipe HYPOTHÈSE dans `data/precisions_formations.csv` (CAP, familles de métiers, bac pro, écoles d'ingénieurs et de commerce, apprentissage). « Autre » → champ libre (60 car.). Vérifié : pytest 318 réussis, 7 ignorés ; appli lancée (health ok), écrans testés par AppTest.
 - Critère « continuité » dans le score des métiers (avec accord) : +0,5 (HYPOTHÈSE) si une formation Parcoursup de la précision choisie (formation en cours ou diplôme obtenu) fait partie des formations reliées au métier ; pas pour la formation en cours si l'objectif est « Me réorienter ». `engine.precisions.formations_suivies` + paramètre facultatif `suivies` dans `criteres_metier`/`classer`. Vérifié : pytest 323 réussis, 7 ignorés ; appli lancée.
+- Âge obligatoire (étape 2) : `ETAPES_OBLIGATOIRES = {PSEUDO, AGE}` (pas de « Passer »), liste vide au départ (« Choisis ton âge »), « Suivant » grisé tant qu'aucun âge n'est choisi ; test `test_age_obligatoire` (échoue avec l'ancien code). « En emploi » : 2e liste « Dans quel secteur travailles-tu ? » (12 secteurs + Autre, `data/precisions_formations.csv`, HYPOTHÈSE à vérifier par Axel), stockée dans `diplome_detail`. Vérifié : pytest 326 réussis, 7 ignorés ; appli lancée, « Suivant » grisé sans âge vérifié dans le navigateur.
+- Quiz de présentation : toutes les étapes obligatoires (`ETAPES_OBLIGATOIRES = set(ETAPES)`, plus de « Passer »), règles dans `engine.demarrage.reponse_valide` + `engine.precisions.precision_complete` (précision et « Autre » obligatoires dès qu'ils s'affichent), listes vides au départ (index=None, objectif compris), message sous « Suivant » grisé. Secteur « En emploi » : le code marchait, mais les serveurs Streamlit lancés avant le changement ne rechargent pas `engine/` (hors du dossier `app/` surveillé) → toujours relancer l'appli après un changement dans `engine/` ou `data/`. Vérifié : pytest 332 réussis, 7 ignorés ; parcours complet dans l'appli relancée (chaque « Suivant » grisé sans réponse, secteur affiché pour « En emploi »).
+- « Ce que tu cherches » : `st.radio` (1 colonne, non répartissable) remplacé par 6 boutons dans `st.columns(2, gap="large")` (3 + 3), grandes zones (1,2 rem, padding 14×18 px, 14 px d'écart), choisi = bordure + fond violet + icône ✓ ; même clé `profil["objectif"]`, mêmes valeurs, « Suivant » grisé sans choix. Vérifié : pytest 333 réussis ; serveur relancé, 2 colonnes mesurées dans le navigateur.
+- « Ce que tu cherches » : « Me spécialiser » et « Trouver une formation en alternance » supprimés de `OBJECTIFS` (4 restent : Première orientation, Me réorienter, Reprendre des études, Je ne sais pas encore), 2 + 2 en grandes cartes (88 px, 18 px d'écart). Aucune logique ne dépendait de ces 2 valeurs (seul « Me réorienter » est utilisé, par la continuité) ; un ancien profil avec une valeur supprimée doit re-choisir. Vérifié : pytest 334 réussis ; appli relancée.
 ## Reste
 - Bonus « domaine de tes métiers » ramené de +1 à +0,5 (`liens_questionnaire_formations.csv`) : il remontait des formations éloignées (ex. bijoutier → ingénierie).
 - Tests sur `prepare_parcoursup.py` ; pages explorateur, formation, doubles diplômes.
 
 ## Attendu des autres
-- **Axel** : vérifier `data/precisions_formations.csv` (listes écrites par l'équipe : CAP, bac pro, familles de métiers, spécialités d'écoles d'ingénieurs et de commerce).
-- **Pablo** : `engine/score_metiers.py` : critère « continuité » ajouté (POIDS_CONTINUITE, paramètre facultatif `suivies`, clé `cods` dans `infos_formations`) ; `app/parcours.py` lui passe les formations suivies. 6 lignes ajoutées dans `app/main.py` (appels à `app/precisions.py` dans page_situation, page_diplomes, Passer, lancer_quiz, recommencer) ; aucune clé ni fonction renommée.
+- **Axel** : vérifier `data/precisions_formations.csv` (listes écrites par l'équipe : secteurs d'emploi, CAP, bac pro, familles de métiers, spécialités d'écoles d'ingénieurs et de commerce).
+- **Pablo** : `OBJECTIFS` (engine/demarrage.py) passe de 6 à 4 valeurs (« Me spécialiser » et « Trouver une formation en alternance » supprimés, aucune logique ne les utilisait) ; ton test `test_ages_et_objectifs` adapté. `page_objectif` (app/main.py) n'utilise plus `st.radio` mais des boutons en 2 colonnes ; toutes les étapes du quiz de présentation sont devenues obligatoires (`engine/demarrage.py` : `ETAPES_OBLIGATOIRES`, `reponse_valide`, `message_etape` ; `app/main.py` : pages et message sous « Suivant ») ; ton test `test_quiz_de_presentation_entierement_passe` remplacé par `..._sans_passer_parcours_minimal`. `engine/score_metiers.py` : critère « continuité » ajouté (POIDS_CONTINUITE, paramètre facultatif `suivies`, clé `cods` dans `infos_formations`) ; `app/parcours.py` lui passe les formations suivies. 6 lignes ajoutées dans `app/main.py` (appels à `app/precisions.py` dans page_situation, page_diplomes, Passer, lancer_quiz, recommencer) ; aucune clé ni fonction renommée.
 - **Pablo** : la refonte touche tes fichiers `app/style.py`, `accueil.py`, `main.py`, `parcours.py`, `questionnaire.py`, `opportunites.py` (présentation seulement, clés et fonctions inchangées) : à relire avant merge.
 - **Pablo** : valider le pseudo obligatoire (tes fichiers `app/main.py`, `engine/demarrage.py`).
 - **Pablo** : intégrer `liens_questionnaire_formations.csv` et `metiers_onisep.formations_parcoursup` dans `formations_proches.py` (message envoyé) ; brancher `engine/metiers.py` dans les pages ; afficher `message_*()` si non `None`, et `st.caption(source_metiers())`. Les clés `st.session_state` sont celles des questionnaires de main.
 - **Équipe** : les poids des liens questionnaire → métiers/formations sont des HYPOTHÈSES à valider (ex. public +3 si le coût est un frein).
+
+## Nuit du 28/11 — quiz de cartes en swipe (travail autonome)
+
+### Ce qui marche (vérifié)
+- `app/swipe.py` : composant maison `st.components.v2` (HTML/CSS/JS inline, aucune ressource externe). Carte qui suit le
+  geste (événements « pointer » : souris et doigt), penche (8° max), bandeau vert « J'aime 👍 » à droite, rouge
+  « Pas pour moi 👎 » à gauche ; au-delà de 30 % de la largeur, la carte sort de l'écran et envoie `{id, choix}` ;
+  en dessous, elle revient au centre. Flèches ← / → du clavier.
+- `ecran_quiz()` : 2 gros boutons 👎 / 👍 (côte à côte, aussi sur mobile) puis « ⏭ Je ne sais pas » discret.
+  Enregistrement inchangé : `st.session_state["reponses"][id] = "oui" / "non" / "passe"`, même `ordre_cartes`,
+  même progression « X / 100 cartes », même « Voir mes résultats ». Moteur de Pablo non modifié.
+- Secours : la carte texte Streamlit reste dans la page et n'est masquée que si le composant s'est signalé chargé
+  (`data-swipe-pret` sur `<body>`) ; les boutons marchent toujours.
+- pytest : 340 réussis, 7 ignorés (`tests/test_swipe.py` + 2 tests d'écran : 3 boutons, ordre, progression).
+- Navigateur (serveur relancé, Chrome sans affichage, gestes simulés par événements « pointer ») :
+  ordinateur 1280 px (souris) et mobile 390 px (tactile) — petit glissement → retour au centre ; 45 % à droite → oui,
+  carte suivante, « 1 / 100 » ; 45 % à gauche → non ; flèches → et ← ; bouton 👍 ; « Je ne sais pas ». Page de
+  résultats : la carte swipée à droite apparaît dans « Tu as aimé », pas celle swipée à gauche. Mode clair et sombre,
+  police Bricolage Grotesque. Secours : sans le signal du composant, la carte texte réapparaît et 👎 fait avancer.
+
+### Pas vérifié
+- Sur un vrai téléphone (doigt réel, défilement vertical de la page pendant un swipe) : seulement simulé.
+- Une vraie panne du composant (JS qui plante) : seul le mécanisme de secours a été testé (attribut retiré à la main).
+- Les lecteurs d'écran (la carte a un `aria-label`, mais rien n'a été testé avec un lecteur).
+
+### Décisions prises seul
+- `st.components.v2` (intégré à Streamlit 1.67) plutôt que l'ancien v1 : pas de fichier à servir, pas de build.
+- Une instance de composant par carte (`key=swipe_<id>`) : chaque carte repart propre ; l'écouteur clavier est retiré
+  à la fermeture.
+- Garde contre les doubles réponses : `enregistrer_reponse` refuse une carte déjà répondue ; un message du composant
+  qui parle d'une autre carte est ignoré.
+- Bouton 👎 à gauche et 👍 à droite (même sens que le swipe) ; libellés des boutons inchangés (les tests de Pablo
+  cliquent dessus).
+- Le swipe n'a que 2 sens ; « passe » seulement par son bouton.
+- **Pas de fusion de `main`** : `git merge-tree` annonce un conflit dans `tests/test_app.py` avec le code de Pablo ;
+  tu avais demandé de voir les conflits avant de les résoudre.
+- **Travail dans un worktree séparé** (`../hackathon-ensai-swipe`) : vers 04:07, le dossier principal a été basculé
+  sur `main` par quelqu'un ou un autre outil (commits « messs » et « mm » poussés sur `main`, dont
+  `data/raw/fr-esr-parcoursup.csv` normalement ignoré). Je n'ai rien changé à `main`.
+- Serveur http://localhost:8502 relancé depuis le worktree (ta branche à jour).
+
+### À tester demain matin
+1. Ouvre http://localhost:8502 sur ordinateur : swipe à la souris, flèches ←/→, boutons.
+2. Sur ton téléphone (même Wi-Fi : http://<IP du PC>:8502) : swipe au doigt, et vérifie que la page défile encore
+   verticalement.
+3. Regarde si tu veux fusionner `main` dans ta branche : conflit à résoudre dans `tests/test_app.py` (je peux le faire
+   avec toi).
+4. Le dossier principal `hackathon-ensai` est sur `main` (pas sur ta branche) : `git checkout feature/charles-donnees`
+   là-bas, ou supprime le worktree (`git worktree remove ../hackathon-ensai-swipe`) une fois le travail récupéré.
+5. Signaler à Pablo : `data/raw/fr-esr-parcoursup.csv` a été commité dans `main` (commit « messs »).
+
+## 28/11 matin — fusion de origin/main
+- Fait : dossier principal remis sur `feature/charles-donnees`, worktree `../hackathon-ensai-swipe` supprimé (tout était commité et poussé).
+- Fusion de `origin/main` (QCM général de Pablo, `app/qcm.py`, `engine/questionnaires/general.py` et `lieu.py`, retrait des `.pyc`).
+- Conflit `tests/test_app.py` : les tests des deux côtés sont gardés. Le parcours mène désormais présentation → `qcm` → swipe, et le bouton s'appelle « Continuer → ».
+  - Mes tests ont été adaptés à ce nouveau label et à l'écran `qcm`.
+  - Les tests de Pablo cliquaient « Passer », qui n'existe plus depuis que les étapes sont obligatoires. Ils remplissent maintenant chaque étape, sans assertion supprimée. Cela touche aussi le helper `jusqu_au_qcm` de `tests/test_parcours_general.py`.
+- pytest : 343 réussis, 7 ignorés.
+- Pas vérifié : l'enchaînement QCM → swipe dans un vrai navigateur (couvert seulement par AppTest).
+- Attendu de Pablo : relire l'adaptation de `jusqu_au_qcm` ; `data/raw/fr-esr-parcoursup.csv` est suivi dans main alors que data/raw/ est censé être ignoré.

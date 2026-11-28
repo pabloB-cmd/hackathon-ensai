@@ -1,7 +1,7 @@
 """Précision de la formation (en cours et diplômes obtenus) — propriétaire : Charles.
 
 Après « Ta situation actuelle » et « Tes diplômes », une 2e liste demande le type exact :
-mention de licence, spécialité de BTS/BUT, filière de prépa, spécialité d'école…
+mention de licence, spécialité de BTS/BUT, filière de prépa, spécialité d'école… (« En emploi » : secteur).
 - Listes RÉELLES quand Parcoursup les contient (data/formations.csv, Parcoursup 2025, MESR).
 - Sinon listes de l'équipe (data/precisions_formations.csv, HYPOTHÈSE, à vérifier par Axel).
 Toujours une option « Autre » qui ouvre un champ texte libre. Logique pure, sans Streamlit.
@@ -160,7 +160,7 @@ def precision_situation(situation: str | None) -> dict | None:
     if s.startswith("CPGE"):
         return _spec(LISTE, "Ta filière de prépa", filieres_cpge(), parcoursup=("CPGE", FIL), court="prépa")
     if s.startswith("PASS"):
-        return _spec(TEXTE, "Ta mineure disciplinaire (facultatif)", source="")
+        return _spec(TEXTE, "Ta mineure disciplinaire", source="")
     if s.startswith("L.AS"):
         return _spec(LISTE, "Ta mention de L.AS", mentions_las(), parcoursup=("Licence_Las", FIL), court="L.AS")
     if s == "École d'ingénieurs":
@@ -177,6 +177,8 @@ def precision_situation(situation: str | None) -> dict | None:
     if s == "Apprentissage — CAP ou bac pro":
         return _spec(LISTE, "Ta spécialité (CAP ou bac pro)",
                      _uniques(_equipe("cap") + _equipe("bac_pro")), ETIQUETTE_EQUIPE)
+    if s == "En emploi":
+        return _spec(LISTE, "Dans quel secteur travailles-tu ?", _equipe("secteur_emploi"), ETIQUETTE_EQUIPE)
     if s == "Apprentissage — études supérieures":
         return _spec(LISTE, "Le diplôme que tu prépares en apprentissage",
                      _equipe("diplome_apprentissage"), ETIQUETTE_EQUIPE)
@@ -215,6 +217,31 @@ def precision_diplome(diplome: str | None, specialites_bac: list | None = None) 
     if d.startswith("Diplôme d'école"):
         return _ecole("Ton école")
     return None
+
+
+def precision_complete(spec: dict | None, reponse: dict | None) -> bool:
+    """La précision affichée est-elle remplie ? (obligatoire dès qu'elle s'affiche)
+
+    Liste : une option choisie ; « Autre » : champ texte non vide ; choix multiple : au moins une ;
+    école : type d'école + spécialité ; texte seul : non vide.
+    """
+    if spec is None:
+        return True
+    r = reponse or {}
+    autre = str(r.get("autre") or "").strip()
+    if spec["type"] == TEXTE:
+        return bool(autre)
+    if spec["type"] == MULTI:
+        return any(c in spec["options"] for c in r.get("precision") or [])
+    ecole = None
+    if spec["type"] == ECOLE:
+        ecole = r.get("ecole")
+        if ecole not in spec["options"]:
+            return False
+    precision = r.get("precision")
+    if precision not in options_affichees(spec, ecole):
+        return False
+    return precision != AUTRE or bool(autre)
 
 
 def options_affichees(spec: dict, ecole: str | None = None) -> list:

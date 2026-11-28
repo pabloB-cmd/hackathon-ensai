@@ -105,3 +105,15 @@ diplome_apprentissage,Licence,HYPOTHÈSE,Liste de l'équipe (diplômes préparab
 diplome_apprentissage,Master,HYPOTHÈSE,Liste de l'équipe (diplômes préparables en apprentissage) — à vérifier par Axel
 diplome_apprentissage,Diplôme d'ingénieur,HYPOTHÈSE,Liste de l'équipe (diplômes préparables en apprentissage) — à vérifier par Axel
 diplome_apprentissage,Diplôme d'école de commerce,HYPOTHÈSE,Liste de l'équipe (diplômes préparables en apprentissage) — à vérifier par Axel
+secteur_emploi,Commerce / vente,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Industrie,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,BTP,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Santé / social,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Informatique / numérique,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Banque / finance / assurance,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Éducation / formation,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Hôtellerie / restauration,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Transport / logistique,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Fonction publique,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Agriculture / environnement,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel
+secteur_emploi,Arts / culture / communication,HYPOTHÈSE,Liste de l'équipe (secteurs d'activité) — à vérifier par Axel

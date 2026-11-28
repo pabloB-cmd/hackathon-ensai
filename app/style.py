@@ -185,6 +185,38 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
 [data-testid="stMarkdownContainer"] p.texte-carte-quiz { font-family: 'Bricolage Grotesque', Inter, sans-serif;
     font-size: 1.75rem !important; font-weight: 700; line-height: 1.25; margin: 0; color: var(--texte); letter-spacing: -0.015em; }
 
+/* --- Quiz de présentation : « Ce que tu cherches » en 2 colonnes de grandes propositions --- */
+.question-objectif { font-weight: 600; margin: 0 0 8px 0; }
+.st-key-choix_objectif [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { gap: 18px; }
+.st-key-choix_objectif .stButton > button {
+    min-height: 88px; padding: 20px 22px; justify-content: flex-start; text-align: left;
+    border-radius: 14px; border: 2px solid var(--bord); background: var(--surface); color: var(--texte);
+    box-shadow: none;
+}
+.st-key-choix_objectif .stButton > button p { font-size: 1.2rem !important; font-weight: 600; text-align: left; }
+.st-key-choix_objectif .stButton > button:hover { border-color: var(--primaire); }
+.st-key-choix_objectif .stButton > button[kind="primary"] {
+    border-color: var(--primaire); background: var(--primaire-doux); color: var(--primaire-texte);
+    box-shadow: 0 0 0 3px rgba(91, 91, 240, 0.18);
+}
+
+/* --- Quiz de cartes : swipe (app/swipe.py) --- */
+/* La carte texte de secours disparaît dès que le composant swipe a confirmé son chargement. */
+body[data-swipe-pret="oui"] .st-key-carte_quiz { display: none !important; }
+.st-key-boutons_swipe [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 16px; }
+.st-key-boutons_swipe [data-testid="stColumn"] { min-width: 0 !important; width: auto !important; flex: 1 1 0 !important; }
+.st-key-swipe_non button, .st-key-swipe_oui button {
+    min-height: 64px; border-radius: 16px; border-width: 2px; background: var(--surface);
+}
+.st-key-swipe_non button p, .st-key-swipe_oui button p { font-size: 1.2rem !important; font-weight: 700; }
+.st-key-swipe_non button { border-color: #E5484D; }
+.st-key-swipe_oui button { border-color: #2F9E5F; }
+.st-key-swipe_non button:hover { background: #FDECEA; color: #B42318; }
+.st-key-swipe_oui button:hover { background: #E3F7EC; color: #17693F; }
+.st-key-swipe_passe { width: 100% !important; display: flex !important; justify-content: center; }
+.st-key-swipe_passe .stButton { display: flex; justify-content: center; width: 100%; }
+.st-key-swipe_passe button p { font-size: 0.95rem !important; color: var(--texte-doux); }
+
 /* --- Accueil : bandeau --- */
 .st-key-hero {
     position: relative; overflow: hidden; background: var(--degrade-hero);
