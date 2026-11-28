@@ -1,15 +1,18 @@
-"""Écrans Métiers du domaine → Fiche métier → Formation — propriétaire : Pablo.
+"""Écrans Métiers du domaine → Fiche métier → Formation — propriétaire : Pablo (refonte visuelle : Charles).
 
 Classement : engine/metiers.py (fonctions de Charles + ajouts). Mise en forme : engine/parcours.py.
 Les réponses aux 5 questionnaires facultatifs ne font que réordonner (HYPOTHÈSE, pas un verdict).
 """
 
+import html
+
 import streamlit as st
 
 from app.navigation import aller_a
-from app.style import emoji_domaine
+from app.style import carte as carte_style, emoji_domaine, etiquettes
 from engine.colonnes import A_COMPLETER
 from engine.metiers import (
+    DUREE_NON_RENSEIGNEE,
     charger_donnees, fiche_metier, formations_du_metier, etablissements, message_metiers, metiers_du_domaine,
     source_metiers,
 )
@@ -77,12 +80,41 @@ def _bouton_voir_plus(cle, nb, total):
         st.rerun()
 
 
-def _grille(elements, afficher):
+def _grille(elements, afficher, cle):
+    """Cartes en grille ; cle(element) donne une clé unique (style « carte » au survol)."""
     for debut in range(0, len(elements), NB_COLONNES):
         colonnes = st.columns(NB_COLONNES)
         for col, element in zip(colonnes, elements[debut:debut + NB_COLONNES]):
-            with col.container(border=True):
-                afficher(element)
+            with col:
+                with carte_style(cle(element), survol=True):
+                    afficher(element)
+
+
+def _titre_carte(texte):
+    st.markdown(f'<p class="titre-carte">{html.escape(str(texte))}</p>', unsafe_allow_html=True)
+
+
+def _statut(statut):
+    """« Public » / « Privé » d'après la colonne statut de formations.csv ; sinon vide."""
+    s = str(statut or "").lower()
+    return "Public" if "pub" in s else "Privé" if "priv" in s else ""
+
+
+def _etiquettes_formation(f):
+    """Filière, durée, public/privé, apprentissage. Public/privé et apprentissage seulement quand
+    l'intitulé n'a qu'un établissement (sinon ils varient d'un établissement à l'autre)."""
+    duree, _ = duree_filiere(f["type"])
+    elements = [(nom_filiere(f["type"]), "violet")]
+    if duree != A_COMPLETER:
+        elements.append((duree, "corail"))
+    nb = f.get("nb_etablissements_metier", 1)
+    if nb == 1:
+        elements.append((_statut(f.get("statut")), "neutre"))
+        if str(f.get("apprentissage", "")).strip().lower() == "oui":
+            elements.append(("Apprentissage possible", "vert"))
+    else:
+        elements.append((f"{nb} établissements", "neutre"))
+    return etiquettes(elements)
 
 
 # --- Métiers du domaine ------------------------------------------------------------------------
@@ -117,9 +149,13 @@ def ecran_metiers():
     nb = st.session_state.setdefault(cle, PAR_PAGE_METIERS)
 
     def carte(m):
-        st.markdown(f"**{m['metier']}**")
+        _titre_carte(m["metier"])
+        elements = [(domaine["nom"], "violet")]
         if m.get("secondaire"):
-            st.caption("Touche aussi ce domaine")
+            elements = [("Touche aussi ce domaine", "neutre")]
+        if m.get("duree") and m["duree"] != DUREE_NON_RENSEIGNEE:
+            elements.append((m["duree"], "corail"))
+        st.markdown(etiquettes(elements), unsafe_allow_html=True)
         st.write(phrase(m["description"]))
         if m["pourquoi"]:
             st.caption(f"💡 Pourquoi : {m['pourquoi']}")
@@ -129,7 +165,7 @@ def ecran_metiers():
             st.session_state["metier_choisi"] = m["id_metier"]
             aller_a("fiche_metier")
 
-    _grille(metiers[:nb], carte)
+    _grille(metiers[:nb], carte, lambda m: f"metier_{m['id_metier']}")
     if nb < len(metiers) and st.button(f"Voir plus ({len(metiers) - nb} autres)", key=f"plus_{cle}"):
         st.session_state[cle] = nb + PAR_PAGE_METIERS
         st.rerun()
@@ -151,7 +187,7 @@ def ecran_fiche_metier():
     _pourquoi(metier["raisons"], metier["notes"])
 
     for col, chiffre in zip(st.columns(3), chiffres_metier(metier)):
-        with col.container(border=True):
+        with col, carte_style(f"chiffre_{chiffre['titre']}"):
             st.metric(chiffre["titre"], chiffre["valeur"])
             st.caption(chiffre["source"])
 
@@ -185,17 +221,16 @@ def ecran_fiche_metier():
     nb = _voir_plus(cle)
 
     def carte(f):
-        st.markdown(f"**{f['formation']}**")
-        details = [nom_filiere(f["type"])]
+        _titre_carte(f["formation"])
+        st.markdown(_etiquettes_formation(f), unsafe_allow_html=True)
         if f["proximite"]:
-            details.append(f"la plus proche : {f['proximite']}")
-        st.caption(" · ".join(details))
+            st.caption(f"📍 La plus proche : {f['proximite']}")
         _pourquoi(f["raisons"], f["notes"])
         if st.button("Voir la formation →", key=f"formation_{f['cod_aff_form']}", use_container_width=True):
             st.session_state["formation_choisie"] = f["formation"]
             aller_a("etablissements")
 
-    _grille(formations[:nb], carte)
+    _grille(formations[:nb], carte, lambda f: f"formation_{f['cod_aff_form']}")
     _bouton_voir_plus(cle, nb, len(formations))
     st.caption(SOURCE_FORMATIONS)
 
@@ -219,7 +254,7 @@ def ecran_formation():
         ("Durée", duree, etiquette_duree or "Durée : information non disponible"),
         ("Taux d'accès", taux_acces(lignes), "RÉEL · Parcoursup 2025, selon l'établissement"),
     ]):
-        with col.container(border=True):
+        with col, carte_style(f"chiffre_{titre}"):
             st.metric(titre, valeur)
             st.caption(source)
 
