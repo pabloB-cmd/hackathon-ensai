@@ -211,7 +211,7 @@ def du_swipe_a_la_fiche(at, avec_lieu):
     assert at.session_state["ecran"] == "resultat"
     cliquer(at, "Voir les métiers")
     assert at.session_state["ecran"] == "metiers"
-    assert 0 < len(boutons(at, "Voir la fiche")) <= 10
+    assert 0 < len([b for b in at.button if b.label == "+"]) <= 10  # cartes métier : « + » ouvre la fiche
     at.session_state["domaine_choisi"] = "commerce_gestion"  # domaine avec des formations Parcoursup
     at.session_state["metier_choisi"] = "expert_comptable"
     at.session_state["ecran"] = "fiche_metier"

@@ -284,6 +284,10 @@ h1.titre-hero { font-size: 3rem !important; font-weight: 700; line-height: 1.25 
 [data-testid="stMarkdownContainer"]:has(.titre-hero) h1.titre-hero { padding: 0 4px 0.1em 4px; margin: 0; }
 .slogan { font-size: 1.25rem; font-weight: 600; color: var(--bordeaux); margin: 4px 0 8px 0; }
 [data-testid="stSidebarHeader"] img, [data-testid="stLogo"] { height: 3rem !important; max-height: 3rem !important; }
+/* Liste des métiers : grandes cartes horizontales (Charles) */
+p.compat-metier { margin: 2px 0 4px 0; font-weight: 600; color: var(--sapin); font-size: 1rem; }
+p.phrase-metier { margin: 0; color: var(--texte-doux); font-size: 1rem; line-height: 1.45; }
+[class*="st-key-fiche_"] button { min-height: 48px; font-size: 1.4rem; font-weight: 700; }
 .phrase-hero { font-size: 1.2rem; color: var(--texte-doux); max-width: 52ch; margin: 20px 0 12px 0; line-height: 1.55; }
 /* « Commencer » : bouton bordeaux plein, double filet comme un tampon discret */
 .st-key-commencer button, .st-key-commencer_bas button {

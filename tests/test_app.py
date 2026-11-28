@@ -271,7 +271,7 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at.run()
     assert not at.exception
     assert any("Ordre alphabétique" in c.value for c in at.caption)
-    cliquer(at, "Voir la fiche")
+    cliquer(at, "+")
     assert at.session_state["ecran"] == "fiche_metier" and not at.exception
     # Fiche d'un métier de metiers.csv : types de formation reliés aux formations Parcoursup (HYPOTHÈSE)
     at.session_state["metier_choisi"] = "expert_comptable"
@@ -316,11 +316,12 @@ def test_metiers_du_domaine_top10_pourquoi_voir_plus():
     at.session_state["domaine_choisi"] = "sante"
     at.run()
     assert not at.exception
-    assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) == 10
-    assert sum(c.value.startswith("💡 Pourquoi :") for c in at.caption) == 10
-    assert not any(b.label.startswith("Voir plus") for b in at.button)  # 10 métiers au maximum
+    assert len([b for b in at.button if b.label == "+"]) == 10  # 10 grandes cartes, « + » pour la fiche
+    assert sum(c.value.startswith("💡 Pourquoi :") for c in at.caption) == 0  # plus de ligne « Pourquoi »
     t = " ".join(m.value for m in at.markdown)
-    assert t.count("Compatibilité ") == 10 and "Compatibilité 100 %" in t  # % sur chaque métier
+    assert t.count('class="compat-metier"') == 10 and "Compatibilité 100 %" in t  # % sur chaque métier
+    cliquer(at, "Voir les autres métiers (+")
+    assert len([b for b in at.button if b.label == "+"]) > 10
 
 
 def test_resultats_puis_opportunites_avec_l_alternance():
@@ -463,11 +464,14 @@ def test_metiers_dans_la_continuite_du_but_informatique():
     at.session_state["domaine_choisi"] = "donnees_chiffres"
     at.run()
     assert not at.exception
-    assert any("Dans la continuité de ta formation actuelle (BUT Informatique)" in c.value for c in at.caption)
-    # « Me réorienter » : plus de bonus de continuité pour la formation en cours
+    # La ligne « Pourquoi » n'est plus affichée (cartes métier courtes) : la continuité se voit dans l'ordre.
+    def ordre():
+        return [m.value for m in at.markdown if 'class="titre-carte"' in m.value]
+    avec = ordre()
+    # « Me réorienter » : plus de bonus de continuité pour la formation en cours → l'ordre change
     at.session_state["profil"] = {"objectif": "Me réorienter"}
     at.run()
-    assert not any("continuité" in c.value for c in at.caption)
+    assert not at.exception and ordre() != avec
 
 
 def test_en_emploi_secteur_puis_autre():

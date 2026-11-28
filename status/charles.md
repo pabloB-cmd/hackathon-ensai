@@ -197,3 +197,7 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Emojis retirés des titres, boutons et menus : Mes pistes, Mes opportunités, Trouver une école près de chez moi, Je ne sais pas, Voir mes résultats, Recommencer, Quiz de présentation, titre « Métiers : … », repères de l'accueil. Gardés : 👍 / 👎 du swipe.
 - Décision : l'emoji de chaque domaine reste dans sa carte de résultat (c'est un contenu, pas un titre ni un bouton).
 - Fichiers de Pablo touchés : `app/main.py`, `app/accueil.py`, `app/barre_laterale.py`, `app/opportunites.py`, `app/qcm.py`, `app/parcours.py` (libellés seulement). Les tests sont adaptés aux nouveaux libellés.
+### Partie 2 — Liste des métiers : fait
+- Une grande carte horizontale pleine largeur par métier : nom, « Compatibilité X % », une phrase (la 1re de la description Onisep, en entier), bouton « + » à droite vers la fiche. Le badge du domaine, la durée et la ligne « Pourquoi » sont retirés.
+- Les 10 meilleurs métiers, puis « Voir les autres métiers (+N) », qui affiche tout le reste (clé `nb_metiers_<domaine>` de Pablo).
+- Test adapté : la continuité (BUT suivi) se vérifie maintenant par l'ordre des métiers, puisque la ligne « Pourquoi » n'est plus affichée.

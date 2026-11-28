@@ -28,7 +28,7 @@ from engine.metiers import (
 from engine.score_metiers import classer, rangs_salaires
 from engine.parcours import (
     SOURCE_METIERS, ce_que_tu_fais, chiffres_metier, duree_filiere, marche_metier, nom_filiere,
-    nom_type_formation, ou_a_completer, phrase, taux_acces,
+    nom_type_formation, ou_a_completer, phrase, phrases, taux_acces,
 )
 from engine.precisions import CLE_DETAIL, formations_suivies
 from engine.profil import OUI, calculer_scores, charger_cartes, charger_domaines
@@ -147,30 +147,29 @@ def ecran_metiers():
     joue = any(m["pourquoi"] for m in metiers)
     # Compatibilité relative au meilleur métier du domaine (HYPOTHÈSE) ; 10 métiers au plus (Charles).
     pct = pourcentages({m["id_metier"]: m["score"] for m in metiers})
-    metiers = sorted(metiers, key=lambda m: -pct.get(m["id_metier"], 0))[:PAR_PAGE_METIERS]
-    st.caption(f"Les {len(metiers)} métiers les plus compatibles. " + (MESSAGE_ORDRE_METIERS if joue else MESSAGE_SANS_QCM)
+    metiers = sorted(metiers, key=lambda m: -pct.get(m["id_metier"], 0))
+    cle = f"nb_metiers_{id_domaine}"  # clé de Pablo (effacée par « Recommencer »)
+    nb = st.session_state.setdefault(cle, PAR_PAGE_METIERS)
+    st.caption((MESSAGE_ORDRE_METIERS if joue else MESSAGE_SANS_QCM)
                + " Compatibilité : 100 % = le métier le plus proche de tes réponses dans ce domaine (HYPOTHÈSE).")
 
-    def carte(m):
-        _titre_carte(m["metier"])
-        elements = [(domaine["nom"], "violet")]
-        if m.get("secondaire"):
-            elements = [("Touche aussi ce domaine", "neutre")]
-        if m.get("duree") and m["duree"] != DUREE_NON_RENSEIGNEE:
-            elements.append((m["duree"], "corail"))
-        elements.insert(0, (f"Compatibilité {pct[m['id_metier']]} %" if m["id_metier"] in pct
-                            else "Compatibilité : information non disponible", "vert"))
-        st.markdown(etiquettes(elements), unsafe_allow_html=True)
-        st.write(phrase(m["description"]))
-        if m["pourquoi"]:
-            st.caption(f"💡 Pourquoi : {m['pourquoi']}")
-        for note in m["notes"]:
-            st.caption(f"⚠️ {note}")
-        if st.button("Voir la fiche →", key=f"fiche_{m['id_metier']}", use_container_width=True):
-            st.session_state["metier_choisi"] = m["id_metier"]
-            aller_a("fiche_metier")
-
-    _grille(metiers, carte, lambda m: f"metier_{m['id_metier']}")
+    # Une grande carte horizontale par métier (Charles) : nom, compatibilité, une phrase, « + » à droite.
+    for m in metiers[:nb]:
+        compat = (f"Compatibilité {pct[m['id_metier']]} %" if m["id_metier"] in pct
+                  else "Compatibilité : information non disponible")
+        une_phrase = (phrases(m["description"], 1) or [A_COMPLETER])[0]
+        with carte_style(f"metier_{m['id_metier']}", survol=True):
+            texte, plus = st.columns([8, 1], vertical_alignment="center")
+            texte.markdown(f'<p class="titre-carte">{html.escape(str(m["metier"]))}</p>'
+                           f'<p class="compat-metier">{html.escape(compat)}</p>'
+                           f'<p class="phrase-metier">{html.escape(une_phrase)}</p>', unsafe_allow_html=True)
+            if plus.button("+", key=f"fiche_{m['id_metier']}", help="Voir la fiche du métier",
+                           use_container_width=True):
+                st.session_state["metier_choisi"] = m["id_metier"]
+                aller_a("fiche_metier")
+    if nb < len(metiers) and st.button(f"Voir les autres métiers (+{len(metiers) - nb})", key=f"plus_{cle}"):
+        st.session_state[cle] = len(metiers)
+        st.rerun()
     st.caption(source_metiers() + " · Métiers et domaines : fichier de l'équipe (HYPOTHÈSE).")
 
 
