@@ -209,14 +209,17 @@ def du_swipe_a_la_fiche(at, avec_lieu):
         cliquer(at, "👍")
     cliquer(at, "📊 Voir mes résultats")
     assert at.session_state["ecran"] == "resultat"
-    cliquer(at, "Voir les métiers de ce domaine")
+    cliquer(at, "Voir les métiers")
     assert at.session_state["ecran"] == "metiers"
     assert 0 < len(boutons(at, "Voir la fiche")) <= 10
     at.session_state["domaine_choisi"] = "commerce_gestion"  # domaine avec des formations Parcoursup
     at.session_state["metier_choisi"] = "expert_comptable"
     at.session_state["ecran"] = "fiche_metier"
-    if avec_lieu:
+    if avec_lieu:  # bloc « Trouver les écoles près de chez moi » entièrement rempli
         at.session_state["geo_departement"] = DEP
+        for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"),
+                            ("geo_temps_trajet_max", "Plus d'1 h"), ("geo_equivalent_ailleurs", "Non")]:
+            at.session_state[cle] = valeur
     at.run()
     assert not at.exception
     cartes = [m for m in at.markdown if 'class="titre-carte"' in m.value]
@@ -230,7 +233,7 @@ def test_parcours_complet_sans_qcm_et_sans_lieu():
     assert at.session_state["ecran"] == "quiz"
     at = du_swipe_a_la_fiche(at, avec_lieu=False)
     assert not boutons(at, "Voir les établissements")
-    assert any("Indique ta localisation pour voir les écoles près de chez toi" in i.value for i in at.info)
+    assert boutons(at, "Voir la formation")  # le message de localisation est sur la page formation
     # Écran établissements ouvert quand même : message, pas de tableau
     at.session_state["formation_choisie"] = FORMATION_TEST
     at.session_state["ecran"] = "etablissements"
@@ -267,8 +270,8 @@ def test_parcours_complet_avec_qcm_et_lieu():
     assert at.session_state.get("matieres_difficiles") == ["Philo"]  # avant : None (« Passer » effaçait)
     assert reponses_depuis(at.session_state)["ambition_duree"] == "2 ans"  # remuneration_rapide
     at = du_swipe_a_la_fiche(at, avec_lieu=True)
-    assert 0 < len(boutons(at, "Voir les établissements")) <= 10
-    boutons(at, "Voir les établissements")[0].click().run()
+    assert 0 < len(boutons(at, "Voir la formation")) <= 10
+    boutons(at, "Voir la formation")[0].click().run()
     assert at.session_state["ecran"] == "etablissements" and not at.exception
     assert len(at.dataframe) >= 1
 

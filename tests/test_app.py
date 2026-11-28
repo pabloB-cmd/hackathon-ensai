@@ -51,7 +51,9 @@ def test_zero_carte_voir_mes_resultats():
     cliquer(at, "📊 Voir mes résultats")
     assert not at.exception
     assert at.session_state["ecran"] == "resultat"
-    assert "Résultats peu fiables" in at.warning[0].value
+    # avant 10 cartes : écran bloqué (plus de résultats « peu fiables »)
+    assert any("Encore 10 cartes pour voir tes domaines" in i.value for i in at.info)
+    assert 'class="domaine-court"' not in " ".join(m.value for m in at.markdown)
     assert bouton(at, "← Continuer à swiper (0 / 100)")
 
 
@@ -62,7 +64,7 @@ def test_une_carte_puis_resultats_puis_retour_au_swipe():
     assert "Résultats peu fiables" in textes(at)
     cliquer(at, "📊 Voir mes résultats")
     assert not at.exception
-    assert any("Résultats peu fiables" in w.value for w in at.warning)
+    assert any("Encore 9 cartes pour voir tes domaines" in i.value for i in at.info)  # écran bloqué
     avant = " ".join(m.value for m in at.markdown)
     # retour au swipe : on reprend à la 2e carte, puis les résultats sont recalculés
     cliquer(at, "← Continuer à swiper")
@@ -85,14 +87,15 @@ def test_100_cartes_puis_resultats():
     assert at.session_state["ecran"] == "resultat"
     assert len(at.session_state["reponses"]) == 100
     t = " ".join(m.value for m in at.markdown)
-    assert "1er" in t and "2e" in t and "3e" in t
+    assert t.count('class="domaine-court"') >= 3 and "100 %" in t  # 3 domaines au moins, le 1er à 100 %
     assert not any("Résultats peu fiables" in w.value for w in at.warning)
     assert not any(b.label.startswith("← Continuer à swiper") for b in at.button)
 
 
 def test_barre_laterale_sans_questionnaires_ni_verrou():
     at = quiz_apres_presentation()
-    assert [b.label for b in at.sidebar.button] == ["🧭 Mes pistes", "✨ Mes opportunités"]
+    assert [b.label for b in at.sidebar.button] == ["🧭 Mes pistes", "✨ Mes opportunités",
+                                                    "📍 Trouver les écoles près de chez moi"]
     assert all(not b.disabled for b in at.sidebar.button)  # plus de verrouillage à 10 cartes
     assert not any("🔒" in c.value for c in at.sidebar.caption)
 
@@ -138,7 +141,7 @@ def test_accueil_sans_image_puis_commencer():
     assert "HYPOTHÈSE" in textes  # « 5 min » est une estimation de l'équipe
     cliquer(at, "Commencer")
     assert at.session_state["ecran"] == "presentation"
-    assert len(at.sidebar.button) == 2  # barre latérale visible dès la présentation
+    assert len(at.sidebar.button) == 3  # barre latérale visible dès la présentation
     assert bouton(at, "🧭 Mes pistes").disabled
     assert not at.exception
 
@@ -280,16 +283,21 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     assert "Types de formation" in textes and "Marché actuel" in textes
     assert "BTS - Services - Comptabilité et gestion" in textes
     assert any("HYPOTHÈSE (filière + mots-clés" in c.value for c in at.caption)
-    # Sans lieu : pas d'établissements, message de localisation
+    # Fiche métier : plus de bloc Lieu, bouton vers la page de chaque formation
     assert not any(b.label.startswith("Voir les établissements") for b in at.button)
-    assert any("Indique ta localisation pour voir les écoles près de chez toi" in m.value for m in at.info)
-    # Bloc Lieu rempli → bouton vers les établissements
-    at.selectbox(key="w_q_geo_departement").set_value("Ille-et-Vilaine").run()
-    assert not at.exception
-    assert bouton(at, "Voir les établissements")
-    # Écran Formation (liste des établissements Parcoursup) pour un intitulé réel
+    assert bouton(at, "Voir la formation")
+    # Écran Formation pour un intitulé réel : sans lieu, pas d'établissements, message de localisation
     at.session_state["formation_choisie"] = "BTS - Services - Comptabilité et gestion"
     at.session_state["ecran"] = "etablissements"
+    at.run()
+    assert not at.exception and len(at.dataframe) == 0
+    assert any("Indique ta localisation pour voir les écoles près de chez toi" in m.value for m in at.info)
+    # Bloc « Trouver les écoles près de chez moi » rempli → 10 établissements au plus, les plus proches
+    at.selectbox(key="w_q_geo_departement").set_value("Ille-et-Vilaine").run()
+    assert any("Réponds à toutes les questions" in m.value for m in at.info)  # commencé : tout obligatoire
+    for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"),
+                        ("geo_temps_trajet_max", "Plus d'1 h"), ("geo_equivalent_ailleurs", "Non")]:
+        at.session_state[cle] = valeur
     at.run()
     assert not at.exception
     assert at.metric[0].label == "Type" and len(at.dataframe) == 1
@@ -310,8 +318,9 @@ def test_metiers_du_domaine_top10_pourquoi_voir_plus():
     assert not at.exception
     assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) == 10
     assert sum(c.value.startswith("💡 Pourquoi :") for c in at.caption) == 10
-    cliquer(at, "Voir plus")
-    assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) > 10
+    assert not any(b.label.startswith("Voir plus") for b in at.button)  # 10 métiers au maximum
+    t = " ".join(m.value for m in at.markdown)
+    assert t.count("Compatibilité ") == 10 and "Compatibilité 100 %" in t  # % sur chaque métier
 
 
 def test_resultats_puis_opportunites_avec_l_alternance():
@@ -328,7 +337,10 @@ def test_resultats_puis_opportunites_avec_l_alternance():
     assert at.session_state["ecran"] == "resultat"
 
     textes = " ".join(m.value for m in at.markdown)
-    assert "1er" in textes and "2e" in textes and "3e" in textes
+    assert textes.count('class="domaine-court"') >= 3 and "100 %" in textes
+    assert "Pourquoi ce domaine te correspond" not in textes  # détail fermé par défaut
+    cliquer(at, "En savoir plus")
+    textes = " ".join(m.value for m in at.markdown)
     assert "Pourquoi ce domaine te correspond" in textes
     assert "HYPOTHÈSE" in textes
     assert bouton(at, "📝 Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
@@ -352,10 +364,11 @@ def test_resultats_puis_opportunites_avec_l_alternance():
 def test_matiere_aimee_ajoute_une_raison_aux_resultats():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "resultat"
-    at.session_state["reponses"] = {}
+    at.session_state["reponses"] = {str(i): "non" for i in range(1, 11)}  # 10 cartes : résultats visibles
     at.session_state["interets_matieres_aimees"] = ["SVT"]
     at.run()
     assert not at.exception
+    at.button(key="plus_sante").click().run()  # « En savoir plus » sur Santé
     textes = " ".join(m.value for m in at.markdown)
     assert "Santé" in textes and "tu aimes SVT" in textes
 

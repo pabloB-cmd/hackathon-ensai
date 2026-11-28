@@ -161,3 +161,32 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Palette sobre sur les autres pages et sur les fiches du swipe : toujours en attente de la validation de l'accueil.
 ### Attendu des autres
 - Pablo : relire `app/main.py` et `app/qcm.py` (liste ci-dessus). `navigation.py` nomme encore l'écran `qcm` « Questions sur toi » (fichier non modifié).
+
+## 28/11 après-midi — domaines en %, métiers, formations, écoles proches, police Source Sans 3
+### Fait
+- **Domaines** (`engine/compatibilite.py`, `app/main.py`)
+  - Avant 10 cartes (⏭ = demi-carte, règle actuelle), l'écran est bloqué : « Encore X cartes pour voir tes domaines », avec « ← Continuer à swiper » et « ↺ Recommencer ».
+  - Compatibilité relative (HYPOTHÈSE) : 100 × (score − min) / (max − min), donc 100 % pour le meilleur domaine.
+  - Affichage : toujours les 3 meilleurs, plus tous les autres à 75 % ou plus. Sur 300 profils simulés, la médiane est de 3 domaines à 75 % ou plus et 52 % des profils n'en affichent que 3.
+  - Carte courte : emoji, nom, 1re phrase, % avec « HYPOTHÈSE », « En savoir plus » (détail au clic), « Voir les métiers → ».
+- **Métiers** (`app/parcours.py`) : 10 au maximum (plus de « Voir plus »), triés par compatibilité, % sur chacun (relatif au meilleur métier du domaine, HYPOTHÈSE).
+- **Formations d'un métier** : les 10 qui ont le plus d'établissements différents en France (`cod_uai` dans formations.csv, RÉEL), sans doublon. Le tri par QCM du moteur de Pablo reste en place (tests de Pablo inchangés), mais l'écran affiche les plus courantes.
+- **Bloc « 📍 Trouver les écoles près de chez moi »** (`app/lieu.py`, `engine/localisation.py`)
+  - Sur la page formation, sous les infos. Plus sur la fiche métier : chaque formation y a un bouton « Voir la formation → ».
+  - Facultatif, mais toutes les questions deviennent obligatoires une fois le bloc commencé. Clés `geo_*` inchangées.
+  - **Département au lieu du code postal**, comme convenu : la base La Poste (data.gouv) n'a pas de coordonnées GPS.
+  - Départ = centre du département = moyenne GPS de ses formations (HYPOTHÈSE). Distance à vol d'oiseau en km.
+  - Trajet → distance maximum : 25 km / 60 km / pas de limite (HYPOTHÈSE validée). « Autre région : Non » → même région seulement. Si rien ne passe les filtres, les 10 plus proches restent affichés.
+  - 10 établissements au maximum, les plus proches d'abord, avec une colonne « Distance (km) ». Sans bloc rempli : « Indique ta localisation pour voir les écoles près de chez toi. ».
+  - Barre latérale : bouton « 📍 Trouver les écoles près de chez moi ». Il ouvre la formation choisie (bloc ouvert), sinon le nouvel écran `lieu`, qui ne contient que le bloc.
+- **Police** : une seule, Source Sans 3 (OFL, `app/static/fonts/source-sans-3.woff2` et `OFL-source-sans-3.txt`), en 400, 600 et 700. Caveat, Lora et Atkinson sont supprimées, y compris dans la carte du swipe. Titres de questions en 600 / 1,4rem, réponses en 400 / 1rem.
+- **Fichiers de Pablo** (modifications minimales, rien de renommé) :
+  - `app/main.py` : écran bloqué, cartes de domaine, écran `lieu` ;
+  - `app/parcours.py` : métiers, formations, page formation ;
+  - `app/barre_laterale.py` : 3e bouton.
+  - `engine/` de Pablo et `app/qcm.py` : non modifiés. `bloc_lieu` de `app/qcm.py` n'est plus appelé (gardé).
+- **Tests** : `tests/test_app.py` et `tests/test_parcours_general.py` adaptés (écran bloqué, % au lieu de « 1er / 2e / 3e », « Voir les métiers », « Voir la formation », bloc Lieu complet), plus un nouveau fichier `tests/test_compatibilite_lieu.py`. pytest : 376 réussis, 7 ignorés.
+### Non fait
+- Code postal → commune : la base officielle La Poste n'a pas de coordonnées GPS, donc on demande le département (décision de Charles).
+### Attendu des autres
+- Pablo : relire `app/main.py`, `app/parcours.py` et `app/barre_laterale.py`.

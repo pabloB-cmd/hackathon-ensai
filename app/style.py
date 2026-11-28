@@ -1,8 +1,7 @@
 """Mise en forme commune (CSS injecté) — propriétaire : Pablo (refonte visuelle : Charles).
 
 Thème « cahier d'école », tons classiques : fond ivoire (quadrillage presque invisible), encre bleu
-profond, accents bordeaux (boutons) et vert sapin (validation) ; mode sombre bleu nuit. Titres en Caveat, texte en
-Atkinson Hyperlegible. Tout est hors ligne : polices dans app/static/fonts (voir .streamlit/config.toml),
+profond, accents bordeaux (boutons) et vert sapin (validation) ; mode sombre bleu nuit. Une seule police : Source Sans 3. Tout est hors ligne : polices dans app/static/fonts (voir .streamlit/config.toml),
 dessins en SVG inline, aucune image ni feuille de style externe. Contraste texte/fond ≥ 4,5:1 (WCAG AA)
 dans les deux modes. Sélecteurs stables seulement (data-testid, st-key-*, classes de l'appli), jamais
 .st-emotion-cache-*. Animations coupées si prefers-reduced-motion.
@@ -75,8 +74,8 @@ CSS = """
     --selection-fond: #E9E2D0;  /* beige sable */
     --selection-bord: #1F2A44;
     --selection-texte: #1F2A44; /* 11:1 */
-    --police-titre: Caveat, 'Segoe Print', cursive;
-    --police-texte: 'Atkinson Hyperlegible', Verdana, sans-serif;
+    --police-titre: 'Source Sans 3', 'Segoe UI', sans-serif;
+    --police-texte: 'Source Sans 3', 'Segoe UI', sans-serif;
     /* Trait de plume sous les titres (SVG inline, aucune image externe) */
     --souligne: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6 C 40 3, 80 7, 120 4.5 S 175 6, 198 4' stroke='%237A2E3A' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E");
     --rayon: 4px;
@@ -134,22 +133,22 @@ body, [data-testid="stApp"] { font-family: var(--police-texte); color: var(--enc
 h1, h2, h3, .titre-page, .titre-hero, .titre-section {
     font-family: var(--police-titre) !important; letter-spacing: 0; color: var(--encre) !important;
 }
-h1 { font-size: 3rem !important; font-weight: 700 !important; line-height: 1.1 !important; }
-h2 { font-size: 2.3rem !important; font-weight: 700 !important; }
-h3 { font-size: 1.8rem !important; font-weight: 700 !important; }
+h1 { font-size: 2.1rem !important; font-weight: 700 !important; line-height: 1.2 !important; }
+h2 { font-size: 1.6rem !important; font-weight: 700 !important; }
+h3 { font-size: 1.3rem !important; font-weight: 600 !important; }
 /* Titres soulignés d'un trait de plume bordeaux, une ligne de trait par ligne de texte */
 .titre-hero, .titre-page, .titre-section {
     display: inline; background-image: var(--souligne); background-repeat: no-repeat;
     background-size: 100% 0.2em; background-position: 0 100%;
     -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 4px 0.1em 4px;
 }
-.titre-page { font-size: 3rem; font-weight: 700; line-height: 1.35; }
+.titre-page { font-size: 2.1rem; font-weight: 700; line-height: 1.3; }
 .sur-titre {
     display: inline-block; font-size: 0.9rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--bordeaux); margin-bottom: 8px;
 }
 .sous-titre { font-size: 1.1rem; color: var(--texte-doux); margin: 12px 0 16px 0; max-width: 60ch; }
-.titre-section { font-size: 2.3rem; font-weight: 700; line-height: 1.5; }
+.titre-section { font-size: 1.6rem; font-weight: 700; line-height: 1.5; }
 [data-testid="stMarkdownContainer"]:has(.titre-section) { margin-top: 36px; }
 [data-testid="stCaptionContainer"] { opacity: 1 !important; }
 [data-testid="stCaptionContainer"] p { font-size: 1rem; }
@@ -201,12 +200,19 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
     background: var(--accent-doux); color: var(--bordeaux); font-weight: 700; font-size: 0.75rem;
     letter-spacing: 0.04em; vertical-align: middle;
 }
-[data-testid="stMarkdownContainer"] p.titre-carte { font-family: var(--police-titre); font-size: 1.6rem; font-weight: 700;
-    line-height: 1.2; margin: 0; color: var(--encre); }
+[data-testid="stMarkdownContainer"] p.titre-carte { font-family: var(--police-titre); font-size: 1.15rem; font-weight: 700;
+    line-height: 1.3; margin: 0; color: var(--encre); }
 
 /* ============ Résultats — retouchés à l'étape 2 ============ */
-.grand-domaine { font-family: var(--police-titre); font-size: 2.4rem; font-weight: 700; line-height: 1.15; margin: 8px 0; color: var(--encre); }
-.emoji-domaine { font-size: 3rem; line-height: 1; margin-top: 8px; }
+.grand-domaine { font-family: var(--police-titre); font-size: 1.5rem; font-weight: 700; line-height: 1.15; margin: 8px 0; color: var(--encre); }
+.emoji-domaine { font-size: 2.2rem; line-height: 1; }
+/* Carte de domaine courte : emoji, nom, une phrase, % de compatibilité (détail au clic) */
+.domaine-court { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.domaine-court .texte-domaine { flex: 1 1 auto; min-width: 0; }
+.domaine-court .grand-domaine { margin: 0 0 4px 0; }
+.phrase-domaine { margin: 0; color: var(--texte-doux); font-size: 1rem; line-height: 1.45; }
+.pct-domaine { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.valeur-pct { font-size: 1.6rem; font-weight: 700; color: var(--bordeaux); line-height: 1; }
 .rang {
     display: inline-block; padding: 4px 12px; border-radius: 3px;
     background: var(--bouton-fond); color: var(--bouton-texte); font-weight: 700; font-size: 0.9rem;
@@ -218,10 +224,10 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
     font-size: 1.6rem !important; font-weight: 700; line-height: 1.3; margin: 0; color: var(--encre); }
 
 /* ============ Questionnaire (présentation + QCM) : titres de questions et cartes de choix ============
-   Titres : Lora, bleu encre. Cartes (conteneurs choix_cartes_*, app/choix_cartes.py) : hauteur automatique,
+   Titres : Source Sans 3 600, bleu encre. Cartes (conteneurs choix_cartes_*, app/choix_cartes.py) : hauteur automatique,
    texte jamais coupé ni remplacé par « … », 12 px entre les cartes, carte choisie en sable + bord encre. */
 [data-testid="stMarkdownContainer"] p.titre-question {
-    font-family: Lora, Georgia, serif; font-size: 1.5rem; font-weight: 600; line-height: 1.3;
+    font-family: var(--police-texte); font-size: 1.4rem; font-weight: 600; line-height: 1.3;
     color: var(--encre); margin: 0 0 14px 0;
 }
 [class*="st-key-choix_cartes_"] [data-testid="stHorizontalBlock"] { gap: 12px !important; }
@@ -237,7 +243,7 @@ input, textarea, [data-baseweb="select"] > div { min-height: 44px; }
 }
 [class*="st-key-choix_cartes_"] .stButton > button [data-testid="stMarkdownContainer"] { min-width: 0; flex: 1 1 auto; }
 [class*="st-key-choix_cartes_"] .stButton > button p {
-    font-family: var(--police-texte); font-size: 1rem !important; font-weight: 600; line-height: 1.35;
+    font-family: var(--police-texte); font-size: 1rem !important; font-weight: 400; line-height: 1.35;
     text-align: left; color: var(--encre); margin: 0;
 }
 [class*="st-key-choix_cartes_"] .stButton > button:hover:not(:disabled) { border-color: var(--encre); }
@@ -270,11 +276,11 @@ body[data-swipe-pret="oui"] .st-key-carte_quiz { display: none !important; }
     background-image: linear-gradient(to right, transparent 32px, var(--bordeaux) 32px 33.5px, transparent 33.5px);
 }
 .marque {   /* étiquette de cahier « Nom / Classe » */
-    display: inline-block; font-family: var(--police-titre); font-weight: 700; font-size: 1.9rem; line-height: 1.2;
+    display: inline-block; font-family: var(--police-titre); font-weight: 700; font-size: 1.25rem; line-height: 1.3;
     color: var(--encre); background: var(--fiche); padding: 4px 22px; border: 1.5px solid var(--encre); border-radius: 10px;
     box-shadow: inset 0 0 0 3px var(--fiche), inset 0 0 0 4px var(--trait-doux);
 }
-h1.titre-hero { font-size: 4.2rem !important; font-weight: 700; line-height: 1.3 !important; max-width: none; }
+h1.titre-hero { font-size: 3rem !important; font-weight: 700; line-height: 1.25 !important; max-width: none; }
 [data-testid="stMarkdownContainer"]:has(.titre-hero) h1.titre-hero { padding: 0 4px 0.1em 4px; margin: 0; }
 .phrase-hero { font-size: 1.2rem; color: var(--texte-doux); max-width: 52ch; margin: 20px 0 12px 0; line-height: 1.55; }
 /* « Commencer » : bouton bordeaux plein, double filet comme un tampon discret */
@@ -307,10 +313,10 @@ h1.titre-hero { font-size: 4.2rem !important; font-weight: 700; line-height: 1.3
 }
 .numero-etape {   /* numéro entouré à la plume */
     display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
-    font-family: var(--police-titre); font-size: 1.8rem; font-weight: 700; color: var(--bordeaux);
+    font-family: var(--police-titre); font-size: 1.3rem; font-weight: 700; color: var(--bordeaux);
     border: 1.5px solid var(--bordeaux); border-radius: 50%; margin-bottom: 10px;
 }
-.titre-etape { font-family: var(--police-titre); font-weight: 700; font-size: 1.85rem; line-height: 1.15;
+.titre-etape { font-family: var(--police-titre); font-weight: 600; font-size: 1.2rem; line-height: 1.3;
     margin-bottom: 6px; color: var(--encre); }
 .texte-etape { color: var(--encre); font-size: 1.05rem; line-height: 1.5; margin: 0; }
 
@@ -330,15 +336,15 @@ h1.titre-hero { font-size: 4.2rem !important; font-weight: 700; line-height: 1.3
     font-size: 1.6rem; line-height: 1; width: 46px; height: 46px; display: flex; align-items: center;
     justify-content: center; border-radius: 3px; border: 1px solid var(--trait-doux); background: var(--papier);
 }
-.nom-carte { font-family: var(--police-titre); font-size: 1.75rem; font-weight: 700; line-height: 1.1; color: var(--encre); }
+.nom-carte { font-family: var(--police-titre); font-size: 1.15rem; font-weight: 600; line-height: 1.3; color: var(--encre); }
 .desc-carte { font-size: 1.05rem; color: var(--texte-doux); line-height: 1.45;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ============ Barre latérale ============ */
-[data-testid="stSidebar"] h2 { font-size: 1.8rem !important; }
+[data-testid="stSidebar"] h2 { font-size: 1.2rem !important; }
 
 /* ============ Métriques ============ */
-[data-testid="stMetricValue"] { font-family: var(--police-titre); font-weight: 700; font-size: 2rem !important; line-height: 1.2; }
+[data-testid="stMetricValue"] { font-family: var(--police-titre); font-weight: 700; font-size: 1.4rem !important; line-height: 1.25; }
 div[data-testid="stMetricValue"] div[data-testid="stMarkdownContainer"] p,
 [data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
     white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
@@ -349,9 +355,9 @@ div[data-testid="stMetricValue"] div[data-testid="stMarkdownContainer"] p,
     .carte-accueil.large { grid-column: span 2; }
 }
 @media (max-width: 640px) {
-    h1, .titre-page { font-size: 2.4rem !important; }
-    h1.titre-hero { font-size: 2.9rem !important; }
-    .titre-section { font-size: 2rem; }
+    h1, .titre-page { font-size: 1.7rem !important; }
+    h1.titre-hero { font-size: 2.1rem !important; }
+    .titre-section { font-size: 1.4rem; }
     .st-key-hero { padding: 24px 8px 28px 34px !important;
         background-image: linear-gradient(to right, transparent 18px, var(--bordeaux) 18px 19.5px, transparent 19.5px); }
     .etapes { grid-template-columns: 1fr; }
@@ -359,7 +365,9 @@ div[data-testid="stMetricValue"] div[data-testid="stMarkdownContainer"] p,
     .carte-accueil.large { grid-column: span 1; }
     [data-testid="stMarkdownContainer"] p.texte-carte-quiz { font-size: 1.35rem !important; }
     .st-key-carte_quiz { padding: 24px !important; min-height: 160px; }
-    .grand-domaine { font-size: 2rem; }
+    .grand-domaine { font-size: 1.35rem; }
+    .domaine-court { flex-wrap: wrap; gap: 10px; }
+    .pct-domaine { flex-direction: row; align-items: center; }
     [data-testid="stMainBlockContainer"] { padding-left: 16px !important; padding-right: 16px !important; }
 }
 

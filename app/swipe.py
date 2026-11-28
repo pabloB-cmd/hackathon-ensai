@@ -59,7 +59,7 @@ CSS = """
     border: 1px solid color-mix(in srgb, var(--st-text-color) 12%, transparent);
     box-shadow: 0 1px 2px rgba(20, 20, 31, 0.06), 0 10px 30px rgba(20, 20, 31, 0.10);
     color: var(--st-text-color);
-    font-family: 'Bricolage Grotesque', Inter, system-ui, sans-serif;
+    font-family: 'Source Sans 3', 'Segoe UI', sans-serif;
     font-size: 1.75rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em;
     cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y;
     transition: transform 0.25s ease, opacity 0.25s ease;
@@ -69,13 +69,13 @@ CSS = """
 .carte:focus-visible { outline: 3px solid var(--st-primary-color); outline-offset: 4px; }
 .bandeau {
     position: absolute; top: 18px; padding: 6px 14px; border-radius: 999px; border: 3px solid;
-    font-family: Inter, system-ui, sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0.02em;
+    font-family: 'Source Sans 3', 'Segoe UI', sans-serif; font-size: 1rem; font-weight: 800; letter-spacing: 0.02em;
     opacity: 0; pointer-events: none; text-transform: uppercase;
 }
 .bandeau.oui { left: 18px; color: #17693F; border-color: #17693F; background: #E3F7EC; transform: rotate(-10deg); }
 .bandeau.non { right: 18px; color: #B42318; border-color: #B42318; background: #FDECEA; transform: rotate(10deg); }
 .aide {
-    margin: 10px 0 0 0; text-align: center; font-family: Inter, system-ui, sans-serif; font-size: 0.85rem;
+    margin: 10px 0 0 0; text-align: center; font-family: 'Source Sans 3', 'Segoe UI', sans-serif; font-size: 0.85rem;
     color: color-mix(in srgb, var(--st-text-color) 70%, transparent);
 }
 @media (max-width: 640px) {

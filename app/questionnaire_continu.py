@@ -1,7 +1,7 @@
 """Un seul questionnaire continu : présentation (app/main.py) puis QCM (app/qcm.py) — propriétaire : Charles.
 
 Les deux parties affichent le même titre, la même barre « Question X / N » (numérotation continue),
-le même titre de question (Lora, CSS .titre-question) et le même pied : « ← Précédent » / « Suivant → »
+le même titre de question (Source Sans 3 en 600, CSS .titre-question) et le même pied : « ← Précédent » / « Suivant → »
 grisé tant qu'il n'y a pas de réponse, avec le message dessous. Pas de « Passer ».
 """
 

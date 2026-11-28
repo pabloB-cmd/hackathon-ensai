@@ -10,39 +10,18 @@ gatherUsageStats = false
 
 # Thème « cahier d'école », tons classiques et sobres (détails CSS dans app/style.py).
 [theme]
-font = "'Atkinson Hyperlegible', Verdana, sans-serif"
-headingFont = "Caveat, 'Segoe Print', cursive"
+font = "'Source Sans 3', 'Segoe UI', sans-serif"
+headingFont = "'Source Sans 3', 'Segoe UI', sans-serif"
 baseFontSize = 17
 baseRadius = "4px"
 buttonRadius = "4px"
 showWidgetBorder = true
 
-# Polices libres (SIL Open Font License 1.1), copiées dans app/static/fonts/ avec leur licence.
+# Une seule police (SIL Open Font License 1.1), copiée dans app/static/fonts/ avec sa licence.
 [[theme.fontFaces]]
-family = "Caveat"
-url = "app/static/fonts/caveat.woff2"
-weight = "400 700"
-
-[[theme.fontFaces]]
-family = "Lora"
-url = "app/static/fonts/lora.woff2"
-weight = "400 700"
-
-[[theme.fontFaces]]
-family = "Atkinson Hyperlegible"
-url = "app/static/fonts/atkinson-hyperlegible-400.woff2"
-weight = 400
-
-[[theme.fontFaces]]
-family = "Atkinson Hyperlegible"
-url = "app/static/fonts/atkinson-hyperlegible-400-italic.woff2"
-weight = 400
-style = "italic"
-
-[[theme.fontFaces]]
-family = "Atkinson Hyperlegible"
-url = "app/static/fonts/atkinson-hyperlegible-700.woff2"
-weight = 700
+family = "Source Sans 3"
+url = "app/static/fonts/source-sans-3.woff2"
+weight = "200 900"
 
 # Mode clair : ivoire, encre bleu profond, bordeaux (contrastes WCAG : encre/ivoire 13:1 ; bordeaux/ivoire 8,5:1)
 [theme.light]
