@@ -1,0 +1,96 @@
+type_id,Fili,filiere_exacte,mots_cles,avec_etablissement,etiquette
+but_gea,BUT,Gestion des entreprises et des administrations,,non,HYPOTHÈSE
+but_tc,BUT,Techniques de commercialisation,,non,HYPOTHÈSE
+but_geii,BUT,Génie électrique et informatique industrielle,,non,HYPOTHÈSE
+but_gb,BUT,,génie biologique,non,HYPOTHÈSE
+but_qlio,BUT,"Qualité, logistique industrielle et organisation",,non,HYPOTHÈSE
+but_infocom,BUT,,information communication,non,HYPOTHÈSE
+but_hse,BUT,Hygiène Sécurité Environnement,,non,HYPOTHÈSE
+but_carrieres_sociales,BUT,,carrières sociales,non,HYPOTHÈSE
+but_gmp,BUT,Génie mécanique et productique,,non,HYPOTHÈSE
+but_cj,BUT,Carrières juridiques,,non,HYPOTHÈSE
+but_informatique,BUT,Informatique,,non,HYPOTHÈSE
+but_mesures_physiques,BUT,Mesures physiques,,non,HYPOTHÈSE
+but_sd,BUT,Science des données,,non,HYPOTHÈSE
+but_gccd,BUT,,génie civil,non,HYPOTHÈSE
+but_mmi,BUT,Métiers du multimédia et de l'internet,,non,HYPOTHÈSE
+but_gim,BUT,Génie industriel et maintenance,,non,HYPOTHÈSE
+but_chimie,BUT,Chimie;Génie chimique génie des procédés,,non,HYPOTHÈSE
+cpge_pcsi_psi,CPGE,PCSI,,non,HYPOTHÈSE
+cpge_mpsi_mp,CPGE,MPSI,,non,HYPOTHÈSE
+cpge_mp2i_mpi,CPGE,MP2I,,non,HYPOTHÈSE
+cpge_ptsi_pt,CPGE,PTSI,,non,HYPOTHÈSE
+cpge_tsi,CPGE,TSI,,non,HYPOTHÈSE
+cpge_tpc,CPGE,TPC,,non,HYPOTHÈSE
+cpge_tb,CPGE,TB,,non,HYPOTHÈSE
+cpge_bcpst,CPGE,BCPST,,non,HYPOTHÈSE
+cpge_ecg,CPGE,,ECG,non,HYPOTHÈSE
+cpge_d1_droit_eco,CPGE,ENS Rennes D1,,non,HYPOTHÈSE
+cpge_d2_eco_gestion,CPGE,ENS Cachan D2,,non,HYPOTHÈSE
+cpge_bl_lettres_sciences_sociales,CPGE,B/L - Lettres et sciences sociales,,non,HYPOTHÈSE
+licence_droit,Licence,Droit,,non,HYPOTHÈSE
+licence_eco_gestion,Licence,Economie et gestion;Economie;Gestion,,non,HYPOTHÈSE
+licence_langues_lea_llcer,Licence,"Langues étrangères appliquées;Langues, littératures et civilisations étrangères et régionales",,non,HYPOTHÈSE
+licence_math_info,Licence,Informatique,,non,HYPOTHÈSE
+licence_mathematiques,Licence,Mathématiques,,non,HYPOTHÈSE
+licence_psychologie,Licence,Psychologie,,non,HYPOTHÈSE
+licence_histoire_geographie,Licence,Histoire;Géographie et aménagement,,non,HYPOTHÈSE
+licence_sciences_education,Licence,Sciences de l'éducation et de la formation,,non,HYPOTHÈSE
+licence_miashs,Licence,Mathématiques et informatique appliquées aux sciences humaines et sociales,,non,HYPOTHÈSE
+licence_sociologie,Licence,Sociologie,,non,HYPOTHÈSE
+licence_aes,Licence,Administration économique et sociale,,non,HYPOTHÈSE
+licence_staps_education_motricite,Licence,Sciences et Techniques des Activités Physiques et Sportives,éducation et motricité,non,HYPOTHÈSE
+staps_kine_apa,Licence,Sciences et Techniques des Activités Physiques et Sportives,activité physique adaptée;kiné;kinésithérapie,non,HYPOTHÈSE
+pass_las,PASS;Licence_Las,,,non,HYPOTHÈSE
+ifsi_infirmier,IFSI,,,non,HYPOTHÈSE
+de_educateur_specialise,EFTS,D.E Educateur Spécialisé,,non,HYPOTHÈSE
+de_assistant_service_social,EFTS,D.E Assistant de Service Social,,non,HYPOTHÈSE
+de_educateur_jeunes_enfants,EFTS,D.E Educateur de Jeunes Enfants,,non,HYPOTHÈSE
+ecole_commerce_postbac,Ecole de Commerce,,,non,HYPOTHÈSE
+ecole_inge_postbac_gen,Ecole d'Ingénieur,,,non,HYPOTHÈSE
+ecole_inge_postbac_num,Ecole d'Ingénieur,,informatique;numérique;cybersécurité;électronique;réseaux;télécommunications;data;digital,oui,HYPOTHÈSE
+ecole_inge_specialisee_agro_foret_aero_naval,Ecole d'Ingénieur,,agronomie;agro;agroalimentaire;agriculture;forêt;aéronautique;aérospatiale;aéronautiques;naval;navale;maritime,oui,HYPOTHÈSE
+bts_mco,BTS,,management commercial opérationnel,non,HYPOTHÈSE
+bts_tourisme,BTS,,tourisme,non,HYPOTHÈSE
+bts_ndrc,BTS,,négociation et digitalisation de la relation client,non,HYPOTHÈSE
+bts_geometre_topographe,BTS,,géomètre topographe;géomètre;topographie,non,HYPOTHÈSE
+bts_cybersecurite_ciiel,BTS,,cybersécurité;CIEL,non,HYPOTHÈSE
+bts_sio,BTS,,services informatiques aux organisations,non,HYPOTHÈSE
+bts_comptabilite_gestion,BTS,,comptabilité et gestion,non,HYPOTHÈSE
+bts_banque_assurance,BTS,,banque;assurance,non,HYPOTHÈSE
+bts_design_graphique,BTS,,design graphique,non,HYPOTHÈSE : aucun BTS de ce nom dans Parcoursup 2025
+bts_dietetique,BTS,,diététique,non,HYPOTHÈSE
+bts_notariat,BTS,,notariat;notarial,non,HYPOTHÈSE
+bts_opticien_lunetier,BTS,,opticien lunetier;opticien,non,HYPOTHÈSE
+dcg_expertise_comptable,Autre formation,Diplôme de Comptabilité et de Gestion,,non,HYPOTHÈSE
+dn_made,Autre formation,,DN MADE,non,HYPOTHÈSE
+dnsep_beaux_arts,Autre formation,,Diplôme National d'Art;écoles supérieure d'art;écoles supérieures d'art,non,HYPOTHÈSE
+sciences_po_iep,Autre formation,,Sciences Po;Instituts d'études politiques,non,HYPOTHÈSE
+cpes_sciences_donnees,Autre formation,,science des données;sciences des données;data science,non,HYPOTHÈSE
+ecole_audiovisuel_animation,Autre formation,,audiovisuel;cinéma;cinéma d'animation;film d'animation,non,HYPOTHÈSE
+ecole_architecture_ensa,Autre formation,Architecture,,non,HYPOTHÈSE
+ecole_paysage_ecole_nationale_superieure,Autre formation,,paysage;paysagiste,non,HYPOTHÈSE
+ecole_hotellerie_restauration,Autre formation,,hôtellerie restauration;écoles supérieures de cuisine;cuisine,non,HYPOTHÈSE
+ecole_journalisme_communication_celsa,,,journalisme,non,HYPOTHÈSE
+de_manipulateur_radio,Autre formation,,manipulateur;manipulatrice;imagerie médicale et radiologie thérapeutique,non,HYPOTHÈSE
+de_orthophoniste,Autre formation,,orthophoniste;orthophonie,non,HYPOTHÈSE
+de_ergotherapeute,Autre formation,,ergothérapeute;ergothérapie,non,HYPOTHÈSE
+de_psychomotricien,Autre formation,,psychomotricien;psychomotricité,non,HYPOTHÈSE
+audioprothesiste,Autre formation,,audioprothésiste,non,HYPOTHÈSE
+de_podologue_pedicure,Autre formation,,pédicure;podologue;podologie,non,HYPOTHÈSE
+ecole_actuariat_statistique,,,,non,HYPOTHÈSE : pas de formation repérée dans Parcoursup 2025
+cap_bac_pro_cuisine_hcr,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bac_pro_transport_routier_logistique,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bac_pro_espaces_verts_horticulture_foret,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bac_pro_menuiserie_charpente_couverture,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bac_pro_maconnerie_gros_oeuvre,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bac_pro_electricite_batiment,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bac_pro_usinage_chaudronnerie_soudure,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_boulanger_patissier,,,,non,HYPOTHÈSE : CAP hors Parcoursup
+cap_bac_pro_plomberie_chauffage,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_fleuriste_sellerie_maroquinerie_bijouterie,,,,non,HYPOTHÈSE : CAP hors Parcoursup
+cap_bac_pro_maintenance_vehicules_mecanique,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_boucher_charcutier_traiteur,,,,non,HYPOTHÈSE : CAP hors Parcoursup
+cap_bac_pro_peinture_revetements_carrelage,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup
+cap_bp_coiffure_esthetique,,,,non,HYPOTHÈSE : CAP et BP hors Parcoursup
+cap_bac_pro_carrosserie_peinture_auto,,,,non,HYPOTHÈSE : CAP et bac pro hors Parcoursup

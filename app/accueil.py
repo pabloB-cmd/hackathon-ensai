@@ -1,6 +1,6 @@
 """Page d'accueil — propriétaire : Pablo.
 
-Titre, accroche, bannière d'images locales (app/assets/, sinon un dégradé), les 7 domaines, « Commencer ».
+Titre, accroche, bannière d'images locales (app/assets/, sinon un dégradé), les domaines de domaines.csv, « Commencer ».
 Aucune image chargée depuis internet.
 """
 
@@ -9,7 +9,7 @@ from pathlib import Path
 import streamlit as st
 
 from app.navigation import aller_a
-from app.style import EMOJIS_DOMAINES
+from app.style import emoji_domaine
 from engine.profil import charger_domaines
 
 DOSSIER_ASSETS = Path(__file__).resolve().parent / "assets"
@@ -42,13 +42,11 @@ def _banniere():
 
 def _grille_domaines():
     df = _domaines()
-    lignes = [df.iloc[:4], df.iloc[4:]]
-    for ligne in lignes:
-        if ligne.empty:
-            continue
+    for debut in range(0, len(df), 4):
+        ligne = df.iloc[debut:debut + 4]
         for colonne, (_, domaine) in zip(st.columns(4), ligne.iterrows()):
             with colonne.container(border=True):
-                emoji = EMOJIS_DOMAINES.get(domaine["id"], "🧭")
+                emoji = emoji_domaine(domaine)
                 st.markdown(
                     f'<div class="carte-accueil"><div class="emoji-carte">{emoji}</div>'
                     f'<div class="nom-carte">{domaine["nom"]}</div>'
@@ -61,7 +59,7 @@ def ecran_accueil():
     st.markdown('<div class="titre-accueil">🧭 Chemins</div>'
                 f'<div class="accroche-accueil">{ACCROCHE}</div>', unsafe_allow_html=True)
     _banniere()
-    st.markdown("### Les 7 grands domaines à explorer")
+    st.markdown(f"### Les {len(_domaines())} grands domaines à explorer")
     _grille_domaines()
     st.write("")
     _, milieu, _ = st.columns([1, 2, 1])

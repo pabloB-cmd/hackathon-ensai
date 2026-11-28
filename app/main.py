@@ -6,6 +6,7 @@ plus, depuis la barre latérale (visible après l'accueil) : questionnaire et op
 Aucune donnée personnelle conservée hors de la session du navigateur.
 """
 
+import random
 import sys
 from pathlib import Path
 
@@ -14,12 +15,13 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.accueil import ecran_accueil  # noqa: E402
-from app.barre_laterale import afficher_barre_laterale  # noqa: E402
-from app.bientot import ecran_bientot  # noqa: E402
+from app.barre_laterale import afficher_barre_laterale, menu_verrouille  # noqa: E402
 from app.navigation import ANCIENS_NOMS, aller_a  # noqa: E402
 from app.opportunites import ecran_opportunites  # noqa: E402
+from app.parcours import ecran_fiche_metier, ecran_formation, ecran_metiers  # noqa: E402
 from app.questionnaire import ecran_questionnaire, effacer_reponses_questionnaires  # noqa: E402
-from app.style import EMOJIS_DOMAINES, appliquer_style  # noqa: E402
+from app.style import appliquer_style, emoji_domaine  # noqa: E402
+from engine.colonnes import A_COMPLETER  # noqa: E402
 from engine.questionnaires import interets as q_interets, reponses_depuis  # noqa: E402
 from engine.demarrage import (  # noqa: E402
     AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, OBJECTIF, OBJECTIFS, PSEUDO, PSEUDO_MAX,
@@ -28,9 +30,10 @@ from engine.demarrage import (  # noqa: E402
     situations_par_categorie, valider_pseudo,
 )
 from engine.profil import (  # noqa: E402
-    BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, ajustements_texte, calculer_scores,
+    BONUS_CARTES, BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, POIDS_PASSE_OUI, POIDS_PASSE_VUES, SEUIL_FIABLE,
+    ajustements_texte, bonus_cartes, calculer_scores, cartes_comptees,
     charger_cartes, charger_domaines, charger_mots_cles, expliquer_domaine,
-    meilleurs_domaines, rang_texte,
+    meilleurs_domaines, ordre_cartes, rang_texte,
 )
 
 st.set_page_config(page_title="Chemins", page_icon="🧭", layout="wide")
@@ -42,6 +45,8 @@ MESSAGE_LIMITE = (
     "Ce sont des pistes, pas un verdict. Un quiz de 2 minutes ne mesure "
     "ni tes capacités ni ta personnalité."
 )
+
+MESSAGE_PEU_FIABLE = "Résultats peu fiables : réponds à quelques cartes de plus pour plus de précision"
 
 
 @st.cache_data
@@ -90,8 +95,12 @@ def initialiser():
 
 
 def recommencer():
-    for cle in ["ecran", "ecran_precedent", "quiz_fini", "domaine_choisi", "etape", "profil", "reponses", "index_carte", "affiner"]:
+    for cle in ["ecran", "ecran_precedent", "quiz_fini", "domaine_choisi", "etape", "profil", "reponses",
+                "index_carte", "affiner", "ordre_cartes", "presentation_finie",
+                "metier_choisi", "formation_choisie"]:
         st.session_state.pop(cle, None)
+    for cle in [c for c in st.session_state if c.startswith(("nb_metiers_", "nb_formations_"))]:
+        del st.session_state[cle]
     effacer_reponses_questionnaires()
     st.rerun()
 
@@ -197,6 +206,7 @@ PAGES = {
 
 def lancer_quiz():
     st.session_state["profil"] = nettoyer_profil(st.session_state["profil"], ref_situations(), ref_diplomes())
+    st.session_state["presentation_finie"] = True
     aller_a("quiz")
 
 
@@ -241,18 +251,32 @@ def ecran_presentation():
     st.caption(MESSAGE_CONFIDENTIALITE)
 
 
+def ordre_du_quiz():
+    """Ordre mélangé et équilibré des cartes, tiré une fois par session (voir engine.profil.ordre_cartes)."""
+    ids = cartes()["id"]
+    ordre = st.session_state.get("ordre_cartes")
+    if not ordre or sorted(ordre) != sorted(ids):
+        ordre = st.session_state["ordre_cartes"] = ordre_cartes(cartes(), random.randrange(10**9))
+    return ordre
+
+
 def ecran_quiz():
     df = cartes()
-    i = st.session_state["index_carte"]
-    if i >= len(df):
+    ordre = ordre_du_quiz()
+    reponses = st.session_state["reponses"]
+    restantes = [id_carte for id_carte in ordre if id_carte not in reponses]
+    if not restantes:
         st.session_state["quiz_fini"] = True
         aller_a("resultat")
         return
-    carte = df.iloc[i]
-    st.progress(i / len(df), text=f"Carte {i + 1} / {len(df)}")
+    id_carte = restantes[0]
+    texte = df.loc[df["id"] == id_carte, "texte"].iloc[0]
+    total = len(ordre)
+    nb = total - len(restantes)
+    st.progress(nb / total, text=f"{nb} / {total}")
     st.subheader("Cette situation, ça te parle ?")
     with st.container(border=True):
-        st.markdown(f"### {carte['texte']}")
+        st.markdown(f"### {texte}")
     col1, col2, col3 = st.columns(3)
     choix = None
     if col1.button("👍 Ça m'intéresse", use_container_width=True):
@@ -262,9 +286,15 @@ def ecran_quiz():
     if col3.button("⏭ Je ne sais pas", use_container_width=True):
         choix = PASSE
     if choix:
-        st.session_state["reponses"][carte["id"]] = choix
-        st.session_state["index_carte"] = i + 1
+        reponses[id_carte] = choix
         st.rerun()
+    st.divider()
+    if st.button("📊 Voir mes résultats", type="primary", use_container_width=True):
+        aller_a("resultat")
+    if cartes_comptees(reponses) < SEUIL_FIABLE:
+        st.caption(f"⚠️ {MESSAGE_PEU_FIABLE}.")
+    else:
+        st.caption("Tu peux t'arrêter quand tu veux, ou continuer pour affiner tes pistes.")
     st.caption("Cartes écrites par l'équipe à partir du modèle RIASEC (HYPOTHÈSE), pas un test validé.")
 
 
@@ -279,7 +309,7 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
     with st.container(border=True):
         gauche, droite = st.columns([1, 2], gap="large")
         with gauche:
-            emoji = EMOJIS_DOMAINES.get(domaine["id"], "🧭")
+            emoji = emoji_domaine(domaine)
             st.markdown(
                 f'<span class="rang">{rang_texte(rang)}</span>'
                 f'<div class="emoji-domaine">{emoji}</div>'
@@ -309,10 +339,10 @@ def afficher_domaine(rang, domaine, reponses, ajustement=None):
                 st.markdown(f"- 📝 {texte} (questionnaire « Intérêts et passions »)")
             if not raisons and not ajustement.get("positifs") and not ajustement.get("raisons_profil"):
                 st.markdown(f"- {NON_DISPONIBLE}")
-            source = domaine["source_url"] or NON_DISPONIBLE
+            source = domaine.get("source_url") or A_COMPLETER
             st.caption(
                 f"Domaine et métiers proposés par l'équipe ({domaine.get('etiquette') or 'HYPOTHÈSE'}) · "
-                f"source : {source} · mis à jour le {domaine['date_info'] or NON_DISPONIBLE}"
+                f"source : {source} · mis à jour le {domaine.get('date_info') or A_COMPLETER}"
             )
             if st.button("Voir les métiers de ce domaine →", key=f"metiers_{domaine['id']}"):
                 st.session_state["domaine_choisi"] = domaine["id"]
@@ -325,8 +355,16 @@ def ecran_resultat():
     reponses = st.session_state["reponses"]
     st.title(f"Tes pistes à explorer{', ' + pseudo if pseudo else ''}")
     st.info(MESSAGE_LIMITE)
+    total = len(cartes())
+    nb = sum(1 for id_carte in cartes()["id"] if id_carte in reponses)
+    if cartes_comptees(reponses) < SEUIL_FIABLE:
+        st.warning(f"{MESSAGE_PEU_FIABLE} ({nb} carte{'s' if nb > 1 else ''} sur {total}).")
+    if nb < total and st.button(f"← Continuer à swiper ({nb} / {total})"):
+        aller_a("quiz")
     profil = st.session_state["profil"]
     scores = calculer_scores(reponses, cartes())
+    # Sans aucun 👍, les ⏭ (demi-réponses neutres) ne suffisent pas à proposer une piste.
+    scores_classement = scores if OUI in reponses.values() else {}
     questionnaires = reponses_depuis(st.session_state)
     ajustements = ajustements_texte(
         [profil.get("texte_aime", ""), profil.get("texte_attire", ""),
@@ -338,7 +376,11 @@ def ecran_resultat():
         a = ajustements.setdefault(id_domaine, {"bonus": 0.0, "positifs": [], "negatifs": []})
         a["bonus"] += bonus["bonus"]
         a["raisons_profil"] = bonus["raisons"]
-    top = meilleurs_domaines(scores, domaines(), n=3, ajustements=ajustements)
+    if scores_classement:  # sans aucun 👍, pas de piste (même règle que le RIASEC)
+        for id_domaine, bonus in bonus_cartes(reponses, cartes()).items():
+            a = ajustements.setdefault(id_domaine, {"bonus": 0.0, "positifs": [], "negatifs": []})
+            a["bonus"] += bonus
+    top =meilleurs_domaines(scores_classement, domaines(), n=3, ajustements=ajustements)
 
     if top.empty:
         st.warning(
@@ -351,8 +393,10 @@ def ecran_resultat():
     with st.expander("Comment c'est calculé ?"):
         st.write(
             "Pour chaque type d'intérêt (modèle de Holland, RIASEC) : nombre de 👍 divisé par le nombre "
-            "de cartes répondues, les ⏭ ne comptent pas. Score d'un domaine : somme des scores des types "
-            "de son code, le 1er type compte double. Si tu as répondu aux questions libres, un domaine "
+            f"de cartes répondues ; un ⏭ compte comme une demi-réponse neutre (+{POIDS_PASSE_VUES:g} carte, "
+            f"+{POIDS_PASSE_OUI:g} 👍). Score d'un domaine : somme des scores des types "
+            "de son code, le 1er type compte double, plus un petit bonus (au plus "
+            f"+{BONUS_CARTES:g}) selon la part de 👍 sur les cartes rattachées à ce domaine. Si tu as répondu aux questions libres, un domaine "
             f"dont un mot-clé apparaît gagne +{BONUS_TEXTE:g} (ce que tu aimes ou ce qui t'attire) ou perd "
             f"{BONUS_TEXTE:g} (ce que tu ne veux pas faire). Le questionnaire « Intérêts et passions » ajoute "
             f"un petit bonus par domaine (au plus +{q_interets.BONUS_MAX:g}) : une matière aimée et réussie "
@@ -363,7 +407,7 @@ def ecran_resultat():
                 st.write(f"**{nom}** — {scores[t]:.0%}")
                 st.progress(scores[t])
             else:
-                st.write(f"**{nom}** — information non disponible (cartes passées)")
+                st.write(f"**{nom}** — information non disponible (aucune carte de ce type)")
     with st.container(border=True):
         st.markdown("**Affiner mes pistes** (facultatif)")
         st.caption("5 questionnaires courts dans le menu à gauche : intérêts, lieu de vie, ressources, "
@@ -376,14 +420,16 @@ def ecran_resultat():
 
 ECRANS = {
     "accueil": ecran_accueil, "presentation": ecran_presentation, "quiz": ecran_quiz,
-    "resultat": ecran_resultat, "metiers": ecran_bientot, "fiche_metier": ecran_bientot,
-    "etablissements": ecran_bientot,
+    "resultat": ecran_resultat, "metiers": ecran_metiers, "fiche_metier": ecran_fiche_metier,
+    "etablissements": ecran_formation,
     "questionnaire": ecran_questionnaire, "opportunites": ecran_opportunites,
 }
 
 initialiser()
 ecran = ANCIENS_NOMS.get(st.session_state["ecran"], st.session_state["ecran"])
 if ecran not in ECRANS:  # ancien écran (ex. « affiner ») → résultats
+    ecran = "resultat"
+if ecran in ("questionnaire", "opportunites") and menu_verrouille():  # menu 🔒 → retour aux pistes
     ecran = "resultat"
 st.session_state["ecran"] = ecran
 if ecran != "accueil":
