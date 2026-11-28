@@ -261,31 +261,39 @@ def ecran_formation():
     st.title(libelle)
     types = sorted({l["type"] for l in lignes if l["type"]})
     duree, etiquette_duree = duree_filiere(types[0]) if len(types) == 1 else (A_COMPLETER, "")
-    for col, (titre, valeur, source) in zip(st.columns(2), [
-        ("Type", ", ".join(nom_filiere(t) for t in types) or A_COMPLETER, "RÉEL · Parcoursup 2025"),
-        ("Durée", duree, etiquette_duree or "Durée : information non disponible"),
+    for col, (titre, valeur) in zip(st.columns(2), [
+        ("Type", ", ".join(nom_filiere(t) for t in types) or A_COMPLETER),
+        ("Durée", duree),
     ]):
         with col, carte_style(f"chiffre_{titre}"):
             st.metric(titre, valeur)
-            st.caption(source)
 
-    # Rubriques courtes PAR TYPE de formation (data/fiches_formations.csv, HYPOTHÈSE à vérifier par Axel) ;
-    # la sélectivité est le taux d'accès Parcoursup réel (Charles).
+    # Présentation rédigée comme un court article, PAR TYPE de formation (data/fiches_formations.csv,
+    # HYPOTHÈSE à vérifier par Axel) : intertitres sobres, paragraphes, sans cadres (Charles).
     fiche = fiche_type(types[0]) if len(types) == 1 else None
     st.subheader("La formation en bref")
-    rubriques = [(titre, fiche.get(cle) or A_COMPLETER) for cle, titre in RUBRIQUES] if fiche else []
-    rubriques.insert(min(3, len(rubriques)), ("Sélectivité", f"Taux d'accès Parcoursup 2025 : {taux_acces(lignes)}"
-                                              " (RÉEL, selon l'établissement)."))
-    for debut in range(0, len(rubriques), 2):
-        for col, (titre, texte) in zip(st.columns(2), rubriques[debut:debut + 2]):
-            with col, carte_style(f"rubrique_{titre}"):
-                st.markdown(f"**{titre}**")
-                st.write(texte)
-    if fiche:
-        st.caption(f"Rubriques générales pour ce type de formation, pas propres à un établissement : "
-                   f"{fiche.get('etiquette') or 'HYPOTHÈSE'}.")
-    else:
-        st.caption("Description de ce type de formation : information non disponible.")
+    acces = taux_acces(lignes)
+    for cle, intertitre in RUBRIQUES:
+        texte = (fiche or {}).get(cle) or ""
+        if cle == "rythme" and texte:
+            texte = f"Rythme {fiche.get('niveau_rythme') or 'non renseigné'}. {texte}"
+        if cle == "entrer":
+            if acces == A_COMPLETER:
+                debut = "Taux d'accès Parcoursup 2025 : information non disponible. "
+            elif acces.startswith("de "):
+                debut = f"Le taux d'accès Parcoursup 2025 de cette formation va {acces} selon l'établissement. "
+            else:
+                debut = f"Le taux d'accès Parcoursup 2025 est de {acces}. "
+            texte = debut + texte
+        if not texte:
+            continue
+        st.markdown(f'<p class="intertitre-formation">{html.escape(intertitre, quote=False)}</p>', unsafe_allow_html=True)
+        st.markdown(f'<p class="texte-formation">{html.escape(texte, quote=False)}</p>', unsafe_allow_html=True)
+    if not fiche:
+        st.write("Description détaillée de ce type de formation : information non disponible.")
+    st.caption(f"Sources : type, durée et taux d'accès : RÉEL, Parcoursup 2025 ({etiquette_duree or 'durée : information non disponible'}) · "
+               f"textes : description générale du type de formation, pas propre à un établissement "
+               f"({(fiche or {}).get('etiquette') or 'HYPOTHÈSE'}).")
 
     # Établissements seulement si « Trouver une école près de chez moi » est rempli (app/lieu.py).
     st.subheader("Établissements")

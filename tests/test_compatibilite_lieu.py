@@ -89,3 +89,22 @@ def test_bouton_de_la_barre_laterale():
     at.session_state["formation_choisie"] = FORMATION
     at.sidebar.button(key="menu_lieu").click().run()
     assert at.session_state["ecran"] == "lieu"  # toujours le questionnaire de localisation
+
+
+def test_fiche_formation_redigee_par_type():
+    import pandas as pd
+    df = pd.read_csv(Path(__file__).resolve().parent.parent / "data" / "fiches_formations.csv", dtype=str)
+    assert set(df["niveau_rythme"]) <= {"léger", "moyen", "intense"}
+    assert all("à vérifier par Axel" in e for e in df["etiquette"])
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["formation_choisie"] = FORMATION
+    at.session_state["ecran"] = "etablissements"
+    at.run()
+    textes = " ".join(m.value for m in at.markdown)
+    for intertitre in ["À quoi ressemble une semaine", "Ce que tu vas apprendre", "Le rythme", "Pour y entrer",
+                       "Et après ?"]:
+        assert intertitre in textes
+    assert "Rythme moyen." in textes and "taux d'accès Parcoursup 2025" in textes
+    assert "Volume de travail" not in textes  # plus de grille de petits blocs
+    assert [m.label for m in at.metric] == ["Type", "Durée"]
+    assert sum("Sources :" in c.value for c in at.caption) == 1  # une seule note de sources (sans localisation)

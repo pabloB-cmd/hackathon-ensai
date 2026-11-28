@@ -287,6 +287,8 @@ h1.titre-hero { font-size: 3rem !important; font-weight: 700; line-height: 1.25 
     [data-testid="stSidebarHeader"] img, [data-testid="stHeaderLogo"], [data-testid="stSidebarLogo"],
     img[data-testid="stLogo"] { content: url("app/static/logo_sombre.png"); }
 }
+p.intertitre-formation { font-weight: 700; font-size: 1.15rem; color: var(--encre); margin: 18px 0 4px 0; }
+p.texte-formation { font-size: 1.05rem; line-height: 1.6; color: var(--encre); margin: 0 0 6px 0; max-width: 75ch; }
 .slogan { font-size: 1.25rem; font-weight: 600; color: var(--bordeaux); margin: 4px 0 8px 0; }
 [data-testid="stSidebarHeader"] img, [data-testid="stLogo"] { height: 3rem !important; max-height: 3rem !important; }
 /* Liste des métiers : grandes cartes horizontales (Charles) */

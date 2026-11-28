@@ -11,13 +11,14 @@ import pandas as pd
 from engine.profil import RACINE
 
 CHEMIN = RACINE / "data" / "fiches_formations.csv"
+# Présentation rédigée (court article) : (colonne, intertitre). « Pour y entrer » commence par le taux
+# d'accès Parcoursup réel, ajouté à l'affichage ; « Le rythme » commence par le niveau léger / moyen / intense.
 RUBRIQUES = [
-    ("emploi_du_temps", "Emploi du temps type"),
-    ("matieres_cles", "Matières clés"),
-    ("volume_travail", "Volume de travail"),
-    ("profil_attendu", "Profil attendu"),
-    ("passerelles", "Passerelles possibles"),
-    ("autres_debouches", "Autres débouchés"),
+    ("semaine", "À quoi ressemble une semaine"),
+    ("apprendre", "Ce que tu vas apprendre"),
+    ("rythme", "Le rythme"),
+    ("entrer", "Pour y entrer"),
+    ("apres", "Et après ?"),
 ]
 VOLUMES = {"léger", "moyen", "intense"}
 

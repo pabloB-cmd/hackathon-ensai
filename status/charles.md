@@ -284,3 +284,18 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Mêmes options, mêmes clés (`profil["age"]`, `profil["categorie"]`), mêmes valeurs. Changer de catégorie efface toujours la situation précise et les spécialités.
 - Les questions de précision (formation, secteur d'emploi) s'affichent toujours sous la situation (tests).
 - Les spécialités et l'objectif restent en cartes. Tests adaptés.
+### 4. Fiche formation rédigée : fait
+- La grille de petits blocs est remplacée par un court article sans cadres, avec des intertitres sobres et des paragraphes de 3 à 5 lignes : « À quoi ressemble une semaine », « Ce que tu vas apprendre », « Le rythme » (« Rythme léger / moyen / intense », puis ce que ça veut dire concrètement), « Pour y entrer » (taux d'accès Parcoursup 2025 RÉEL, puis profil et attendus), « Et après ? ».
+- En haut : Type et Durée seulement. En bas de la présentation : une seule petite note de sources.
+- `data/fiches_formations.csv` est réécrit et enrichi, toujours PAR TYPE (10 types) et « à vérifier par Axel ». Seulement des fourchettes (« environ 28 à 33 heures »), rien de propre à un établissement.
+- Décision : pour le type « Autre formation », on affiche « Pour y entrer » (taux d'accès réel) et « information non disponible » pour le reste.
+- pytest : 392 réussis, 7 ignorés.
+
+### Bilan (avant 12h00)
+- Les 4 corrections sont faites, chacune commitée et poussée séparément, sans merge.
+- À tester par Charles :
+  1. Une formation à 5 km, puis à 25 km : aucune ligne au-delà du rayon, et un titre qui donne le nombre réel.
+  2. Un rayon vide : message, puis formations équivalentes ou « Essaie un rayon plus grand ».
+  3. Le logo en clair et en sombre (accueil et barre latérale).
+  4. L'âge et la situation en liste déroulante, avec les précisions qui s'affichent toujours.
+  5. La fiche formation rédigée d'un BTS, d'une licence et d'une CPGE.
