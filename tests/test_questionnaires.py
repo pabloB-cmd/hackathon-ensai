@@ -9,8 +9,8 @@ from engine.questionnaires.commun import CHOIX, LISTE, MULTI
 CLES_ATTENDUES = {
     "interets": ["interets_matieres_aimees", "interets_matieres_reussies", "interets_loisirs",
                  "interets_activites", "interets_sujets", "interets_progres"],
-    "geographie": ["geo_departement", "geo_type_lieu", "geo_transports", "geo_temps_trajet_max",
-                   "geo_infrastructures", "geo_mobilite", "geo_logement"],
+    "geographie": ["geo_departement", "geo_transports", "geo_temps_trajet_max", "geo_mobilite",
+                   "geo_logement"],
     "ressources": ["famille_cout", "famille_boursier", "famille_travailler", "famille_etudes_sup",
                    "famille_aide_demarches", "famille_equipement", "famille_prioritaire"],
     "personnalite": ["perso_pratique_theorie", "perso_encadrement", "perso_seul_groupe", "perso_social",
@@ -110,8 +110,8 @@ def test_departements_et_regions_parcoursup():
     assert geographie.region_du_departement(None) is None
 
 
-def test_je_ne_sais_pas_calcule_les_formations_proches():
-    r = geographie.resume({"geo_departement": "Ain", "geo_infrastructures": ["Je ne sais pas"]})
+def test_departement_calcule_les_formations_proches():
+    r = geographie.resume({"geo_departement": "Ain"})
     assert any("Parcoursup 2025 recense" in ligne and "RÉEL" in ligne for ligne in r["change"])
     assert geographie.formations_du_departement("Ain")
 

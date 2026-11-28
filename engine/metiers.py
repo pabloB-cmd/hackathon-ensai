@@ -3,8 +3,8 @@
 Données (dans data/, voir docs/DONNEES.md) :
 - metiers.csv : fiches métiers (fichier de l'équipe, HYPOTHÈSE ; noms de colonnes dans engine/colonnes.py) ;
 - liens_questionnaire_metiers.csv : réponse -> métiers (liens : HYPOTHÈSE de l'équipe).
-metiers.csv n'a ni centres d'intérêt, ni durée, ni conditions de travail : les liens qui les visent
-ne trouvent aucun métier (à refaire) ; le texte libre (nom, description) fonctionne.
+Centres d'intérêt, durée et conditions de travail de metiers.csv sont DÉDUITS par
+scripts/enrichir_metiers.py (HYPOTHÈSE) ; le texte libre (nom, description) fonctionne aussi.
 
 Méthode (HYPOTHÈSE, pas un verdict) : le score d'un métier est la somme des `poids` des liens vérifiés.
 - type_lien = centre_interet : `cible` fait partie des centres d'intérêt du métier ;
@@ -35,7 +35,8 @@ DOSSIER_DATA = RACINE / "data"
 INFO_NON_DISPONIBLE = "information non disponible"
 DUREE_NON_RENSEIGNEE = "durée non renseignée"
 CLE_DUREE = "ambition_duree"
-CLES_TEXTE = {"ambition_metiers": 4, "interets_sujets": 5}  # clé -> longueur minimale des mots (HYPOTHÈSE)
+CLES_TEXTE = {"ambition_metiers": 4, "interets_sujets": 5, "interets_progres": 5,
+              "ambition_court_terme": 5, "ambition_long_terme": 5}  # clé -> longueur min. des mots (HYPOTHÈSE)
 MOTS_VIDES = {"dans", "avec", "pour", "sans", "sous", "chez", "plus", "tout", "tous", "toute", "toutes",
               "faire", "etre", "avoir", "aime", "aimer", "veux", "voudrais", "metier", "metiers", "travail",
               "travailler", "encore", "idee", "peut", "comme", "aussi", "entre", "leur", "leurs", "cette",
@@ -426,16 +427,21 @@ def _contexte(reponses, donnees: dict) -> tuple[list, str, str]:
 
 def evaluer_formation(ligne, actives, dep: str, region: str) -> dict:
     """Score, raisons (« Pourquoi on te propose ça ») et notes d'une ligne de formations.csv."""
-    score, raisons, notes = 0.0, [], []
+    # Pas de cumul : les règles sur la même colonne et la même condition (ex. trajet court, logement
+    # « Non », mobilité proche → même département) ne comptent qu'une fois, avec le poids le plus fort.
+    meilleures, notes = {}, []
     for r, rep in actives:
         if r.colonne not in ligne.index or not condition_formation(r.condition, ligne[r.colonne], dep, region):
             continue
         texte = _texte_regle(r.explication_affichee, ligne)
         if r.effet in EFFETS_SCORE:
-            score += r.poids
-            raisons.append(f"{texte} (tu as répondu « {rep} »)")
+            cle = (r.colonne, r.condition)
+            if cle not in meilleures or r.poids > meilleures[cle][0]:
+                meilleures[cle] = (r.poids, f"{texte} (tu as répondu « {rep} »)")
         else:
             notes.append(f"{'À vérifier' if r.effet == 'vigilance' else 'Info'} : {texte}")
+    score = sum(p for p, _ in meilleures.values())
+    raisons = [t for _, t in meilleures.values()]
     if dep and normaliser_choix(ligne["dep_lib"]) == dep:
         proximite = 0
     elif region and ligne["region_etab_aff"] == region:

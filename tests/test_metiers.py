@@ -134,22 +134,24 @@ def test_chaque_choix_code_a_un_lien():
     assert manquants == []
 
 
-def test_vrais_choix_metier_cite_et_colonnes_absentes():
-    """metiers.csv : pas de centres d'intérêt ni de durée → seul le texte libre classe les métiers."""
-    rep = {"interets_loisirs": ["Dessin"], "ambition_metiers": "infirmière", "ambition_duree": "2 ans"}
+def test_vrais_choix_metier_cite_et_colonnes_deduites():
+    """metiers.csv : centres d'intérêt et durée déduits par scripts/enrichir_metiers.py (HYPOTHÈSE)."""
+    rep = {"interets_loisirs": ["Dessin"], "ambition_metiers": "infirmière", "ambition_duree": "3 ans"}
     res = metiers_proches(rep)
     assert "infirmier_ide" in [r["id_metier"] for r in res]
     for r in res:
         assert r["raisons"]
-        assert r["duree"] == DUREE_NON_RENSEIGNEE and r["lien_onisep"] == ""
-    assert metiers_proches({"interets_loisirs": ["Dessin"]}) == []  # liens centres d'intérêt : à refaire
+        assert r["lien_onisep"] == ""
+    assert metiers_proches({"interets_loisirs": ["Dessin"]})  # liens centres d'intérêt actifs
     assert source_metiers() == f"Source : {INFO_NON_DISPONIBLE}"  # pas de colonne source
 
 
 def test_lien_vers_colonne_absente_ne_trouve_aucun_metier():
-    """emploi_cadre n'existe plus dans metiers.csv : la règle ne s'applique à personne (rien d'inventé)."""
-    assert "emploi_cadre" not in charger_donnees()["metiers"].columns
-    res = metiers_proches({"ambition_moteur": "Bien gagner ma vie"}, n=10_000)
+    """Une règle qui vise une colonne absente ne s'applique à personne (rien d'inventé)."""
+    donnees = charger_donnees()
+    liens = donnees["liens"].copy()
+    liens.loc[liens["cible"] == "emploi_cadre", "cible"] = "colonne_inexistante"
+    res = metiers_proches({"ambition_moteur": "Bien gagner ma vie"}, n=10_000, donnees={**donnees, "liens": liens})
     assert not [r for r in res if "Métier de niveau cadre" in r["raisons"]]
 
 
