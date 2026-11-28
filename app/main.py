@@ -31,7 +31,7 @@ from engine.demarrage import (  # noqa: E402
     AGE, AGES, AUCUN_DIPLOME, CHAMPS_ETAPES, DIPLOMES, ETAPES_OBLIGATOIRES, OBJECTIF, OBJECTIFS, PSEUDO, PSEUDO_MAX,
     SITUATION, SPECIALITES, SPECIALITES_ETAPE, TITRES_ETAPES, charger_diplomes, charger_situations,
     etape_precedente, etape_suivante, etapes, nb_specialites_max, nettoyer_profil, numero_etape,
-    situations_par_categorie, valider_pseudo,
+    message_etape, reponse_valide, situations_par_categorie, valider_pseudo,
 )
 from engine.profil import (  # noqa: E402
     BONUS_CARTES, BONUS_TEXTE, NOMS_TYPES, NON, OUI, PASSE, POIDS_PASSE_OUI, POIDS_PASSE_VUES, SEUIL_FIABLE,
@@ -146,21 +146,15 @@ def page_pseudo():
                    max_chars=PSEUDO_MAX, placeholder="ex. Etoile42")
     st.caption(f"Pas ton nom ni ton prénom : {PSEUDO_MAX} caractères au maximum, lettres et chiffres "
                "seulement. Il sert juste à personnaliser l'affichage.")
-    if not (pseudo or "").strip():
-        st.info("Choisis un pseudo pour continuer.")
-        return False
-    erreur = valider_pseudo(pseudo)
+    erreur = valider_pseudo(pseudo) if (pseudo or "").strip() else None
     if erreur:
         st.error(erreur)
-    return erreur is None
+    return reponse_valide(PSEUDO, st.session_state["profil"])
 
 
 def page_age():
-    age = champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge")
-    if not age:
-        st.info("Choisis ton âge pour continuer.")
-        return False
-    return True
+    champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge")
+    return reponse_valide(AGE, st.session_state["profil"])
 
 
 def page_situation():
@@ -168,7 +162,7 @@ def page_situation():
     par_categorie = situations_par_categorie(ref_situations())
     avant = profil.get("categorie")
     categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
-                      placeholder="Choisis d'abord une catégorie…")
+                      index=None, placeholder="Choisis d'abord une catégorie…")
     if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
         oublier("situation", "specialites")
     if categorie:
@@ -178,22 +172,22 @@ def page_situation():
         else:
             avant_situation = profil.get("situation")
             situation = champ(st.selectbox, "situation", "Précise", options=options,
-                              cle=f"w_profil_situation_{categorie}",
+                              cle=f"w_profil_situation_{categorie}", index=None,
                               placeholder="Choisis dans la liste…")
             if situation != avant_situation:
                 oublier("specialites")
     st.caption(SOURCE_REFERENTIELS)
-    afficher_precision_situation(profil.get("situation"))
-    return True
+    precision_ok = afficher_precision_situation(profil.get("situation"))
+    return reponse_valide(SITUATION, profil) and precision_ok
 
 
 def page_specialites():
     situation = st.session_state["profil"].get("situation")
     nb = nb_specialites_max(situation)
-    champ(st.multiselect, "specialites", f"Tes spécialités (facultatif, {nb} au maximum)", defaut=[],
+    champ(st.multiselect, "specialites", f"Tes spécialités ({nb} au maximum)", defaut=[],
           options=SPECIALITES, max_selections=nb, placeholder="Choisis dans la liste…")
     st.caption("Liste officielle des 13 spécialités de la voie générale.")
-    return True
+    return reponse_valide(SPECIALITES_ETAPE, st.session_state["profil"])
 
 
 def page_diplomes():
@@ -202,13 +196,13 @@ def page_diplomes():
     if AUCUN_DIPLOME in diplomes and len(diplomes) > 1:
         st.warning(f"« {AUCUN_DIPLOME} » ne va pas avec un autre diplôme : on gardera les autres.")
     st.caption("Plusieurs choix possibles. " + SOURCE_REFERENTIELS)
-    afficher_precisions_diplomes(diplomes)
-    return True
+    precisions_ok = afficher_precisions_diplomes(diplomes)
+    return reponse_valide(DIPLOMES, st.session_state["profil"]) and precisions_ok
 
 
 def page_objectif():
-    champ(st.radio, "objectif", "Ce que tu cherches", options=OBJECTIFS)
-    return True
+    champ(st.radio, "objectif", "Ce que tu cherches", options=OBJECTIFS, index=None)
+    return reponse_valide(OBJECTIF, st.session_state["profil"])
 
 
 PAGES = {
@@ -264,6 +258,8 @@ def ecran_presentation():
         if suivante is None:
             lancer_quiz()
         aller_etape(suivante)
+    if not peut_continuer:
+        st.info(message_etape(etape, profil))
     st.caption(MESSAGE_CONFIDENTIALITE)
 
 

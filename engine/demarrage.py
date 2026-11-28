@@ -1,6 +1,7 @@
 """« Quiz de présentation » (écran de démarrage) — propriétaire : Pablo.
 
-Logique pure (sans Streamlit) pour pouvoir la tester. Une question par écran, toutes facultatives.
+Logique pure (sans Streamlit) pour pouvoir la tester. Une question par écran, toutes obligatoires
+(« Suivant » grisé tant que la réponse n'est pas valide : voir reponse_valide).
 Listes fermées lues dans data/referentiel_situations.csv et data/referentiel_diplomes.csv
 (RÉEL, nomenclatures officielles du ministère, à vérifier par Axel) : aucun texte libre sauf le pseudo.
 Jamais de nom, prénom, adresse ni revenus demandés.
@@ -122,8 +123,10 @@ TITRES_ETAPES = {
     DIPLOMES: "Tes diplômes",
     OBJECTIF: "Ce que tu cherches",
 }
-# Étapes sans bouton « Passer » : il faut y répondre pour continuer.
-ETAPES_OBLIGATOIRES = {PSEUDO, AGE}
+# Étapes sans bouton « Passer » : il faut y répondre pour continuer (toutes).
+ETAPES_OBLIGATOIRES = set(ETAPES)
+MESSAGE_REPONSE = "Réponds à cette question pour continuer."
+MESSAGES_ETAPES = {PSEUDO: "Choisis un pseudo pour continuer.", AGE: "Choisis ton âge pour continuer."}
 # Champs du profil remplis par chaque étape (pour « Passer »).
 CHAMPS_ETAPES = {
     PSEUDO: ["pseudo"],
@@ -133,6 +136,36 @@ CHAMPS_ETAPES = {
     DIPLOMES: ["diplomes"],
     OBJECTIF: ["objectif"],
 }
+
+
+def reponse_valide(etape, profil: dict | None) -> bool:
+    """Réponse de base de l'étape valide ? (la précision de formation est vérifiée à part).
+
+    Texte : non vide après strip (et pseudo valide) ; liste : une option choisie ;
+    choix multiple : au moins une option cochée.
+    """
+    profil = profil or {}
+    if etape == PSEUDO:
+        pseudo = (profil.get("pseudo") or "").strip()
+        return bool(pseudo) and valider_pseudo(pseudo) is None
+    if etape == AGE:
+        return profil.get("age") in AGES
+    if etape == SITUATION:
+        return bool(profil.get("categorie")) and bool(profil.get("situation"))
+    if etape == SPECIALITES_ETAPE:
+        return len(profil.get("specialites") or []) >= 1
+    if etape == DIPLOMES:
+        return len(profil.get("diplomes") or []) >= 1
+    if etape == OBJECTIF:
+        return profil.get("objectif") in OBJECTIFS
+    return True
+
+
+def message_etape(etape, profil: dict | None) -> str:
+    """Message affiché sous « Suivant » grisé."""
+    if etape == PSEUDO and (profil or {}).get("pseudo", "").strip():
+        return "Corrige ton pseudo pour continuer."
+    return MESSAGES_ETAPES.get(etape, MESSAGE_REPONSE)
 
 
 def etapes(situation: str | None) -> list:
