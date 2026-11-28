@@ -1,0 +1,101 @@
+id,texte,type_riasec,domaine_exemple
+1,"Démonter un appareil ou un système technique en panne sur un établi, tester chaque pièce et le réparer de tes propres mains jusqu'à ce qu'il redémarre.",R,ingenierie_industrie
+2,"Réaliser des gestes techniques précis auprès d'une personne (poser un soin, manipuler un équipement médical) en gardant ton sang-froid et une grande dextérité.",R,sante
+3,"Fabriquer une maquette physique, installer des lumières ou cadrer une scène sur le terrain plutôt que de rester assis toute la journée devant un ordinateur.",R,arts_design_communication
+4,"Recevoir un tableau de 50 000 lignes remplies de chiffres bruts et d'anomalies, puis utiliser le calcul et le code pour débusquer la tendance cachée qui explique un phénomène.",I,donnees_chiffres
+5,Passer plusieurs heures à modéliser un phénomène physique ou chimique pour comprendre exactement pourquoi un matériau ou une structure résiste ou finit par céder.,I,ingenierie_industrie
+6,Croiser des symptômes et des résultats d'analyses contradictoires comme une véritable enquête scientifique afin d'identifier la cause précise d'un problème.,I,sante
+7,"Plonger dans un dossier complexe de plusieurs dizaines de pages, recouper des textes officiels et bâtir une démonstration logique rigoureuse sans aucune faille.",I,droit_politique
+8,"Partir d'une feuille blanche pour imaginer l'identité visuelle, l'ergonomie ou le récit d'un projet, en acceptant qu'il n'existe pas une seule bonne réponse.",A,arts_design_communication
+9,Concevoir un objet du quotidien ou un espace de vie en cherchant l'équilibre entre l'émotion esthétique qu'il dégage et son utilité concrète.,A,arts_design_communication
+10,"Inventer un concept original, un angle éditorial ou une campagne surprenante pour faire connaître une nouvelle idée et capter l'attention d'un public exigeant.",A,commerce_gestion
+11,"Accompagner au quotidien des personnes fragilisées ou inquiètes, écouter leurs préoccupations avec empathie et les rassurer tout au long de leur parcours.",S,sante
+12,Expliquer une notion difficile de trois manières différentes jusqu'à provoquer le déclic chez quelqu'un qui bloquait complètement.,S,social_education
+13,"Mener un entretien d'écoute sans jugement avec une personne ou une famille en difficulté, puis construire un plan d'action concret pour améliorer sa situation.",S,social_education
+14,"Animer un collectif, désamorcer une tension entre plusieurs personnes et aider un groupe aux avis opposés à trouver un terrain d'entente.",S,social_education
+15,"Pitcher un projet devant des décideurs sceptiques, répondre du tac au tac à leurs objections et négocier pour obtenir un budget ou signer un accord.",E,commerce_gestion
+16,"Coordonner un projet concret sur le terrain avec une équipe, gérer les imprévus matériels et trancher vite pour tenir les délais fixés.",E,ingenierie_industrie
+17,Prendre la parole devant un auditoire critique pour défendre une cause ou un point de vue structuré et convaincre uniquement par la force de ton argumentation.,E,droit_politique
+18,"Examiner un budget ligne par ligne, vérifier chaque justificatif et équilibrer des comptes au centime près pour sécuriser l'avenir d'une organisation.",C,commerce_gestion
+19,"Concevoir une base de données propre, définir des règles de tri strictes et automatiser des vérifications pour qu'aucune erreur chiffrée ne passe.",C,donnees_chiffres
+20,Relire attentivement chaque clause d'un contrat ou d'un règlement afin de repérer la petite ambiguïté qui pourrait poser problème deux ans plus tard.,C,droit_politique
+21,"Tu répares le vélo d'un voisin avec tes propres outils.",R,artisanat_metiers_manuels
+22,"Tu montes et câbles une armoire électrique dans un atelier.",R,ingenierie_industrie
+23,"Tu installes des panneaux solaires sur un toit avec une équipe.",R,batiment_industrie
+24,"Tu fais des essais sur une machine agricole, en plein champ.",R,nature_ressources
+25,"Tu poses un plâtre sur le bras d'un enfant aux urgences.",R,sante
+26,"Tu répares une fuite et tu changes le chauffe-eau d'un client.",R,artisanat_metiers_manuels
+27,"Tu prépares 80 assiettes en cuisine pendant le coup de feu du midi.",R,restauration
+28,"Tu fabriques une chaise en bois dans un atelier d'ébénisterie.",R,artisanat_metiers_manuels
+29,"Tu installes la scène et les lumières d'un concert.",R,arts_design_communication
+30,"Tu montes un serveur informatique et tu branches tous ses câbles.",R,donnees_chiffres
+31,"Tu installes des capteurs dans une rivière pour mesurer la qualité de l'eau.",R,nature_ressources
+32,"Tu conduis un camion de livraison à travers toute la région.",R,transport_logistique
+33,"Tu organises l'entrepôt d'un magasin et tu ranges les livraisons.",R,transport_logistique
+34,"Tu relèves des traces sur une scène d'enquête de police.",R,droit_politique
+35,"Tu écris un programme qui prévoit la météo de demain.",I,donnees_chiffres
+36,"Tu cherches pourquoi un site web devient lent aux heures de pointe.",I,donnees_chiffres
+37,"Tu analyses les résultats d'un sondage pour comprendre ce que pensent les jeunes.",I,donnees_chiffres
+38,"Tu étudies pourquoi les abeilles disparaissent d'une région agricole.",I,nature_ressources
+39,"Tu observes des cellules au microscope pour comprendre une maladie.",I,sante
+40,"Tu cherches pourquoi un pont vibre quand le vent souffle.",I,batiment_industrie
+41,"Tu cherches un matériau plus léger pour fabriquer des voitures.",I,ingenierie_industrie
+42,"Tu étudies comment une loi a changé la vie des gens.",I,droit_politique
+43,"Tu compares point par point les programmes de plusieurs partis politiques.",I,droit_politique
+44,"Tu cherches à comprendre pourquoi les prix augmentent dans un pays.",I,commerce_gestion
+45,"Tu étudies comment les enfants apprennent à lire.",I,social_education
+46,"Tu enquêtes sur l'histoire d'un tableau pour savoir qui l'a vraiment peint.",I,arts_design_communication
+47,"Tu cherches à comprendre pourquoi certains élèves décrochent au collège.",I,social_education
+48,"Tu dessines l'affiche d'un festival.",A,arts_design_communication
+49,"Tu écris le scénario d'un court métrage.",A,arts_design_communication
+50,"Tu crées les personnages d'un jeu vidéo.",A,arts_design_communication
+51,"Tu inventes un nouveau dessert pour la carte d'une pâtisserie.",A,restauration
+52,"Tu crées un bijou unique à la main dans ton atelier.",A,artisanat_metiers_manuels
+53,"Tu imagines une nouvelle coupe de cheveux pour un défilé.",A,artisanat_metiers_manuels
+54,"Tu crées des graphiques clairs et beaux pour expliquer des chiffres.",A,donnees_chiffres
+55,"Tu inventes le nom et le logo d'une nouvelle marque.",A,commerce_gestion
+56,"Tu décores la vitrine d'une boutique pour les fêtes.",A,commerce_services
+57,"Tu animes un atelier de théâtre avec des enfants.",A,social_education
+58,"Tu inventes des jeux pour aider des élèves à apprendre.",A,social_education
+59,"Tu proposes des activités artistiques à des patients à l'hôpital.",A,sante
+60,"Tu écris un article engagé sur un débat de société.",A,droit_politique
+61,"Tu réalises une vidéo pour expliquer une loi aux jeunes.",A,droit_politique
+62,"Tu aides un élève à préparer son bac.",S,social_education
+63,"Tu sers les clients en salle et tu leur conseilles un plat.",S,restauration
+64,"Tu renseignes des touristes à l'office de tourisme et tu leur conseilles des visites.",S,accueil_tourisme
+65,"Tu écoutes un adolescent qui traverse une période difficile.",S,social_education
+66,"Tu soignes des patients dans un service hospitalier.",S,sante
+67,"Tu expliques à un patient comment prendre son traitement.",S,sante
+68,"Tu aides des personnes à connaître leurs droits.",S,droit_politique
+69,"Tu accompagnes des réfugiés dans leurs démarches administratives.",S,droit_politique
+70,"Tu formes des collègues à un nouveau logiciel.",S,donnees_chiffres
+71,"Tu conseilles un client pour trouver le produit qui lui convient vraiment.",S,commerce_services
+72,"Tu accueilles et guides les visiteurs d'un musée.",S,accueil_tourisme
+73,"Tu formes des apprentis dans un atelier.",S,ingenierie_industrie
+74,"Tu expliques à des lycéens comment protéger leurs données en ligne.",S,donnees_chiffres
+75,"Tu crées ta propre entreprise et tu cherches tes premiers clients.",E,commerce_gestion
+76,"Tu diriges une équipe de vendeurs dans un magasin.",E,commerce_services
+77,"Tu négocies un contrat avec un fournisseur.",E,commerce_gestion
+78,"Tu gères ta propre exploitation agricole et tu vends tes produits au marché.",E,nature_ressources
+79,"Tu défends un client devant un tribunal.",E,droit_politique
+80,"Tu vends des séjours sur mesure à des familles dans une agence de voyages.",E,accueil_tourisme
+81,"Tu diriges un chantier de construction.",E,batiment_industrie
+82,"Tu présentes un projet d'application à des investisseurs.",E,donnees_chiffres
+83,"Tu ouvres ton propre restaurant et tu composes la carte.",E,restauration
+84,"Tu diriges un service dans un hôpital.",E,sante
+85,"Tu organises un festival de A à Z.",E,arts_design_communication
+86,"Tu diriges une association qui aide les sans-abri.",E,social_education
+87,"Tu diriges un hôtel et tu veilles à ce que chaque client reparte satisfait.",E,accueil_tourisme
+88,"Tu classes et vérifies les factures d'une entreprise.",C,commerce_gestion
+89,"Tu organises les tournées de livraison pour que chaque colis arrive à l'heure.",C,transport_logistique
+90,"Tu nettoies un fichier de données pour enlever les doublons et les erreurs.",C,donnees_chiffres
+91,"Tu gères les stocks d'un entrepôt pour qu'aucune pièce ne manque.",C,transport_logistique
+92,"Tu ranges et mets à jour les dossiers des patients d'un cabinet médical.",C,sante
+93,"Tu vérifies les doses de médicaments avant leur distribution.",C,sante
+94,"Tu prépares les dossiers d'un tribunal avant l'audience.",C,droit_politique
+95,"Tu vérifies qu'une entreprise respecte les règles de sécurité.",C,droit_politique
+96,"Tu contrôles la qualité des pièces à la sortie d'une usine.",C,batiment_industrie
+97,"Tu planifies les étapes d'un chantier semaine par semaine.",C,batiment_industrie
+98,"Tu organises l'emploi du temps d'un collège.",C,social_education
+99,"Tu tiens le catalogue et les archives d'un musée.",C,arts_design_communication
+100,"Tu tiens la caisse et tu fais l'inventaire du rayon d'un magasin.",C,commerce_services

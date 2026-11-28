@@ -1,0 +1,53 @@
+[server]
+# Sert app/static/ (polices locales) : aucune police chargée depuis internet pendant la démo.
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+font = "Inter, system-ui, sans-serif"
+headingFont = "'Bricolage Grotesque', Inter, system-ui, sans-serif"
+baseRadius = "16px"
+buttonRadius = "12px"
+showWidgetBorder = true
+
+# Polices libres (SIL Open Font License), copiées dans app/static/fonts/.
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Bricolage Grotesque"
+url = "app/static/fonts/bricolage-grotesque.woff2"
+weight = "200 800"
+
+# Thème clair (contraste texte/fond ≥ 4,5:1)
+[theme.light]
+primaryColor = "#5B5BF0"
+backgroundColor = "#F7F7FB"
+secondaryBackgroundColor = "#EEEEF6"
+textColor = "#14141F"
+linkColor = "#4141C8"
+borderColor = "#E2E2EE"
+
+[theme.light.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F3FA"
+
+# Thème sombre : mêmes teintes adaptées, pas une inversion
+[theme.dark]
+primaryColor = "#5B5BF0"
+backgroundColor = "#0F0F17"
+secondaryBackgroundColor = "#1A1A26"
+textColor = "#EDEDF5"
+linkColor = "#A5A5FF"
+borderColor = "#2A2A3C"
+
+[theme.dark.sidebar]
+backgroundColor = "#14141F"
+secondaryBackgroundColor = "#1F1F2E"
