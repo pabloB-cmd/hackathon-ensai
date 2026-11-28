@@ -89,3 +89,38 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - pytest : 343 réussis, 7 ignorés.
 - Pas vérifié : l'enchaînement QCM → swipe dans un vrai navigateur (couvert seulement par AppTest).
 - Attendu de Pablo : relire l'adaptation de `jusqu_au_qcm` ; `data/raw/fr-esr-parcoursup.csv` est suivi dans main alors que data/raw/ est censé être ignoré.
+
+## 28/11 — thème « cahier d'école » sobre (accueil) + QCM obligatoire + questions en cartes
+### Fait
+- **Thème, palette sobre** (`app/style.py`, `.streamlit/config.toml`).
+  - Fond ivoire #F7F5F0, encre #1F2A44, gris #5A5F66, bordeaux #7A2E3A (boutons), sapin #2F5D50 (validation). La sélection est sable #E9E2D0 avec un bord encre.
+  - Mode sombre : bleu nuit #161B26, ivoire #ECE8DF, accents éclaircis (bordeaux #D98C99, sapin #7FBFA9).
+  - Le quadrillage est à 3,5 % d'opacité. Plus de jaune, de rouge vif ni d'éléments penchés.
+  - Contrastes WCAG AA vérifiés dans le navigateur : texte ≥ 5,9:1 (clair) et ≥ 6,0:1 (sombre) ; bordures des champs ≥ 3:1.
+  - **Seul l'accueil est retouché en détail** : en attente de validation avant d'appliquer partout.
+- **Polices** : Caveat (titres) et Atkinson Hyperlegible (texte) dans `app/static/fonts/`, avec le texte complet des licences OFL. Inter et Bricolage sont supprimées. Le texte courant fait ≥ 17 px.
+- **QCM « Quelques questions sur toi » : les 9 questions sont obligatoires.**
+  - « Suivant » / « Lancer le swipe » est grisé sans réponse, avec « Réponds à cette question pour continuer. » dessous.
+  - Plus aucun « Passer », ni « ⏭ Passer tout le questionnaire ».
+  - « Autre » coché dans les matières : le champ « Précise « Autre » » doit être rempli. Le texte est gardé dans `w_q_autre_<clé>`, effacé par « Recommencer ».
+  - La règle est dans `app/obligatoire.py`. Elle reprend `MESSAGE_REPONSE` (engine/demarrage.py) et `est_vide` (commun.py).
+- **Questions 3, 4, 5 et 9 en grandes cartes 2 colonnes**, comme « Ce que tu cherches » : `app/choix_cartes.py`, CSS commune avec `choix_objectif`. Mêmes clés et mêmes valeurs qu'avant : le score ne change pas.
+- **Modifications dans `app/qcm.py` (Pablo)**, minimales, rien n'a été renommé :
+  - imports ;
+  - constante `QUESTIONS_EN_CARTES` ;
+  - une branche `choix_cartes` dans `widget_question` ;
+  - dans `ecran_qcm` : `champ_autre`, bouton `disabled`, message, bouton « Passer » et « Passer tout » retirés ;
+  - la légende ne dit plus « facultatif ».
+  - `_effacer` n'est plus appelée mais je l'ai gardée. Le bloc « Lieu » reste facultatif.
+- **Tests**
+  - Nouveau fichier `tests/test_qcm_obligatoire.py` (18 tests) : chaque question bloquée sans réponse puis débloquée, la colonne de droite des questions 3, 4, 5 et 9, « Autre », Précédent, Recommencer.
+  - `tests/test_parcours_general.py` (Pablo) : les clics sur « Passer » ou « Passer tout » sont remplacés par une réponse.
+  - **Une assertion de Pablo a été modifiée, pas supprimée** : `matieres_difficiles is None` devient `== ["Philo"]`, car « Passer » qui effaçait la réponse n'existe plus.
+- pytest : 361 réussis, 7 ignorés.
+- Navigateur, après redémarrage complet du serveur : parcours complet de l'accueil aux résultats en clair, en sombre et à 390 px. Les cartes font 88 px avec 18 px d'écart, et 2 colonnes sur ordinateur (empilées sur mobile, comme l'objectif).
+### Reste
+- Appliquer la palette sobre aux autres pages et aux fiches du swipe après validation de l'accueil. En attendant, la carte du swipe utilise la police système, car Inter et Bricolage ont été retirées.
+### Attendu des autres
+- Pablo : relire les changements de `app/qcm.py`.
+  - `general.OBJECTIF` et la doc de `general.py` / `commun.py` disent encore « facultatif » ; je retire ce mot à l'affichage seulement, sans toucher à engine/.
+  - « Quelles matières trouves-tu difficiles ? » est maintenant obligatoire, mais n'a pas d'option « Aucune » : à ajouter de son côté s'il le juge utile.

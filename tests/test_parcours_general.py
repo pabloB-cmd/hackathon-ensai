@@ -7,11 +7,14 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from app.qcm import QUESTIONS_EN_CARTES
+
 from engine.metiers import (
     charger_donnees, charger_formations_metier, etablissements, formations_du_metier, metiers_du_domaine,
 )
 from engine.profil import charger_domaines
 from engine.questionnaires import general, lieu, reponses_depuis
+from engine.questionnaires.commun import MULTI
 from engine.questionnaires.lieu import filtrer_etablissements, formations_equivalentes
 from engine.questionnaires.personnalite import ENCADRE, PRATIQUE
 from engine.score_metiers import classer, infos_formations, rangs_salaires
@@ -179,6 +182,23 @@ def jusqu_au_qcm():
     return at
 
 
+def repondre(at, q, choix=None):
+    """Répond à la question affichée (QCM obligatoire, branche de Charles) : 1re option par défaut."""
+    if q["type"] == MULTI:  # pastilles : valeur posée dans le widget, comme un clic
+        at.session_state[f"w_q_{q['cle']}"] = choix or [q["options"][0]]
+        at.run()
+    elif q["cle"] in QUESTIONS_EN_CARTES:  # grandes cartes (app/choix_cartes.py)
+        cliquer(at, choix or q["options"][0])
+    else:
+        at.radio[0].set_value(choix or q["options"][0]).run()
+
+
+def repondre_a_tout_le_qcm(at):
+    for i, q in enumerate(general.QUESTIONS):
+        repondre(at, q)
+        cliquer(at, "Lancer le swipe" if i == len(general.QUESTIONS) - 1 else "Suivant")
+
+
 def du_swipe_a_la_fiche(at, avec_lieu):
     for _ in range(12):
         cliquer(at, "👍")
@@ -201,7 +221,7 @@ def du_swipe_a_la_fiche(at, avec_lieu):
 
 def test_parcours_complet_sans_qcm_et_sans_lieu():
     at = jusqu_au_qcm()
-    cliquer(at, "⏭ Passer tout le questionnaire")
+    repondre_a_tout_le_qcm(at)  # plus de « Passer tout » : toutes les questions sont obligatoires
     assert at.session_state["ecran"] == "quiz"
     at = du_swipe_a_la_fiche(at, avec_lieu=False)
     assert not boutons(at, "Voir les établissements")
@@ -224,17 +244,21 @@ def test_parcours_complet_avec_qcm_et_lieu():
     n = len(general.QUESTIONS)
     for i in range(n):
         assert f"Question {i + 1} / {n}" in at.get("progress")[0].proto.text
+        q = general.QUESTIONS[i]
         if at.radio:
             at.radio[0].set_value(at.radio[0].options[0]).run()
-        if general.QUESTIONS[i]["cle"] == "matieres_difficiles":
-            cliquer(at, "Passer")  # « Passer » efface la réponse
-        else:
-            cliquer(at, "Lancer le swipe" if i == n - 1 else "Suivant")
+        if q["cle"] in QUESTIONS_EN_CARTES:  # grandes cartes : même 1re option qu'avec le radio
+            repondre(at, q)
+        if q["cle"] == "matieres_difficiles":  # plus de « Passer » : une réponse obligatoire
+            repondre(at, q, ["Philo"])
+        elif q["type"] == MULTI and not at.session_state[q["cle"]]:
+            repondre(at, q, [general.NE_SAIS_PAS])  # ambition_court_terme : réponse neutre
+        cliquer(at, "Lancer le swipe" if i == n - 1 else "Suivant")
         assert not at.exception
     assert at.session_state["ecran"] == "quiz" and at.session_state["qcm_fini"]
     assert at.session_state["interets_matieres_aimees"] == ["Maths", "SES"]
     assert at.session_state["perso_pratique_theorie"] == PRATIQUE
-    assert at.session_state.get("matieres_difficiles") is None
+    assert at.session_state.get("matieres_difficiles") == ["Philo"]  # avant : None (« Passer » effaçait)
     assert reponses_depuis(at.session_state)["ambition_duree"] == "2 ans"  # remuneration_rapide
     at = du_swipe_a_la_fiche(at, avec_lieu=True)
     assert 0 < len(boutons(at, "Voir les établissements")) <= 10
@@ -245,6 +269,7 @@ def test_parcours_complet_avec_qcm_et_lieu():
 
 def test_qcm_precedent_revient_a_la_presentation():
     at = jusqu_au_qcm()
+    repondre(at, general.QUESTIONS[0])  # question obligatoire
     cliquer(at, "Suivant")
     assert at.session_state["qcm_index"] == 1
     cliquer(at, "← Précédent")

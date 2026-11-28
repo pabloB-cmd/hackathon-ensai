@@ -1,13 +1,18 @@
 """QCM général (avant le swipe) et bloc « Lieu » (écran des formations) — propriétaire : Pablo.
 
-QCM : une question par écran, barre de progression, Précédent / Passer / Suivant.
+QCM : une question par écran, barre de progression, Précédent / Suivant.
+Toutes les questions du QCM sont obligatoires (Charles) : pas de « Passer », « Suivant » grisé tant
+qu'il n'y a pas de réponse (app/obligatoire.py) ; questions 3, 4, 5 et 9 en grandes cartes
+(app/choix_cartes.py). Le bloc « Lieu » reste facultatif.
 Chaque réponse va dans st.session_state[<clé>] (engine/questionnaires/general.py et lieu.py),
 même quand le widget n'est plus affiché. Préférences déclarées, pas un test psychologique.
 """
 
 import streamlit as st
 
+from app.choix_cartes import choix_cartes
 from app.navigation import aller_a
+from app.obligatoire import MESSAGE_REPONSE, champ_autre, reponse_question_valide
 from app.style import carte
 from engine.questionnaires import general, lieu, toutes_les_cles
 from engine.questionnaires.commun import CHOIX, LISTE, MULTI, valeur
@@ -15,6 +20,8 @@ from engine.questionnaires.geographie import phrase_departement
 
 CLE_INDEX = "qcm_index"
 PREFIXE_WIDGET = "w_q_"
+# Choix unique affiché en grandes cartes 2 colonnes, comme « Ce que tu cherches » (mêmes clés, mêmes valeurs).
+QUESTIONS_EN_CARTES = {"perso_pratique_theorie", "perso_encadrement", "perso_seul_groupe", "remuneration_rapide"}
 
 
 def effacer_reponses_questionnaires():
@@ -47,7 +54,9 @@ def widget_question(q, titre=True):
         if enregistre not in options:
             enregistre = None
         extra = {} if _preremplir(wk, enregistre) else {"index": None}
-        if q["type"] == CHOIX:
+        if q["type"] == CHOIX and cle in QUESTIONS_EN_CARTES:
+            v = choix_cartes(cle, options, prefixe_boutons=PREFIXE_WIDGET)
+        elif q["type"] == CHOIX:
             v = st.radio(q["texte"], options, key=wk, label_visibility=visibilite, **extra)
         else:
             v = st.selectbox(q["texte"], options, key=wk, label_visibility=visibilite,
@@ -85,33 +94,31 @@ def ecran_qcm():
     n = len(questions)
     index = min(max(st.session_state.get(CLE_INDEX, 0), 0), n - 1)
     st.title(f"📝 {general.TITRE}")
-    st.caption(general.OBJECTIF + " Ce n'est pas un test : juste tes préférences.")
+    st.caption(general.OBJECTIF.replace(" Tout est facultatif.", "")  # questions obligatoires (Charles)
+               + " Ce n'est pas un test : juste tes préférences.")
     st.progress(index / n, text=f"Question {index + 1} / {n}")
     q = questions[index]
     with carte("question"):
         widget_question(q)
+        autre = champ_autre(q, PREFIXE_WIDGET)
         st.caption(f"💡 **Pourquoi on te demande ça ?** {q['pourquoi']}")
 
+    repondu = reponse_question_valide(q, st.session_state.get(q["cle"]), autre)
     derniere = index == n - 1
-    col_prec, col_passer, col_suiv = st.columns(3)
+    col_prec, col_suiv = st.columns(2)
     if col_prec.button("← Précédent", use_container_width=True):
         if index == 0:
             aller_a("presentation")
         _aller(index - 1)
-    if col_passer.button("Passer", use_container_width=True):
-        _effacer(q)
-        if derniere:
-            _vers_le_swipe()
-        _aller(index + 1)
     if col_suiv.button("Lancer le swipe →" if derniere else "Suivant →", type="primary",
-                       use_container_width=True):
+                       use_container_width=True, disabled=not repondu):
         if derniere:
             _vers_le_swipe()
         _aller(index + 1)
-    if st.button("⏭ Passer tout le questionnaire", key="qcm_tout_passer"):
-        _vers_le_swipe()
-    st.caption("Toutes les questions sont facultatives. On ne demande jamais ton nom, ton adresse "
-               "ni les revenus de ta famille. Règles de classement : HYPOTHÈSE de l'équipe.")
+    if not repondu:
+        st.info(MESSAGE_REPONSE)
+    st.caption("On ne demande jamais ton nom, ton adresse ni les revenus de ta famille. "
+               "Règles de classement : HYPOTHÈSE de l'équipe.")
 
 
 # --- Bloc « Lieu » -----------------------------------------------------------------------------

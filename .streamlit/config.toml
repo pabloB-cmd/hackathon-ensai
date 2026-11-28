@@ -8,46 +8,59 @@ toolbarMode = "minimal"
 [browser]
 gatherUsageStats = false
 
+# Thème « cahier d'école », tons classiques et sobres (détails CSS dans app/style.py).
 [theme]
-font = "Inter, system-ui, sans-serif"
-headingFont = "'Bricolage Grotesque', Inter, system-ui, sans-serif"
-baseRadius = "16px"
-buttonRadius = "12px"
+font = "'Atkinson Hyperlegible', Verdana, sans-serif"
+headingFont = "Caveat, 'Segoe Print', cursive"
+baseFontSize = 17
+baseRadius = "4px"
+buttonRadius = "4px"
 showWidgetBorder = true
 
-# Polices libres (SIL Open Font License), copiées dans app/static/fonts/.
+# Polices libres (SIL Open Font License 1.1), copiées dans app/static/fonts/ avec leur licence.
 [[theme.fontFaces]]
-family = "Inter"
-url = "app/static/fonts/inter.woff2"
-weight = "100 900"
+family = "Caveat"
+url = "app/static/fonts/caveat.woff2"
+weight = "400 700"
 
 [[theme.fontFaces]]
-family = "Bricolage Grotesque"
-url = "app/static/fonts/bricolage-grotesque.woff2"
-weight = "200 800"
+family = "Atkinson Hyperlegible"
+url = "app/static/fonts/atkinson-hyperlegible-400.woff2"
+weight = 400
 
-# Thème clair (contraste texte/fond ≥ 4,5:1)
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible"
+url = "app/static/fonts/atkinson-hyperlegible-400-italic.woff2"
+weight = 400
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Atkinson Hyperlegible"
+url = "app/static/fonts/atkinson-hyperlegible-700.woff2"
+weight = 700
+
+# Mode clair : ivoire, encre bleu profond, bordeaux (contrastes WCAG : encre/ivoire 13:1 ; bordeaux/ivoire 8,5:1)
 [theme.light]
-primaryColor = "#5B5BF0"
-backgroundColor = "#F7F7FB"
-secondaryBackgroundColor = "#EEEEF6"
-textColor = "#14141F"
-linkColor = "#4141C8"
-borderColor = "#E2E2EE"
+primaryColor = "#7A2E3A"
+backgroundColor = "#F7F5F0"
+secondaryBackgroundColor = "#EFEBE2"
+textColor = "#1F2A44"
+linkColor = "#7A2E3A"
+borderColor = "#80868F"  # bordures des champs ≥ 3:1 (WCAG 1.4.11)
 
 [theme.light.sidebar]
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F3FA"
+backgroundColor = "#EFEBE2"
+secondaryBackgroundColor = "#F7F5F0"
 
-# Thème sombre : mêmes teintes adaptées, pas une inversion
+# Mode sombre : bleu nuit, texte ivoire, accents éclaircis (ivoire/nuit 14:1 ; bordeaux clair/nuit 6,7:1)
 [theme.dark]
-primaryColor = "#5B5BF0"
-backgroundColor = "#0F0F17"
-secondaryBackgroundColor = "#1A1A26"
-textColor = "#EDEDF5"
-linkColor = "#A5A5FF"
-borderColor = "#2A2A3C"
+primaryColor = "#D98C99"
+backgroundColor = "#161B26"
+secondaryBackgroundColor = "#1E2533"
+textColor = "#ECE8DF"
+linkColor = "#D98C99"
+borderColor = "#6E788C"  # ≥ 3:1
 
 [theme.dark.sidebar]
-backgroundColor = "#14141F"
-secondaryBackgroundColor = "#1F1F2E"
+backgroundColor = "#121722"
+secondaryBackgroundColor = "#1E2533"
