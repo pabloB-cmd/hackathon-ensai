@@ -282,6 +282,11 @@ body[data-swipe-pret="oui"] .st-key-carte_quiz { display: none !important; }
 }
 h1.titre-hero { font-size: 3rem !important; font-weight: 700; line-height: 1.25 !important; max-width: none; }
 [data-testid="stMarkdownContainer"]:has(.titre-hero) h1.titre-hero { padding: 0 4px 0.1em 4px; margin: 0; }
+.logo-accueil img { display: block; width: 260px; max-width: 70vw; height: auto; }
+@media (prefers-color-scheme: dark) {  /* barre latérale : logo au texte clair sur fond sombre */
+    [data-testid="stSidebarHeader"] img, [data-testid="stHeaderLogo"], [data-testid="stSidebarLogo"],
+    img[data-testid="stLogo"] { content: url("app/static/logo_sombre.png"); }
+}
 .slogan { font-size: 1.25rem; font-weight: 600; color: var(--bordeaux); margin: 4px 0 8px 0; }
 [data-testid="stSidebarHeader"] img, [data-testid="stLogo"] { height: 3rem !important; max-height: 3rem !important; }
 /* Liste des métiers : grandes cartes horizontales (Charles) */

@@ -48,7 +48,7 @@ from engine.profil import (  # noqa: E402
     meilleurs_domaines, ordre_cartes, rang_texte,
 )
 
-LOGO = str(Path(__file__).resolve().parent / "static" / "logo.png")  # logo CapOrient (Charles)
+LOGO = str(Path(__file__).resolve().parent / "static" / "logo_transparent.png")  # logo CapOrient (Charles)
 st.set_page_config(page_title="CapOrient", page_icon=LOGO, layout="wide")
 st.logo(LOGO, size="large")  # en haut de la barre latérale
 appliquer_style()

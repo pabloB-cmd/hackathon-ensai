@@ -274,3 +274,8 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Décision : `_formations_equivalentes` de Pablo (basée sur le département) n'est plus appelée sur cette page, mais elle n'est pas supprimée.
 - La bibliothèque universitaire filtre seulement s'il reste au moins un établissement dans le rayon.
 - Tests ajoutés dans `tests/test_lieu_questionnaire.py` : à 5 km, aucune ligne au-delà ; 0 résultat → pas de tableau et le bon message.
+### 2. Logo sur fond transparent : fait
+- `scripts/logo_transparent.py` (Pillow et numpy) crée `app/static/logo_transparent.png` et `app/static/logo_sombre.png` à partir de `logo.png`, qui est gardé tel quel.
+- Détourage sans halo : chaque pixel est vu comme un mélange « couleur du logo + blanc » (indigo, lavande, bleu nuit). La part de blanc devient de la transparence. Aucun pixel semi-transparent quasi blanc ne reste.
+- Version sombre : le bleu nuit (« Cap » et le slogan) devient gris clair.
+- Accueil : balise `<picture>` (version sombre si `prefers-color-scheme: dark`). Barre latérale : `st.logo` avec la version transparente, remplacée par la version sombre en CSS en mode sombre (`stSidebarLogo`). Favicon : version transparente.

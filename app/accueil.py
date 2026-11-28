@@ -59,8 +59,11 @@ def _nombre(n):
 
 def _bandeau():
     with st.container(key="hero"):
-        st.image(LOGO, width=260)  # logo CapOrient + slogan (Charles)
+        # Logo sur fond transparent ; version claire du texte en mode sombre (Charles).
         st.markdown(
+            '<picture class="logo-accueil">'
+            '<source srcset="app/static/logo_sombre.png" media="(prefers-color-scheme: dark)">'
+            '<img src="app/static/logo_transparent.png" alt="CapOrient" width="260"></picture>'
             f'<p class="slogan">{echapper(SLOGAN)}</p>'
             f'<h1 class="titre-hero">{echapper(ACCROCHE)}</h1>'
             f'<p class="phrase-hero">{echapper(PHRASE)}</p>',
