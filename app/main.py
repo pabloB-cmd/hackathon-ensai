@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.accueil import ecran_accueil  # noqa: E402
 from app.choix_cartes import choix_cartes  # noqa: E402
 from app.lieu import ecran_lieu  # noqa: E402
+from app.aides import ecran_aides  # noqa: E402
 from engine.compatibilite import SEUIL_AFFICHAGE, domaines_a_afficher, scores_domaines  # noqa: E402
 from app.questionnaire_continu import entete, pied, titre_etape, titre_question, total_questions  # noqa: E402
 from app.barre_laterale import afficher_barre_laterale  # noqa: E402
@@ -47,7 +48,9 @@ from engine.profil import (  # noqa: E402
     meilleurs_domaines, ordre_cartes, rang_texte,
 )
 
-st.set_page_config(page_title="Chemins", page_icon="🧭", layout="wide")
+LOGO = str(Path(__file__).resolve().parent / "static" / "logo_transparent.png")  # logo CapOrient (Charles)
+st.set_page_config(page_title="CapOrient", page_icon=LOGO, layout="wide")
+st.logo(LOGO, size="large")  # en haut de la barre latérale
 appliquer_style()
 
 NON_DISPONIBLE = "information non disponible"
@@ -158,16 +161,19 @@ def page_pseudo():
 
 
 def page_age():
-    choix_cartes("age", AGES, stockage=st.session_state["profil"], prefixe_boutons="w_profil_")  # cartes (Charles)
+    champ(st.selectbox, "age", "Ton âge", options=AGES, index=None, placeholder="Choisis ton âge",
+          label_visibility="collapsed")  # liste déroulante, sans valeur par défaut (Charles)
     return reponse_valide(AGE, st.session_state["profil"])
 
 
 def page_situation():
     profil = st.session_state["profil"]
     par_categorie = situations_par_categorie(ref_situations())
-    # nouvelle catégorie : la situation précise et les spécialités repartent de zéro (cartes : Charles)
-    categorie = choix_cartes("categorie", list(par_categorie), stockage=profil, prefixe_boutons="w_profil_",
-                             quand_change=lambda: oublier("situation", "specialites"))
+    avant = profil.get("categorie")
+    categorie = champ(st.selectbox, "categorie", "Ta situation actuelle", options=list(par_categorie),
+                      index=None, placeholder="Choisis ta situation", label_visibility="collapsed")
+    if categorie != avant:  # nouvelle catégorie : la situation précise et les spécialités repartent de zéro
+        oublier("situation", "specialites")
     if categorie:
         options = par_categorie[categorie]
         if len(options) == 1:
@@ -292,12 +298,12 @@ def ecran_quiz():
             choix = NON
         if col_oui.button("👍 Ça m'intéresse", key="swipe_oui", use_container_width=True):
             choix = OUI
-        if st.button("⏭ Je ne sais pas", key="swipe_passe", type="tertiary"):
+        if st.button("Je ne sais pas", key="swipe_passe", type="tertiary"):
             choix = PASSE
     if choix and enregistrer_reponse(reponses, id_carte, choix):
         st.rerun()
     st.divider()
-    if st.button("📊 Voir mes résultats", type="primary", use_container_width=True):
+    if st.button("Voir mes résultats", type="primary", use_container_width=True):
         aller_a("resultat")
     if cartes_comptees(reponses) < SEUIL_FIABLE:
         st.caption(f"⚠️ {MESSAGE_PEU_FIABLE}.")
@@ -386,7 +392,7 @@ def ecran_resultat():
         st.info(f"Encore {reste} carte{'s' if reste > 1 else ''} pour voir tes domaines")
         if st.button(f"← Continuer à swiper ({nb} / {total})", type="primary"):
             aller_a("quiz")
-        if st.button("↺ Recommencer"):
+        if st.button("Recommencer"):
             recommencer()
         return
     st.info(MESSAGE_LIMITE)
@@ -446,12 +452,12 @@ def ecran_resultat():
             else:
                 st.write(f"**{nom}** — information non disponible (aucune carte de ce type)")
     if not general.a_repondu(st.session_state):  # QCM passé : on peut y revenir
-        if st.button("📝 Répondre aux questions sur toi (facultatif)"):
+        if st.button("Répondre aux questions sur toi (facultatif)"):
             st.session_state["qcm_index"] = 0
             aller_a("qcm")
         st.caption("Matières, façon d'apprendre, objectifs : elles classent les métiers et les formations.")
 
-    if st.button("↺ Recommencer"):
+    if st.button("Recommencer"):
         recommencer()
 
 
@@ -460,7 +466,8 @@ ECRANS = {
     "qcm": ecran_qcm,
     "resultat": ecran_resultat, "metiers": ecran_metiers, "fiche_metier": ecran_fiche_metier,
     "etablissements": ecran_formation, "opportunites": ecran_opportunites,
-    "lieu": ecran_lieu,  # bloc « Trouver les écoles près de chez moi » seul (Charles)
+    "lieu": ecran_lieu,  # « Trouver une école près de chez moi » (Charles)
+    "aides": ecran_aides,  # « Mes aides financières » (Charles)
 }
 
 initialiser()

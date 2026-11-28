@@ -169,10 +169,10 @@ def jusqu_au_qcm():
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
     # étapes obligatoires (branche de Charles) : une réponse par étape, plus de « Passer »
-    choisir(at, "17 ans")  # questions à choix : grandes cartes (app/choix_cartes.py)
+    at.selectbox[0].set_value("17 ans").run()  # âge : liste déroulante
     cliquer(at, "Suivant")
-    choisir(at, "Sans activité / en recherche")
-    at.selectbox[0].set_value("Sans activité").run()
+    at.selectbox[0].set_value("Sans activité / en recherche").run()
+    at.selectbox[1].set_value("Sans activité").run()
     cliquer(at, "Suivant")
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")
@@ -207,17 +207,17 @@ def repondre_a_tout_le_qcm(at):
 def du_swipe_a_la_fiche(at, avec_lieu):
     for _ in range(12):
         cliquer(at, "👍")
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert at.session_state["ecran"] == "resultat"
     cliquer(at, "Voir les métiers")
     assert at.session_state["ecran"] == "metiers"
-    assert 0 < len(boutons(at, "Voir la fiche")) <= 10
+    assert 0 < len([b for b in at.button if b.label == "+"]) <= 10  # cartes métier : « + » ouvre la fiche
     at.session_state["domaine_choisi"] = "commerce_gestion"  # domaine avec des formations Parcoursup
     at.session_state["metier_choisi"] = "expert_comptable"
     at.session_state["ecran"] = "fiche_metier"
     if avec_lieu:  # bloc « Trouver les écoles près de chez moi » entièrement rempli
         at.session_state["geo_departement"] = DEP
-        for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"),
+        for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"), ("geo_ville", "Rennes"), ("geo_domicile", "Rester chez mes parents"), ("geo_bu", "Peu importe"), 
                             ("geo_temps_trajet_max", "Plus d'1 h"), ("geo_equivalent_ailleurs", "Non")]:
             at.session_state[cle] = valeur
     at.run()
@@ -239,7 +239,7 @@ def test_parcours_complet_sans_qcm_et_sans_lieu():
     at.session_state["ecran"] = "etablissements"
     at.run()
     assert not at.exception and len(at.dataframe) == 0
-    assert any("Indique ta localisation" in i.value for i in at.info)
+    assert any("Remplis « Trouver une école près de chez moi »" in i.value for i in at.info)
 
 
 def test_parcours_complet_avec_qcm_et_lieu():

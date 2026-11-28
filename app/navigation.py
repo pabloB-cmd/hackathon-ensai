@@ -14,7 +14,7 @@ TITRES = {
     "resultat": "Mes 3 domaines", "metiers": "Métiers d'un domaine", "fiche_metier": "Fiche métier",
     "etablissements": "Formation",
 }
-ECRANS_MENU = {"opportunites"}
+ECRANS_MENU = {"opportunites", "aides"}  # « aides » : Charles
 ANCIENS_NOMS = {"demarrage": "presentation"}
 
 

@@ -13,7 +13,8 @@ from engine.questionnaires import lieu
 
 MAIN = str(Path(__file__).resolve().parent.parent / "app" / "main.py")
 FORMATION = "BTS - Services - Comptabilité et gestion"
-LIEU = {"geo_departement": "Ille-et-Vilaine", "geo_rester_parents": "Oui", "geo_autre_region": "Oui",
+LIEU = {"geo_departement": "Ille-et-Vilaine", "geo_ville": "Rennes", "geo_domicile": "Rester chez mes parents",
+        "geo_bu": "Peu importe", "geo_rester_parents": "Oui", "geo_autre_region": "Oui",
         "geo_temps_trajet_max": "Plus d'1 h", "geo_equivalent_ailleurs": "Non"}
 
 
@@ -64,12 +65,11 @@ def test_page_formation_bloc_lieu_et_dix_etablissements():
     at.session_state["formation_choisie"] = FORMATION
     at.session_state["ecran"] = "etablissements"
     at.run()
-    assert any(e.label == "📍 Trouver les écoles près de chez moi" for e in at.expander)
-    assert len(at.dataframe) == 0
-    at.selectbox(key="w_q_geo_departement").set_value(LIEU["geo_departement"]).run()  # comme l'élève
-    assert len(at.dataframe) == 0  # commencé mais incomplet : toutes les questions sont obligatoires
-    for q in lieu.QUESTIONS[1:]:  # clic sur la carte de la réponse (clé w_q_<question>_<n° d'option>)
-        at.button(key=f"w_q_{q['cle']}_{q['options'].index(LIEU[q['cle']])}").click().run()
+    assert len(at.dataframe) == 0  # sans questionnaire de localisation : pas d'établissements
+    assert at.button(key="aller_lieu").label == "Trouver une école près de chez moi"
+    for cle, valeur in LIEU.items():  # questionnaire rempli (réponses enregistrées)
+        at.session_state[cle] = valeur
+    at.run()
     assert not at.exception
     tableau = at.dataframe[0].value
     assert len(tableau) == 10 and "Distance (km)" in tableau.columns
@@ -80,8 +80,31 @@ def test_bouton_de_la_barre_laterale():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "resultat"
     at.run()
+    assert at.sidebar.button(key="menu_lieu").disabled  # quiz pas fait : grisé
+    at.session_state["presentation_finie"] = True
+    at.session_state["reponses"] = {str(i): "oui" for i in range(1, 11)}
+    at.run()
     at.sidebar.button(key="menu_lieu").click().run()
     assert at.session_state["ecran"] == "lieu" and not at.exception  # aucune formation choisie : bloc seul
     at.session_state["formation_choisie"] = FORMATION
     at.sidebar.button(key="menu_lieu").click().run()
-    assert at.session_state["ecran"] == "etablissements"
+    assert at.session_state["ecran"] == "lieu"  # toujours le questionnaire de localisation
+
+
+def test_fiche_formation_redigee_par_type():
+    import pandas as pd
+    df = pd.read_csv(Path(__file__).resolve().parent.parent / "data" / "fiches_formations.csv", dtype=str)
+    assert set(df["niveau_rythme"]) <= {"léger", "moyen", "intense"}
+    assert all("à vérifier par Axel" in e for e in df["etiquette"])
+    at = AppTest.from_file(MAIN, default_timeout=60)
+    at.session_state["formation_choisie"] = FORMATION
+    at.session_state["ecran"] = "etablissements"
+    at.run()
+    textes = " ".join(m.value for m in at.markdown)
+    for intertitre in ["À quoi ressemble une semaine", "Ce que tu vas apprendre", "Le rythme", "Pour y entrer",
+                       "Et après ?"]:
+        assert intertitre in textes
+    assert "Rythme moyen." in textes and "taux d'accès Parcoursup 2025" in textes
+    assert "Volume de travail" not in textes  # plus de grille de petits blocs
+    assert [m.label for m in at.metric] == ["Type", "Durée"]
+    assert sum("Sources :" in c.value for c in at.caption) == 1  # une seule note de sources (sans localisation)

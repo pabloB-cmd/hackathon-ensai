@@ -190,3 +190,112 @@ Mis à jour le 28/11/2026 (branche `feature/charles-donnees`).
 - Code postal → commune : la base officielle La Poste n'a pas de coordonnées GPS, donc on demande le département (décision de Charles).
 ### Attendu des autres
 - Pablo : relire `app/main.py`, `app/parcours.py` et `app/barre_laterale.py`.
+
+## 28/11 (avant 12h05) — série « CapOrient » (autonomie, décisions notées ici)
+### Partie 1 — Logo et emojis : fait
+- `app/static/logo.png` : `st.logo` (haut de la barre latérale), `page_icon` (favicon), `page_title="CapOrient"`. Sur l'accueil : le logo remplace l'étiquette « 🧭 Chemins », avec le slogan « Swipe, trouve ton cap. » dessous.
+- Emojis retirés des titres, boutons et menus : Mes pistes, Mes opportunités, Trouver une école près de chez moi, Je ne sais pas, Voir mes résultats, Recommencer, Quiz de présentation, titre « Métiers : … », repères de l'accueil. Gardés : 👍 / 👎 du swipe.
+- Décision : l'emoji de chaque domaine reste dans sa carte de résultat (c'est un contenu, pas un titre ni un bouton).
+- Fichiers de Pablo touchés : `app/main.py`, `app/accueil.py`, `app/barre_laterale.py`, `app/opportunites.py`, `app/qcm.py`, `app/parcours.py` (libellés seulement). Les tests sont adaptés aux nouveaux libellés.
+### Partie 2 — Liste des métiers : fait
+- Une grande carte horizontale pleine largeur par métier : nom, « Compatibilité X % », une phrase (la 1re de la description Onisep, en entier), bouton « + » à droite vers la fiche. Le badge du domaine, la durée et la ligne « Pourquoi » sont retirés.
+- Les 10 meilleurs métiers, puis « Voir les autres métiers (+N) », qui affiche tout le reste (clé `nb_metiers_<domaine>` de Pablo).
+- Test adapté : la continuité (BUT suivi) se vérifie maintenant par l'ordre des métiers, puisque la ligne « Pourquoi » n'est plus affichée.
+### Partie 3 — Fiche métier : fait
+- Ordre : « Présentation du métier » (2 à 3 phrases entières, environ 5 lignes), « Pourquoi ça pourrait te plaire », « Salaire », « Les formations pour y arriver » (grille des 10 formations et bouton « Voir la formation → »).
+- « Pourquoi » : les raisons du moteur de Pablo (`classer`, swipe et QCM) réécrites en phrases par `engine/redaction.py`. Rien n'est inventé.
+- Salaire : « Début de carrière » = colonne `salaire` de metiers.csv (renseignée pour les 370 métiers, fichier de l'équipe).
+  - Le salaire avec de l'expérience n'existe dans aucun fichier.
+  - Décision : `data/salaires_a_verifier.csv` est créé **vide** (en-têtes seulement), à remplir par Axel. Ses lignes seront affichées « (estimation) ». Je n'ai inventé aucun chiffre.
+- Retirés : les encadrés Recrutements 2026 et Recrutements difficiles, « Le marché du travail », « Types de formation », la ligne « Pourquoi » et le 📍 des cartes formation.
+- Une seule note de sources en bas de la fiche.
+- Nouveau fichier : `tests/test_redaction.py`.
+### Partie 4 — Fiche formation : fait
+- « La formation en bref » : Emploi du temps type, Matières clés, Volume de travail (léger / moyen / intense), Sélectivité (taux d'accès Parcoursup 2025 RÉEL, selon l'établissement), Profil attendu, Passerelles possibles, Autres débouchés.
+- Les contenus sont rédigés PAR TYPE (Fili) dans `data/fiches_formations.csv` (« HYPOTHÈSE de l'équipe — à vérifier par Axel »), avec `engine/fiches_formations.py` pour les lire. Rien de propre à un établissement. Décision : pour le type « Autre formation », on affiche seulement la sélectivité et « information non disponible ».
+- Encadrés gardés : Type, Durée. Le taux d'accès passe dans « Sélectivité ».
+- Établissements : le tableau existant (taux d'accès, lien Parcoursup, distance) s'affiche seulement si le questionnaire de localisation est rempli, et il est filtré selon les réponses. Sinon : « Remplis « Trouver une école près de chez moi » pour voir les établissements », avec un bouton vers l'écran `lieu`.
+- Le bloc n'est plus sur la page formation. L'écran `lieu` renvoie vers la formation choisie une fois rempli. Le bouton de la barre latérale mène toujours à l'écran `lieu`.
+### Partie 5 — « Trouver une école près de chez moi » : fait
+- Accessible seulement quand le quiz de présentation est fini ET qu'au moins 10 cartes ont été swipées (⏭ = demi-carte). Sinon, le bouton de la barre latérale est grisé avec « Termine le quiz et swipe au moins 10 cartes ».
+- Écran `lieu` (`app/lieu.py`) : une question par écran, même mise en forme que le quiz, toutes obligatoires (« Suivant » grisé, message).
+  1. Département : liste avec recherche.
+  2. Ville : communes du département présentes dans Parcoursup, avec recherche. Pour Paris, la question est sautée. Décision : Lyon et Marseille sont regroupées sans arrondissement, pour qu'on n'ait pas à le choisir.
+  3. Rester chez ses parents ou quitter le domicile.
+  4. Logement (louer ou CROUS) : seulement si l'élève part.
+  5. Temps de transport.
+  6. Bibliothèque universitaire.
+  7. Formations équivalentes ailleurs.
+- Clés de Pablo gardées : `geo_departement`, `geo_rester_parents` (déduite : « Oui » / « Non »), `geo_temps_trajet_max`, `geo_equivalent_ailleurs`. Nouvelles clés : `geo_ville`, `geo_domicile`, `geo_logement`, `geo_bu`, `geo_distance_max`. La question « autre région » n'est plus posée (pas dans la liste demandée) : le filtre de région reste dans le code, sans être utilisé.
+- Distance : depuis le centre de la ville (moyenne GPS de ses formations), sinon depuis le centre du département (HYPOTHÈSE).
+- Bibliothèque universitaire (HYPOTHÈSE) : les données ne le disent pas, donc les formations universitaires (licence, L.AS, PASS, BUT) comptent comme « avec BU ». Si l'élève en veut une, seules ces formations sont gardées (s'il n'y en a aucune, on garde tout).
+- Résultats : filtre « Distance maximum » 5 / 25 / 50 / 100 / 200 km / Sans limite. Prérempli (HYPOTHÈSE) :
+  - chez les parents : selon le trajet (< 30 min → 25 km, 1 h → 50 km, plus → 100 km) ;
+  - si l'élève part : louer → sans limite, CROUS → 200 km.
+- Les questions de Pablo (`engine/questionnaires/lieu.py`) ne sont pas modifiées. Les logements CROUS ne sont pas dans les données : la réponse sert seulement au filtre prérempli.
+- Nouveau fichier `tests/test_lieu_questionnaire.py`, tests existants adaptés. pytest : 383 réussis, 7 ignorés.
+### Partie 6 — « Mes aides financières » : fait
+- Le bouton de la barre latérale (même clé `menu_opportunites`) s'appelle « Mes aides financières » et ouvre le nouvel écran `aides` (`app/aides.py`, ajouté à `ECRANS_MENU` dans `app/navigation.py`, avec « ← Revenir »).
+- Décision : l'écran « Mes opportunités » de Pablo n'est plus dans le menu, mais il n'est pas supprimé (toujours enregistré dans `ECRANS`, tests gardés).
+- 7 questions obligatoires en cartes : âge, statut, logement, revenus des parents (ordre de grandeur, sans montant demandé), frères et sœurs à charge, distance du domicile, alternance. Les aides s'affichent seulement quand tout est rempli.
+- Les aides PROBABLES viennent de `data/aides.csv` (« HYPOTHÈSE de l'équipe, à vérifier par Axel », conditions simplifiées, AUCUN montant ni barème) : bourse CROUS, APL / ALS de la CAF, aide à la mobilité Parcoursup, Visale, aide au permis pour les apprentis, et le simulateur 1jeune1solution.
+- Chaque aide a une phrase d'explication, « Éligibilité probable, à confirmer » et le lien du simulateur officiel.
+- Les réponses « revenus » et « frères et sœurs » ne filtrent rien (pas de barème inventé) : seul le simulateur officiel calcule.
+- Nouveau fichier `tests/test_aides.py`. pytest : 387 réussis, 7 ignorés. Lancement rapide : page, logo et police servis (HTTP 200).
+
+### Bilan avant 12h05
+- **Fait** : les 6 parties, chacune commitée et poussée séparément sur `feature/charles-donnees`, sans merge.
+- **Pas fait / limites**
+  - Salaire avec de l'expérience : absent des données, donc `data/salaires_a_verifier.csv` est vide, à remplir par Axel.
+  - Logements CROUS et bibliothèques universitaires : absents des données (règles HYPOTHÈSE).
+  - Liens et règles des aides : à vérifier par Axel.
+  - Pas de parcours complet dans le navigateur ni de capture (consigne).
+- **À tester par Charles**
+  1. Logo dans la barre latérale, sur l'accueil et dans l'onglet (favicon).
+  2. Plus aucun emoji dans les titres, boutons et menus, sauf 👍 / 👎.
+  3. Métiers d'un domaine : cartes pleine largeur, « + », « Voir les autres métiers ».
+  4. Fiche métier : 4 sections dans l'ordre, une seule note de sources en bas.
+  5. Fiche formation : rubriques, puis bouton vers « Trouver une école ».
+  6. Questionnaire de localisation : avec Paris, Lyon et un départ du domicile (question logement).
+  7. Filtre de distance sur une formation.
+  8. « Mes aides financières » avec un profil étudiant puis un profil apprenti.
+  9. Affichage en mode sombre et sur mobile.
+### Retouches
+- « Mes aides financières » : les questions sur les revenus des parents et la fratrie sont supprimées, car elles ne changeaient aucun résultat. Il reste 5 questions, et chacune sert au moins à une règle de `data/aides.csv` (test `test_pas_de_question_inutile`).
+- Fiche métier : un salaire avec de l'expérience vide n'affiche rien (aucun « à compléter »). C'était déjà le cas ; un test le vérifie maintenant.
+- pytest : 388 réussis, 7 ignorés.
+
+## 28/11 (avant 12h00) — 4 corrections
+### 1. Filtre de distance strict : fait
+- Bug corrigé : quand aucun établissement n'était dans le rayon, les 10 plus proches s'affichaient quand même. Le filtre est maintenant STRICT et compare la distance exacte (avant arrondi) : 1 établissement → 1 ligne ; 0 → pas de tableau.
+- Titre fidèle : « N établissements à moins de X km » (« : les 10 plus proches » s'il y en a plus de 10).
+- Rayon vide : « Aucun établissement à moins de X km. », puis les formations équivalentes (même type et même filière, autre intitulé) DANS le même rayon, signalées comme « Ce ne sont PAS la formation choisie ». Sans équivalente : « Rien à moins de X km. Essaie un rayon plus grand. »
+- Décision : si l'élève a répondu « Non » aux formations équivalentes, on n'en propose pas.
+- Décision : `_formations_equivalentes` de Pablo (basée sur le département) n'est plus appelée sur cette page, mais elle n'est pas supprimée.
+- La bibliothèque universitaire filtre seulement s'il reste au moins un établissement dans le rayon.
+- Tests ajoutés dans `tests/test_lieu_questionnaire.py` : à 5 km, aucune ligne au-delà ; 0 résultat → pas de tableau et le bon message.
+### 2. Logo sur fond transparent : fait
+- `scripts/logo_transparent.py` (Pillow et numpy) crée `app/static/logo_transparent.png` et `app/static/logo_sombre.png` à partir de `logo.png`, qui est gardé tel quel.
+- Détourage sans halo : chaque pixel est vu comme un mélange « couleur du logo + blanc » (indigo, lavande, bleu nuit). La part de blanc devient de la transparence. Aucun pixel semi-transparent quasi blanc ne reste.
+- Version sombre : le bleu nuit (« Cap » et le slogan) devient gris clair.
+- Accueil : balise `<picture>` (version sombre si `prefers-color-scheme: dark`). Barre latérale : `st.logo` avec la version transparente, remplacée par la version sombre en CSS en mode sombre (`stSidebarLogo`). Favicon : version transparente.
+### 3. Âge et situation en liste déroulante : fait
+- `app/main.py` : l'âge et la catégorie de situation sont de nouveau des `st.selectbox` (via `champ` de Pablo), `index=None`, avec « Choisis ton âge » / « Choisis ta situation ». « Suivant » reste grisé tant que rien n'est choisi.
+- Mêmes options, mêmes clés (`profil["age"]`, `profil["categorie"]`), mêmes valeurs. Changer de catégorie efface toujours la situation précise et les spécialités.
+- Les questions de précision (formation, secteur d'emploi) s'affichent toujours sous la situation (tests).
+- Les spécialités et l'objectif restent en cartes. Tests adaptés.
+### 4. Fiche formation rédigée : fait
+- La grille de petits blocs est remplacée par un court article sans cadres, avec des intertitres sobres et des paragraphes de 3 à 5 lignes : « À quoi ressemble une semaine », « Ce que tu vas apprendre », « Le rythme » (« Rythme léger / moyen / intense », puis ce que ça veut dire concrètement), « Pour y entrer » (taux d'accès Parcoursup 2025 RÉEL, puis profil et attendus), « Et après ? ».
+- En haut : Type et Durée seulement. En bas de la présentation : une seule petite note de sources.
+- `data/fiches_formations.csv` est réécrit et enrichi, toujours PAR TYPE (10 types) et « à vérifier par Axel ». Seulement des fourchettes (« environ 28 à 33 heures »), rien de propre à un établissement.
+- Décision : pour le type « Autre formation », on affiche « Pour y entrer » (taux d'accès réel) et « information non disponible » pour le reste.
+- pytest : 392 réussis, 7 ignorés.
+
+### Bilan (avant 12h00)
+- Les 4 corrections sont faites, chacune commitée et poussée séparément, sans merge.
+- À tester par Charles :
+  1. Une formation à 5 km, puis à 25 km : aucune ligne au-delà du rayon, et un titre qui donne le nombre réel.
+  2. Un rayon vide : message, puis formations équivalentes ou « Essaie un rayon plus grand ».
+  3. Le logo en clair et en sombre (accueil et barre latérale).
+  4. L'âge et la situation en liste déroulante, avec les précisions qui s'affichent toujours.
+  5. La fiche formation rédigée d'un BTS, d'une licence et d'une CPGE.

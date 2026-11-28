@@ -48,7 +48,7 @@ def test_zero_carte_voir_mes_resultats():
     at = quiz_apres_presentation()
     assert not at.exception
     assert "0 / 100" in at.get("progress")[0].proto.text
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert at.session_state["ecran"] == "resultat"
     # avant 10 cartes : écran bloqué (plus de résultats « peu fiables »)
@@ -62,7 +62,7 @@ def test_une_carte_puis_resultats_puis_retour_au_swipe():
     cliquer(at, "👍")
     assert "1 / 100" in at.get("progress")[0].proto.text
     assert "Résultats peu fiables" in textes(at)
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert any("Encore 9 cartes pour voir tes domaines" in i.value for i in at.info)  # écran bloqué
     avant = " ".join(m.value for m in at.markdown)
@@ -72,7 +72,7 @@ def test_une_carte_puis_resultats_puis_retour_au_swipe():
     assert "1 / 100" in at.get("progress")[0].proto.text
     for _ in range(12):
         cliquer(at, "👍")
-    cliquer(at, "📊 Voir mes résultats")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert not any("Résultats peu fiables" in w.value for w in at.warning)
     assert " ".join(m.value for m in at.markdown) != avant
@@ -94,9 +94,12 @@ def test_100_cartes_puis_resultats():
 
 def test_barre_laterale_sans_questionnaires_ni_verrou():
     at = quiz_apres_presentation()
-    assert [b.label for b in at.sidebar.button] == ["🧭 Mes pistes", "✨ Mes opportunités",
-                                                    "📍 Trouver les écoles près de chez moi"]
-    assert all(not b.disabled for b in at.sidebar.button)  # plus de verrouillage à 10 cartes
+    assert [b.label for b in at.sidebar.button] == ["Mes pistes", "Mes aides financières",
+                                                    "Trouver une école près de chez moi"]
+    assert all(not b.disabled for b in at.sidebar.button[:2])  # plus de verrouillage à 10 cartes
+    # « Trouver une école » : grisé tant que le quiz n'est pas fini avec au moins 10 cartes swipées
+    assert at.sidebar.button[2].disabled
+    assert any("Termine le quiz et swipe au moins 10 cartes" in c.value for c in at.sidebar.caption)
     assert not any("🔒" in c.value for c in at.sidebar.caption)
 
 
@@ -105,17 +108,17 @@ def test_je_ne_sais_pas_vaut_une_demi_carte_pour_la_fiabilite():
     for _ in range(8):
         cliquer(at, "👍")
     for _ in range(3):
-        cliquer(at, "⏭")
+        cliquer(at, "Je ne sais pas")
     assert "Résultats peu fiables" in textes(at)  # 8 + 3 × 0,5 = 9,5
-    cliquer(at, "⏭")  # 8 + 4 × 0,5 = 10
+    cliquer(at, "Je ne sais pas")  # 8 + 4 × 0,5 = 10
     assert "Résultats peu fiables" not in textes(at)
 
 
 def test_que_des_je_ne_sais_pas_aucune_piste():
     at = quiz_apres_presentation()
     for _ in range(20):
-        cliquer(at, "⏭")
-    cliquer(at, "📊 Voir mes résultats")
+        cliquer(at, "Je ne sais pas")
+    cliquer(at, "Voir mes résultats")
     assert not at.exception
     assert any("aucun 👍" in w.value for w in at.warning)
 
@@ -133,16 +136,16 @@ def test_accueil_sans_image_puis_commencer():
     assert at.session_state["ecran"] == "accueil"
     assert len(at.sidebar.button) == 0  # pas de barre latérale sur l'accueil
     textes = " ".join(m.value for m in at.markdown)
-    assert "Chemins" in textes and "même si tu ne sais pas encore quoi faire" in textes
+    assert "Swipe, trouve ton cap." in textes and "même si tu ne sais pas encore quoi faire" in textes
     assert "Trouve ta voie, même si tu ne sais pas encore quoi faire" in textes  # bandeau
-    assert len(at.get("imgs")) == 0  # aucune image dans app/assets → pas de bannière d'images
+    assert len(at.get("imgs")) <= 1  # au plus le logo : aucune image dans app/assets → pas de bannière
     assert textes.count('class="carte-accueil') == 14  # Bento Grid : tous les domaines de domaines.csv
     assert "Comment ça marche" in textes and "14 252 formations" in textes  # RÉEL : formations.csv
     assert "HYPOTHÈSE" in textes  # « 5 min » est une estimation de l'équipe
     cliquer(at, "Commencer")
     assert at.session_state["ecran"] == "presentation"
     assert len(at.sidebar.button) == 3  # barre latérale visible dès la présentation
-    assert bouton(at, "🧭 Mes pistes").disabled
+    assert bouton(at, "Mes pistes").disabled
     assert not at.exception
 
 
@@ -151,13 +154,13 @@ def test_quiz_de_presentation_sans_passer_parcours_minimal():
     at = AppTest.from_file(MAIN, default_timeout=60)
     at.session_state["ecran"] = "presentation"
     at.run()
-    assert at.title[0].value == "🧭 Quiz de présentation"
+    assert at.title[0].value == "Quiz de présentation"
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
-    choisir(at, "17 ans")
+    at.selectbox[0].set_value("17 ans").run()
     cliquer(at, "Suivant")
-    choisir(at, "Sans activité / en recherche")
-    at.selectbox[0].set_value("Sans activité").run()
+    at.selectbox[0].set_value("Sans activité / en recherche").run()
+    at.selectbox[1].set_value("Sans activité").run()
     cliquer(at, "Suivant")
     at.multiselect[0].set_value(["Brevet (DNB)"]).run()
     cliquer(at, "Suivant")
@@ -167,7 +170,7 @@ def test_quiz_de_presentation_sans_passer_parcours_minimal():
     assert not at.exception
     assert at.session_state["ecran"] == "qcm"  # puis le QCM général, avant le swipe
     # même questionnaire : même titre, numérotation continue (5 questions de présentation + 9 du QCM)
-    assert at.title[0].value == "🧭 Quiz de présentation"
+    assert at.title[0].value == "Quiz de présentation"
     assert "Question 6 / 14" in at.get("progress")[0].proto.text
     assert not any("Quelques questions sur toi" in t.value for t in at.title)
     profil = at.session_state["profil"]
@@ -181,12 +184,13 @@ def test_age_obligatoire():
     at.session_state["etape"] = "age"
     at.run()
     assert any('class="titre-question">Ton âge<' in m.value for m in at.markdown)
-    ages = cartes(at, AGES)
-    assert [b.label for b in ages] == AGES and not any(b.proto.type == "primary" for b in ages)  # rien par défaut
+    age = at.selectbox[0]  # liste déroulante : un seul champ, toutes les options au clic
+    assert age.label == "Ton âge" and age.options == AGES and age.value is None  # rien par défaut
+    assert age.placeholder == "Choisis ton âge"
     assert bouton(at, "Suivant").disabled
     assert not any(b.label == "Passer" for b in at.button)
     assert any("Choisis ton âge pour continuer." in m.value for m in at.info)
-    choisir(at, "16 ans")
+    age.set_value("16 ans").run()
     assert not bouton(at, "Suivant").disabled
     cliquer(at, "Suivant")
     assert not at.exception and at.session_state["etape"] == "situation"
@@ -221,11 +225,11 @@ def test_quiz_de_presentation_rempli_avec_specialites():
     at.text_input[0].set_value("Etoile42").run()
     cliquer(at, "Suivant")
     # 2. âge
-    choisir(at, "17 ans")
+    at.selectbox[0].set_value("17 ans").run()
     cliquer(at, "Suivant")
     # 3. situation à 2 niveaux
-    choisir(at, "Lycée général")
-    at.selectbox[0].set_value("Terminale générale").run()
+    at.selectbox[0].set_value("Lycée général").run()
+    at.selectbox[1].set_value("Terminale générale").run()
     cliquer(at, "Suivant")
     # 4. spécialités (seulement en 1re / Tle générale)
     assert any("Tes spécialités (2 au maximum)" in m.value for m in at.markdown)
@@ -271,18 +275,22 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at.run()
     assert not at.exception
     assert any("Ordre alphabétique" in c.value for c in at.caption)
-    cliquer(at, "Voir la fiche")
+    cliquer(at, "+")
     assert at.session_state["ecran"] == "fiche_metier" and not at.exception
     # Fiche d'un métier de metiers.csv : types de formation reliés aux formations Parcoursup (HYPOTHÈSE)
     at.session_state["metier_choisi"] = "expert_comptable"
     at.run()
     assert not at.exception
-    assert [m.label for m in at.metric] == ["Salaire débutant", "Recrutements prévus en 2026",
-                                           "Recrutements jugés difficiles"]
+    # fiche réorganisée : présentation, pourquoi, salaire, formations ; plus de recrutements ni de marché
+    assert [m.label for m in at.metric] == ["Début de carrière"]
+    assert [h.value for h in at.subheader] == ["Présentation du métier", "Pourquoi ça pourrait te plaire",
+                                               "Salaire", "Les formations pour y arriver"]
     textes = " ".join(m.value for m in at.markdown)
-    assert "Types de formation" in textes and "Marché actuel" in textes
+    assert "Types de formation" not in textes and "Marché actuel" not in textes
+    assert "→" not in textes  # « Pourquoi » rédigé en phrases
     assert "BTS - Services - Comptabilité et gestion" in textes
-    assert any("HYPOTHÈSE (filière + mots-clés" in c.value for c in at.caption)
+    notes = [c.value for c in at.caption if "Sources" in c.value]
+    assert len(notes) == 1 and "HYPOTHÈSE (filière + mots-clés" in notes[0]  # une seule note en bas
     # Fiche métier : plus de bloc Lieu, bouton vers la page de chaque formation
     assert not any(b.label.startswith("Voir les établissements") for b in at.button)
     assert bouton(at, "Voir la formation")
@@ -291,18 +299,19 @@ def test_ancien_ecran_demarrage_et_parcours_metier_formation():
     at.session_state["ecran"] = "etablissements"
     at.run()
     assert not at.exception and len(at.dataframe) == 0
-    assert any("Indique ta localisation pour voir les écoles près de chez toi" in m.value for m in at.info)
-    # Bloc « Trouver les écoles près de chez moi » rempli → 10 établissements au plus, les plus proches
-    at.selectbox(key="w_q_geo_departement").set_value("Ille-et-Vilaine").run()
-    assert any("Réponds à toutes les questions" in m.value for m in at.info)  # commencé : tout obligatoire
-    for cle, valeur in [("geo_rester_parents", "Oui"), ("geo_autre_region", "Oui"),
-                        ("geo_temps_trajet_max", "Plus d'1 h"), ("geo_equivalent_ailleurs", "Non")]:
+    assert any("Remplis « Trouver une école près de chez moi » pour voir les établissements" in m.value for m in at.info)
+    assert bouton(at, "Trouver une école près de chez moi")  # bouton vers le questionnaire de localisation
+    assert any(e.value == "La formation en bref" for e in at.subheader)  # rubriques par type de formation
+    # Questionnaire de localisation rempli (réponses enregistrées) → 10 établissements au plus, les plus proches
+    for cle, valeur in [("geo_departement", "Ille-et-Vilaine"), ("geo_rester_parents", "Oui"), ("geo_ville", "Rennes"), ("geo_domicile", "Rester chez mes parents"), ("geo_bu", "Peu importe"), 
+                        ("geo_autre_region", "Oui"), ("geo_temps_trajet_max", "Plus d'1 h"),
+                        ("geo_equivalent_ailleurs", "Non")]:
         at.session_state[cle] = valeur
     at.run()
     assert not at.exception
     assert at.metric[0].label == "Type" and len(at.dataframe) == 1
-    # Mes opportunités ouvert depuis ici revient ici
-    cliquer(at, "✨ Mes opportunités")
+    # Mes aides financières ouvert depuis ici revient ici
+    cliquer(at, "Mes aides financières")
     cliquer(at, "← Revenir")
     assert at.session_state["ecran"] == "etablissements"
     assert not at.exception
@@ -316,11 +325,12 @@ def test_metiers_du_domaine_top10_pourquoi_voir_plus():
     at.session_state["domaine_choisi"] = "sante"
     at.run()
     assert not at.exception
-    assert len([b for b in at.button if b.label.startswith("Voir la fiche")]) == 10
-    assert sum(c.value.startswith("💡 Pourquoi :") for c in at.caption) == 10
-    assert not any(b.label.startswith("Voir plus") for b in at.button)  # 10 métiers au maximum
+    assert len([b for b in at.button if b.label == "+"]) == 10  # 10 grandes cartes, « + » pour la fiche
+    assert sum(c.value.startswith("💡 Pourquoi :") for c in at.caption) == 0  # plus de ligne « Pourquoi »
     t = " ".join(m.value for m in at.markdown)
-    assert t.count("Compatibilité ") == 10 and "Compatibilité 100 %" in t  # % sur chaque métier
+    assert t.count('class="compat-metier"') == 10 and "Compatibilité 100 %" in t  # % sur chaque métier
+    cliquer(at, "Voir les autres métiers (+")
+    assert len([b for b in at.button if b.label == "+"]) > 10
 
 
 def test_resultats_puis_opportunites_avec_l_alternance():
@@ -343,10 +353,12 @@ def test_resultats_puis_opportunites_avec_l_alternance():
     textes = " ".join(m.value for m in at.markdown)
     assert "Pourquoi ce domaine te correspond" in textes
     assert "HYPOTHÈSE" in textes
-    assert bouton(at, "📝 Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
+    assert bouton(at, "Répondre aux questions sur toi")  # QCM sauté : on peut y revenir
 
     # Sans réponse : aucune piste
-    cliquer(at, "✨ Mes opportunités")
+    # « Mes opportunités » (écran de Pablo) n'est plus dans le menu : ouvert directement
+    at.session_state["ecran"] = "opportunites"
+    at.run()
     assert at.session_state["ecran"] == "opportunites"
     assert any("aucune piste particulière" in s.value for s in at.success)
     # « Gagner ta vie rapidement : en alternance » → piste alternance (famille_travailler déduite)
@@ -388,8 +400,8 @@ def liste(at, label):
 
 def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
     at = presentation_a_l_etape("situation")
-    choisir(at, "Études supérieures")
-    at.selectbox[0].set_value("BTS").run()
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("BTS").run()
     bts = liste(at, "Ta spécialité de BTS")
     assert "Comptabilité et gestion" in bts.options and bts.options[-1] == "Autre"
     bts.set_value("Comptabilité et gestion").run()
@@ -401,7 +413,7 @@ def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
     cliquer(at, "← Précédent")
     assert liste(at, "Ta spécialité de BTS").value == "Comptabilité et gestion"
     # autre situation : la précision repart de zéro ; « Autre » ouvre un champ libre
-    at.selectbox[0].set_value("École d'ingénieurs").run()
+    at.selectbox[1].set_value("École d'ingénieurs").run()
     inge = liste(at, "Ta spécialité d'école d'ingénieurs")
     assert inge.value is None and "Informatique et numérique" in inge.options
     assert len(at.text_input) == 0
@@ -414,9 +426,9 @@ def test_precision_formation_en_cours_bts_puis_ecole_ingenieurs_autre():
 
 def test_situation_deja_precise_sans_2e_liste():
     at = presentation_a_l_etape("situation")
-    choisir(at, "Lycée technologique")
-    at.selectbox[0].set_value("Terminale technologique — STMG").run()
-    assert len(at.selectbox) == 1 and len(at.text_input) == 0  # catégorie en cartes + « Précise »
+    at.selectbox[0].set_value("Lycée technologique").run()
+    at.selectbox[1].set_value("Terminale technologique — STMG").run()
+    assert len(at.selectbox) == 2 and len(at.text_input) == 0  # catégorie + « Précise » (listes déroulantes)
     assert at.session_state["diplome_detail"]["en_cours"] == {}
 
 
@@ -446,12 +458,12 @@ def test_precisions_des_diplomes_obtenus_puis_lancement():
 
 def test_recommencer_efface_les_precisions():
     at = presentation_a_l_etape("situation")
-    choisir(at, "Études supérieures")
-    at.selectbox[0].set_value("BUT").run()
+    at.selectbox[0].set_value("Études supérieures").run()
+    at.selectbox[1].set_value("BUT").run()
     liste(at, "Ta spécialité de BUT").set_value("Informatique").run()
     at.session_state["ecran"] = "resultat"
     at.run()
-    cliquer(at, "↺ Recommencer")
+    cliquer(at, "Recommencer")
     assert "diplome_detail" not in at.session_state
 
 
@@ -463,16 +475,19 @@ def test_metiers_dans_la_continuite_du_but_informatique():
     at.session_state["domaine_choisi"] = "donnees_chiffres"
     at.run()
     assert not at.exception
-    assert any("Dans la continuité de ta formation actuelle (BUT Informatique)" in c.value for c in at.caption)
-    # « Me réorienter » : plus de bonus de continuité pour la formation en cours
+    # La ligne « Pourquoi » n'est plus affichée (cartes métier courtes) : la continuité se voit dans l'ordre.
+    def ordre():
+        return [m.value for m in at.markdown if 'class="titre-carte"' in m.value]
+    avec = ordre()
+    # « Me réorienter » : plus de bonus de continuité pour la formation en cours → l'ordre change
     at.session_state["profil"] = {"objectif": "Me réorienter"}
     at.run()
-    assert not any("continuité" in c.value for c in at.caption)
+    assert not at.exception and ordre() != avec
 
 
 def test_en_emploi_secteur_puis_autre():
     at = presentation_a_l_etape("situation")
-    choisir(at, "En emploi")  # une seule situation dans cette catégorie
+    at.selectbox[0].set_value("En emploi").run()  # une seule situation dans cette catégorie
     secteur = liste(at, "Dans quel secteur travailles-tu ?")
     assert secteur.value is None
     assert {"Commerce / vente", "Santé / social", "Fonction publique"} <= set(secteur.options)
@@ -521,9 +536,9 @@ def test_etape_pseudo_obligatoire():
 
 def test_etape_age_obligatoire():
     at = presentation_a_l_etape("age")
-    assert not any(b.proto.type == "primary" for b in cartes(at, AGES))
+    assert at.selectbox[0].value is None
     assert bloque(at, "Choisis ton âge pour continuer.")
-    choisir(at, "18 ans")
+    at.selectbox[0].set_value("18 ans").run()
     assert debloque(at)
     cliquer(at, "Suivant")
     assert at.session_state["etape"] == "situation"
@@ -531,10 +546,11 @@ def test_etape_age_obligatoire():
 
 def test_etape_situation_obligatoire_avec_precision_et_autre():
     at = presentation_a_l_etape("situation")
-    assert at.session_state["profil"].get("categorie") is None and bloque(at)
-    choisir(at, "Études supérieures")
-    assert at.selectbox[0].value is None and bloque(at)  # catégorie seule : pas assez
-    at.selectbox[0].set_value("BTS").run()
+    assert at.selectbox[0].value is None and bloque(at)  # liste déroulante vide au départ
+    assert at.selectbox[0].placeholder == "Choisis ta situation"
+    at.selectbox[0].set_value("Études supérieures").run()
+    assert at.selectbox[1].value is None and bloque(at)  # catégorie seule : pas assez
+    at.selectbox[1].set_value("BTS").run()
     assert bloque(at)  # la précision est obligatoire dès qu'elle s'affiche
     liste(at, "Ta spécialité de BTS").set_value("Autre").run()
     assert bloque(at)  # « Autre » sans texte
@@ -595,9 +611,9 @@ def test_etape_objectif_obligatoire():
 
 def test_en_emploi_le_secteur_apparait_et_est_obligatoire():
     at = presentation_a_l_etape("situation")
-    choisir(at, "En emploi")
-    secteur = liste(at, "Dans quel secteur travailles-tu ?")  # juste sous la situation (catégorie en cartes)
-    assert [s.label for s in at.selectbox] == ["Dans quel secteur travailles-tu ?"]
+    at.selectbox[0].set_value("En emploi").run()
+    secteur = liste(at, "Dans quel secteur travailles-tu ?")  # juste sous la situation
+    assert [s.label for s in at.selectbox] == ["Ta situation actuelle", "Dans quel secteur travailles-tu ?"]
     assert secteur.options == ["Commerce / vente", "Industrie", "BTP", "Santé / social", "Informatique / numérique",
                                "Banque / finance / assurance", "Éducation / formation", "Hôtellerie / restauration",
                                "Transport / logistique", "Fonction publique", "Agriculture / environnement",
@@ -665,7 +681,7 @@ def test_quiz_trois_boutons_enregistrent_oui_non_passe():
     deuxieme = carte_courante(at)
     cliquer(at, "👎 Pas pour moi")
     troisieme = carte_courante(at)
-    cliquer(at, "⏭ Je ne sais pas")
+    cliquer(at, "Je ne sais pas")
     assert at.session_state["reponses"] == {premiere: "oui", deuxieme: "non", troisieme: "passe"}
     assert [premiere, deuxieme, troisieme] == ordre[:3]  # même ordre qu'avant
     assert list(at.session_state["ordre_cartes"]) == ordre
@@ -676,7 +692,7 @@ def test_quiz_trois_boutons_enregistrent_oui_non_passe():
 def test_quiz_boutons_sous_la_carte_et_carte_de_secours():
     at = quiz_apres_presentation()
     labels = [b.label for b in at.button]
-    assert labels.index("👎 Pas pour moi") < labels.index("👍 Ça m'intéresse") < labels.index("⏭ Je ne sais pas")
+    assert labels.index("👎 Pas pour moi") < labels.index("👍 Ça m'intéresse") < labels.index("Je ne sais pas")
     # Carte texte de secours toujours présente dans la page (masquée par la CSS si le swipe est chargé).
     assert any('class="texte-carte-quiz"' in m.value for m in at.markdown)
-    assert bouton(at, "📊 Voir mes résultats")
+    assert bouton(at, "Voir mes résultats")
